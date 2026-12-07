@@ -1,0 +1,4 @@
+runtime bytes: 172
+PUSH4 immediates (candidate selectors/errors): ['a9059cbb']
+PUSH20 immediates (hardcoded addresses): []
+opcode counts (approx, metadata excluded heuristically): {'CALLER': 0, 'SSTORE': 1, 'SLOAD': 0, 'CALL': 0, 'DELEGATECALL': 0, 'STATICCALL': 0, 'SELFDESTRUCT': 0, 'SELFBALANCE': 0, 'BALANCE': 0}

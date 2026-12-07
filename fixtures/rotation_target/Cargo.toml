@@ -1,0 +1,12 @@
+# Target program for the devnet registered-rotation scenes (12-05). It does nothing; only its
+# upgrade authority matters. Not a workspace member: build with `cargo build-sbf` in this folder.
+[package]
+name = "kova_rotation_target"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[workspace]

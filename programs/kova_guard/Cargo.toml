@@ -1,0 +1,32 @@
+[package]
+name = "kova_guard"
+version = "0.2.0"
+edition = "2021"
+description = "KOVA guard: required voter and sole executor of an outer Squads v4 multisig; checks proposals at execution time with rules learned from Solana incidents"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "kova_guard"
+
+[features]
+default = []
+no-entrypoint = []
+cpi = ["no-entrypoint"]
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+# Development mode (short waits: delay floor 10 s, exit floor 120 s). Tests only, never a production deploy.
+# The binary then carries DEV_MARKER, which scripts/devnet.sh and the harness check.
+dev = []
+# Build for the second devnet program ID (AQvb…kSQ) that carries the production floors. Never together with `dev`.
+prod-id = []
+
+[dependencies]
+anchor-lang = "=1.2.2"
+kova_rules = { path = "../../crates/kova_rules" }
+solana-sha256-hasher = "=3.1.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

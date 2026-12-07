@@ -1,0 +1,81 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1769925424,
+  "meta": {
+   "computeUnitsConsumed": 150,
+   "costUnits": 1481,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program 11111111111111111111111111111111 invoke [1]",
+    "Program 11111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    20651686,
+    209995001,
+    1
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    20656687,
+    209995000,
+    1
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 397288270,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "653pnYtpZGMvFytHWsF6yB1DpjBRgHBjswg3pnPfmpsG",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "addressTableLookups": [],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "destination": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu",
+        "lamports": 1,
+        "source": "653pnYtpZGMvFytHWsF6yB1DpjBRgHBjswg3pnPfmpsG"
+       },
+       "type": "transfer"
+      },
+      "program": "system",
+      "programId": "11111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "EKKNzT5817rxaH57p5YWCwnsEyLjVujyuBbAW9iXCGK"
+   },
+   "signatures": [
+    "5s4YZ5uqcKBYSokaaYksvpGnaaMB55Yyy3CH3DhqHkG521YFX2YN2t5Vrs4Wo6pSU5S9Y55HPHtHBRjJLFaBG2Up"
+   ]
+  },
+  "transactionIndex": 937,
+  "version": 0
+ },
+ "id": 1
+}

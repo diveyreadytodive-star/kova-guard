@@ -1,0 +1,130 @@
+# Byte-level decode of the two pre-signed durable-nonce transactions (Anchor discriminators = sha256('global:<ix>')[:8]; Squads TransactionMessage parsed).
+
+== 2HvMSgDEfKhNryYZKhjowrBY55rUx5MWtcWkG9hqxZCFBaTiahPwfynP1dxBSRk9s5UTVc8LFeS4Btvkm9pc2C4H
+sig: 2HvMSgDEfKhNryYZKhjowrBY55rUx5MWtcWkG9hqxZCFBaTiahPwfynP1dxBSRk9s5UTVc8LFeS4Btvkm9pc2C4H
+slot: 410344005 blockTime: 1775059518 2026-04-01T16:05:18+00:00
+err: None version: legacy recentBlockhash: Hq3V1PfmMPxJui7ps8irzv9X1XafpsFSQpa85BWu4McJ
+accounts:
+  [0] 39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8 signer=True writable=True src=transaction
+  [1] 2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88 signer=False writable=True src=transaction
+  [2] 2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc signer=False writable=True src=transaction
+  [3] 7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC signer=False writable=True src=transaction
+  [4] J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8 signer=False writable=True src=transaction
+  [5] 11111111111111111111111111111111 signer=False writable=False src=transaction
+  [6] SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf signer=False writable=False src=transaction
+  [7] SysvarRecentB1ockHashes11111111111111111111 signer=False writable=False src=transaction
+ix0:
+  11111111111111111111111111111111 [system] advanceNonce {"nonceAccount": "7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC", "nonceAuthority": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111"}
+ix1:
+  SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accounts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111'] data=3D2K8UDavGr7baSVArjiAmpgZUdcwjRd4rA5q7c89MstKYqsSt4JXxeoiuu8NPUuy1yhypfsQtyDDUnx
+ix2:
+  SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accounts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111'] data=3535YithDR634zt77pd1KBVq
+ix3:
+  SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accounts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8'] data=2qRHAEUKPa4CF
+inner of ix1:
+    11111111111111111111111111111111 [system] createAccount {"lamports": 2623920, "newAccount": "2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc", "owner": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf", "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "space": 249}
+inner of ix2:
+    11111111111111111111111111111111 [system] createAccount {"lamports": 4718880, "newAccount": "J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8", "owner": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf", "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "space": 550}
+logs:
+   Program 11111111111111111111111111111111 invoke [1]
+   Program 11111111111111111111111111111111 success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+   Program log: Instruction: VaultTransactionCreate
+   Program 11111111111111111111111111111111 invoke [2]
+   Program 11111111111111111111111111111111 success
+   Program log: transaction index: 7
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 25244 of 602850 compute units
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+   Program log: Instruction: ProposalCreate
+   Program 11111111111111111111111111111111 invoke [2]
+   Program 11111111111111111111111111111111 success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 14148 of 577606 compute units
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+   Program log: Instruction: ProposalApprove
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 9591 of 563458 compute units
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf success
+token balance changes:
+-- instruction data decode:
+ix1 SQDS4ep6 disc 30fa4ea8d0e2dad3 vault_transaction_create
+   vault_index 0 ephemeral_signers 0 msg_len 148
+   num_signers 1 num_writable_signers 1 num_writable_non_signers 1
+    key 0 AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW
+    key 1 5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN
+    key 2 dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH
+    inner ix 0 program dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH accounts ['AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN'] data disc a1b028d53cb8b3e4 update_admin
+      new admin arg = H7PiGqqUaanBovwKgEtreJbKmQe6dbq6VTrw6guy7ZgL
+ix2 SQDS4ep6 disc dc3c49e01e6c4f9f proposal_create
+   transaction_index 7 draft 0
+ix3 SQDS4ep6 disc 9025a488bcd82af8 proposal_approve
+
+== 4BKBmAJn6TdsENij7CsVbyMVLJU1tX27nfrMM1zgKv1bs2KJy6Am2NqdA3nJm4g9C6eC64UAf5sNs974ygB9RsN1
+sig: 4BKBmAJn6TdsENij7CsVbyMVLJU1tX27nfrMM1zgKv1bs2KJy6Am2NqdA3nJm4g9C6eC64UAf5sNs974ygB9RsN1
+slot: 410344009 blockTime: 1775059519 2026-04-01T16:05:19+00:00
+err: None version: legacy recentBlockhash: EsYUk1Pixbe5MDE85JMtSZhV5mGKDWuwBW4UGHtx5NF9
+accounts:
+  [0] 6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924 signer=True writable=True src=transaction
+  [1] 5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN signer=False writable=True src=transaction
+  [2] AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW signer=False writable=True src=transaction
+  [3] EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc signer=False writable=True src=transaction
+  [4] J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8 signer=False writable=True src=transaction
+  [5] 11111111111111111111111111111111 signer=False writable=False src=transaction
+  [6] 2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88 signer=False writable=False src=transaction
+  [7] 2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc signer=False writable=False src=transaction
+  [8] dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH signer=False writable=False src=transaction
+  [9] SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf signer=False writable=False src=transaction
+  [10] SysvarRecentB1ockHashes11111111111111111111 signer=False writable=False src=transaction
+ix0:
+  11111111111111111111111111111111 [system] advanceNonce {"nonceAccount": "EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc", "nonceAuthority": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111"}
+ix1:
+  SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accounts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8'] data=2qRHAEUKPa4CF
+ix2:
+  SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accounts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8', '2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN', 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH'] data=ZTNTtVtnvbC
+inner of ix2:
+    dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH accounts=['AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN'] data=92xxaYiShjsmLGJqsyPJtMWDcXxXyHLPntKuNv1qpc7vRWWHnYqM1Sp
+logs:
+   Program 11111111111111111111111111111111 invoke [1]
+   Program 11111111111111111111111111111111 success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+   Program log: Instruction: ProposalApprove
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 10353 of 402850 compute units
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+   Program log: Instruction: VaultTransactionExecute
+   Program dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH invoke [2]
+   Program log: Instruction: UpdateAdmin
+   Program log: admin: AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW -> H7PiGqqUaanBovwKgEtreJbKmQe6dbq6VTrw6guy7ZgL
+   Program dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH consumed 36950 of 371938 compute units
+   Program dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH success
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 58770 of 392497 compute units
+   Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf success
+token balance changes:
+-- instruction data decode:
+ix1 SQDS4ep6 disc 9025a488bcd82af8 proposal_approve
+ix2 SQDS4ep6 disc c208a15799a419ab vault_transaction_execute
+inner dRiftyHA disc a1b028d53cb8b3e4 update_admin arg=H7PiGqqUaanBovwKgEtreJbKmQe6dbq6VTrw6guy7ZgL
+
+== MultisigCreateV2 args, tx 3aKRMvoc6JRoZCMrefvioMdZMrCJXJ1hFj3ENvGHhDbJW2AFGWBkLZpWp1A2twbLoLjWivRQACWKbJEJRF8xoQrr
+disc 32ddc75d28f58be9
+config_authority A1eC8n2tQBHPodn8sZHsc5XWciunZy9B1VgmcHgK1xhP
+threshold 2
+ member 39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8 perm_mask 7 (1=Initiate,2=Vote,4=Execute)
+ member 6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924 perm_mask 7 (1=Initiate,2=Vote,4=Execute)
+ member 7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh perm_mask 7 (1=Initiate,2=Vote,4=Execute)
+ member 13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj perm_mask 7 (1=Initiate,2=Vote,4=Execute)
+ member HgjySRE1j9T2NwFrGbK2hXk4Przoz31xdciedmt6CHF6 perm_mask 7 (1=Initiate,2=Vote,4=Execute)
+time_lock 0
+rent_collector 39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8
+
+== Current on-chain Multisig account state (getAccountInfo 2LW6PSEj..., fetched 2026-11-26)
+owner SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf slot 474071042
+create_key HZscqyenkixVP2kDEnV3ZdLzHJp93V6Kk42GcFr8JvDG
+config_authority A1eC8n2tQBHPodn8sZHsc5XWciunZy9B1VgmcHgK1xhP
+threshold 2 time_lock 0 transaction_index 9 stale_transaction_index 0
+rent_collector 39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8 bump 254
+ member 13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj perm_mask 7
+ member 39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8 perm_mask 7
+ member 6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924 perm_mask 7
+ member 7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh perm_mask 7
+ member HgjySRE1j9T2NwFrGbK2hXk4Przoz31xdciedmt6CHF6 perm_mask 7

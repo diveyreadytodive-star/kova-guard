@@ -1,0 +1,180 @@
+<title>PDA 금고 구조</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 장면 탭 → 무대(SVG 애니메이션) → 장면 설명 → 핵심 사실 표. 서명 경로 공격 지도와 같은 색 체계 */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#1b2430; --muted:#5b6778; --line:#d5dce6;
+  --key:#b0561a;      /* 개인키·사람 */
+  --pda:#2f5bd3;      /* PDA·프로그램 */
+  --ok:#0f8a7e;       /* 통과 */
+  --bad:#c23b3b;      /* 거부 */
+  --soft:#e9eef7;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644;
+  --key:#f0974a; --pda:#7398ff; --ok:#2fc1b1; --bad:#f06a6a; --soft:#1f2a38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644;
+  --key:#f0974a; --pda:#7398ff; --ok:#2fc1b1; --bad:#f06a6a; --soft:#1f2a38; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:18px}
+h1{font-size:1.75rem;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:1.2rem;margin:0;text-wrap:balance}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+.tab[aria-current="true"]{border-color:var(--pda);color:var(--pda);font-weight:700}
+button:focus-visible{outline:2px solid var(--pda);outline-offset:2px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.stage svg{display:block;min-width:760px;width:100%;height:auto}
+svg text{font-family:var(--f-body)}
+svg text:not([fill]){fill:var(--ink)}
+.box rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.mono{font-family:var(--f-mono)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ctrl{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.btn.primary{background:var(--pda);border-color:var(--pda);color:var(--surface)}
+.caption{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+.caption ul{margin:0;padding-left:1.1em;display:grid;gap:4px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.88rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.8rem}
+tr:last-child td{border-bottom:0}
+code{font-family:var(--f-mono);font-size:.85em}
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>PDA 금고 구조</h1>
+    <p class="lede">"자산을 KOVA로 옮기면 KOVA를 어떻게 믿나"라는 질문에 답하려고 만든 그림입니다. PDA는 개인키가 없는 주소이고, 그 주소로 서명할 수 있는 것은 정해진 프로그램의 코드뿐입니다. 장면을 차례로 넘겨 보세요.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="장면"></nav>
+
+  <div class="stage"><svg id="svg" viewBox="0 0 900 420" role="img" aria-label="PDA 구조 애니메이션"></svg></div>
+
+  <div class="bar">
+    <h2 id="sceneTitle"></h2>
+    <div class="ctrl">
+      <button class="btn" id="prev">이전</button>
+      <button class="btn" id="replay">다시 재생</button>
+      <button class="btn primary" id="next">다음</button>
+    </div>
+  </div>
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <section style="display:grid;gap:10px">
+    <h2>핵심 사실</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>질문</th><th>답</th><th>근거</th></tr></thead>
+      <tbody>
+        <tr><td>PDA의 개인키는 누가 갖나</td><td>아무도 없습니다. 주소가 Ed25519 곡선 위에 있지 않도록 만들어서, 대응하는 개인키가 존재하지 않습니다</td><td>솔라나 <code>find_program_address</code>: bump를 255부터 낮추며 곡선 밖 주소가 나올 때까지 해시</td></tr>
+        <tr><td>PDA로 서명하는 방법</td><td>그 PDA를 만든 프로그램이 <code>invoke_signed</code>에 시드를 넘기면, 런타임이 시드와 호출 프로그램 ID로 주소를 다시 계산해 일치할 때만 서명으로 인정합니다</td><td>솔라나 런타임 CPI 규칙</td></tr>
+        <tr><td>KOVA 팀이 빼 갈 수 있나</td><td>팀이 쥔 키로는 불가능합니다. 남는 위험은 프로그램 코드를 바꾸는 업그레이드 권한입니다</td><td>4번 장면</td></tr>
+        <tr><td>업그레이드 권한은 누가</td><td>고객 멀티시그가 쥐거나(고객이 직접 배포), 프로그램을 불변으로 고정합니다. 공개 소스와 재현 가능한 빌드로 배포 바이너리를 확인합니다</td><td>loader-v3 upgrade authority</td></tr>
+        <tr><td>자산을 아예 옮기기 싫다면</td><td>자산은 고객 Squads 볼트에 두고, KOVA 가드 PDA를 투표 멤버로만 넣습니다. KOVA가 할 수 있는 최악은 찬성하지 않기입니다</td><td>5번 장면. PDA가 CPI로 Squads에 투표할 수 있는지는 소스 확인 필요</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">그림의 주소와 시드 값은 설명용 예시입니다. Squads 볼트도 Squads 프로그램의 PDA라서, "프로그램이 통제하는 금고"는 솔라나에서 이미 널리 쓰이는 구조입니다.</p>
+  </section>
+</div>
+
+<script>
+const svg=document.getElementById("svg"),NS="http://www.w3.org/2000/svg";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let run=0;
+const el=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const txt=(x,y,s,a={},p=svg)=>{const t=el("text",Object.assign({x,y,"text-anchor":"middle","font-size":13},a),p);t.textContent=s;return t};
+function box(x,y,w,h,label,sub,col){const g=el("g",{class:"box"});const r=el("rect",{x,y,width:w,height:h,rx:10},g);
+  if(col)r.style.stroke=col,r.style.strokeWidth=2;txt(x+w/2,y+h/2-(sub?4:-5),label,{"font-weight":700,fill:col||"var(--ink)"},g);
+  if(sub)txt(x+w/2,y+h/2+15,sub,{"font-size":11.5,fill:"var(--muted)"},g);return g}
+function arrow(x1,y1,x2,y2,col="var(--muted)",dash){const g=el("g");el("line",{x1,y1,x2,y2,stroke:col,"stroke-width":2,"stroke-dasharray":dash||""},g);
+  const a=Math.atan2(y2-y1,x2-x1),s=8;el("path",{d:`M${x2},${y2} L${x2-s*Math.cos(a-.4)},${y2-s*Math.sin(a-.4)} L${x2-s*Math.cos(a+.4)},${y2-s*Math.sin(a+.4)}Z`,fill:col},g);return g}
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+async function show(g,ms=350){g.style.opacity=0;g.style.transition=reduce?"none":`opacity ${ms}ms`;await wait(20);g.style.opacity=1;await wait(ms)}
+async function token(x1,y1,x2,y2,col,label,my){const g=el("g");const c=el("circle",{cx:x1,cy:y1,r:9,fill:col},g);
+  const t=label?txt(x1,y1-14,label,{"font-size":11,"font-weight":700,fill:col},g):null;
+  const dur=reduce?0:900,t0=performance.now();
+  await new Promise(res=>{const f=n=>{if(my!==run){g.remove();return res()}const k=Math.min(1,(n-t0)/(dur||1));const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    const x=x1+(x2-x1)*e,y=y1+(y2-y1)*e;c.setAttribute("cx",x);c.setAttribute("cy",y);if(t){t.setAttribute("x",x);t.setAttribute("y",y-14)}
+    if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});return g}
+function stamp(x,y,s,col){const g=el("g");el("rect",{x:x-s.length*6.5-10,y:y-14,width:s.length*13+20,height:26,rx:13,fill:col},g);
+  txt(x,y+4,s,{"font-size":12,"font-weight":700,fill:"var(--surface)"},g);return g}
+
+const SCENES=[
+{title:"1. 일반 지갑: 키를 가진 쪽이 주인",
+ cap:["개인키에서 공개키(주소)가 나옵니다. 이 주소는 Ed25519 곡선 위의 점입니다.","개인키로 서명하면 런타임은 그 주소의 주인이 승인했다고 봅니다.","그래서 사람을 속이거나 서명 시스템을 장악해 서명만 받아 내면 자산이 움직입니다. Drift·Kiln·Step·Binance가 모두 이 지점입니다."],
+ async play(my){box(40,150,150,70,"개인키","사람·HSM·MPC가 보관","var(--key)");
+  await show(arrow(190,185,300,185));box(300,150,170,70,"주소 (공개키)","곡선 위의 점","var(--key)");
+  await show(svg.lastChild);await show(box(560,60,150,60,"거래에 서명",null,"var(--key)"));
+  await token(115,150,635,120,"var(--key)","서명",my);
+  await show(arrow(710,90,800,90));await show(box(700,150,160,70,"자산 이동","런타임: 서명 유효","var(--ok)"));
+  await token(635,120,780,150,"var(--ok)","",my);
+  await show(box(300,300,300,64,"속은 서명도 유효한 서명","키는 그대로인데 서명자가 속은 경우","var(--bad)"))}},
+{title:"2. PDA 만들기: 개인키가 없는 주소",
+ cap:["PDA는 시드(예: \"vault\", config 주소)와 프로그램 ID를 섞어 해시한 주소입니다.","bump를 255부터 하나씩 낮추며 해시하다가, 결과가 곡선 위에 있지 않은 첫 값에서 멈춥니다.","곡선 밖의 주소에는 대응하는 개인키가 존재하지 않습니다. KOVA 팀도, 고객도, 공격자도 이 주소의 키를 가질 수 없습니다."],
+ async play(my){box(30,60,170,52,"시드",'"vault" + config',"var(--pda)");box(30,130,170,52,"프로그램 ID","KOVA 가드 (예시)","var(--pda)");
+  const bumpBox=box(30,200,170,52,"bump","255","var(--pda)");
+  await show(arrow(200,155,300,155));box(300,120,160,70,"sha256",'+ "ProgramDerivedAddress"');await show(svg.lastChild);
+  await show(arrow(460,155,560,155));
+  const bt=bumpBox.querySelectorAll("text")[1];const tries=[[255,true],[254,true],[253,false]];
+  for(const [b,on] of tries){if(my!==run)return;bt.textContent=String(b);
+    const r=box(560,120,190,70,on?"곡선 위 → 다시":"곡선 밖 → 채택",`bump ${b}`,on?"var(--bad)":"var(--ok)");await show(r,300);await wait(650);if(on)r.remove()}
+  await show(arrow(750,155,820,155));
+  const pda=box(690,250,190,74,"PDA 주소","개인키 없음","var(--pda)");await show(pda);
+  await show(stamp(785,360,"키가 존재하지 않음","var(--pda)"))}},
+{title:"3. PDA 서명: 프로그램 코드만 할 수 있다",
+ cap:["출금 요청이 KOVA 가드 프로그램에 들어오면, 가드가 규칙(M1 사전 서명, M2 대기열, M3 증명, M4 한도)을 먼저 검사합니다.","통과하면 가드가 invoke_signed에 시드를 넘기고, 런타임이 시드와 호출 프로그램 ID로 주소를 다시 계산해 일치할 때만 PDA의 서명으로 인정합니다.","다른 프로그램이나 어떤 키도 같은 시드로 서명할 수 없습니다. 규칙을 거치지 않는 길이 없습니다."],
+ async play(my){box(30,170,150,64,"출금 요청","operator 서명","var(--key)");
+  box(250,150,190,104,"KOVA 가드","M1 · M2 · M3 · M4","var(--pda)");
+  box(510,150,160,104,"런타임","시드로 PDA 재계산");
+  box(740,40,140,60,"PDA 금고","개인키 없음","var(--pda)");box(740,300,140,60,"목적지",null);
+  await token(105,170,345,150,"var(--key)","요청",my);await show(stamp(345,285,"규칙 통과","var(--ok)"));
+  await token(345,200,590,200,"var(--pda)","invoke_signed",my);await show(stamp(590,285,"주소 일치 → 서명 인정","var(--ok)"));
+  await token(810,100,810,300,"var(--ok)","SOL",my);
+  await show(box(30,330,320,60,"KOVA 팀 키로 직접 서명 시도","PDA에는 키가 없어 불가능","var(--bad)"));
+  await token(190,330,740,80,"var(--bad)","거부",my);await show(stamp(700,130,"서명 불가","var(--bad)"))}},
+{title:"4. 남는 신뢰 지점: 업그레이드 권한",
+ cap:["PDA는 프로그램 코드를 따릅니다. 그래서 코드를 바꿀 수 있는 업그레이드 권한이 남은 신뢰 지점입니다.","KOVA 팀이 이 권한을 쥐면 코드를 바꿔 빼 갈 수 있으므로 쥐지 않습니다.","선택지는 두 가지입니다. 고객이 가드를 직접 배포해 업그레이드 권한을 고객 멀티시그(대기열 포함)가 쥐거나, 프로그램을 불변으로 고정하고 공개 소스·재현 가능한 빌드로 확인하게 합니다."],
+ async play(my){box(330,40,240,70,"KOVA 가드 코드","PDA는 이 코드만 따름","var(--pda)");
+  await show(arrow(450,110,450,170,"var(--muted)"));box(330,170,240,64,"업그레이드 권한","코드를 바꿀 수 있는 키");await show(svg.lastChild);
+  await show(arrow(400,234,180,300,"var(--ok)"));await show(box(40,300,280,80,"A. 고객 멀티시그가 보유","고객이 직접 배포, 변경은 대기열","var(--ok)"));
+  await show(arrow(500,234,720,300,"var(--ok)"));await show(box(580,300,280,80,"B. 불변으로 고정","공개 소스 + 재현 가능한 빌드","var(--ok)"));
+  await show(stamp(450,272,"KOVA 팀 보유 키: 0개","var(--pda)"))}},
+{title:"5. 보관형과 거부권 멤버형",
+ cap:["보관형: 자산과 권한을 가드 PDA가 직접 가집니다. 실행 거래 전체(ix0 nonce 포함)를 볼 수 있지만, 자산을 옮겨야 합니다.","거부권 멤버형: 자산은 고객 Squads 볼트(이것도 Squads 프로그램의 PDA)에 그대로 두고, KOVA 가드 PDA는 투표 멤버로만 들어갑니다. 정족수를 '사람 전원 + KOVA'로 맞추면 KOVA 찬성 없이는 실행되지 않습니다.","거부권 멤버형에서 KOVA가 할 수 있는 최악은 찬성하지 않기(가용성 문제)이고, 자산을 움직일 수는 없습니다. 통제형 멀티시그의 config authority는 KOVA를 즉시 뺄 수 있으므로 자율형 멀티시그가 전제입니다."],
+ async play(my){txt(220,30,"보관형",{"font-weight":700,"font-size":15});txt(670,30,"거부권 멤버형",{"font-weight":700,"font-size":15});
+  el("line",{x1:450,y1:20,x2:450,y2:405,stroke:"var(--line)","stroke-width":1.5});
+  box(40,60,140,56,"operator","요청","var(--key)");box(150,170,150,70,"KOVA 가드","규칙 검사","var(--pda)");box(150,300,150,64,"가드 PDA 금고","자산 보관","var(--pda)");
+  await token(110,116,225,170,"var(--key)","요청",my);await token(225,240,225,300,"var(--ok)","통과",my);
+  await show(stamp(340,332,"자산 이동 필요","var(--key)"));
+  box(480,60,110,52,"서명자 A",null,"var(--key)");box(610,60,110,52,"서명자 B",null,"var(--key)");box(740,60,130,52,"KOVA 가드 PDA","투표 멤버","var(--pda)");
+  box(580,180,200,64,"Squads 안건","정족수 3/3");box(580,310,200,64,"고객 Squads 볼트","자산 그대로","var(--ok)");
+  await Promise.all([token(535,112,640,180,"var(--key)","찬성",my),token(665,112,680,180,"var(--key)","찬성",my)]);
+  await wait(200);await show(stamp(805,150,"안건 해독 → 규칙 검사","var(--pda)"));
+  await token(805,112,740,180,"var(--pda)","찬성",my);await token(680,244,680,310,"var(--ok)","실행",my);
+  await show(stamp(680,395,"KOVA 최악 = 찬성 안 함","var(--pda)"))}}
+];
+
+const tabs=document.getElementById("tabs");let cur=0;
+SCENES.forEach((s,i)=>{const b=document.createElement("button");b.className="tab";b.textContent=s.title.split(":")[0];b.onclick=()=>go(i);tabs.appendChild(b)});
+function go(i){cur=i;run++;const my=run;svg.innerHTML="";
+  [...tabs.children].forEach((b,j)=>b.setAttribute("aria-current",String(j===i)));
+  document.getElementById("sceneTitle").textContent=SCENES[i].title;
+  document.getElementById("caption").innerHTML="<ul>"+SCENES[i].cap.map(c=>`<li>${c}</li>`).join("")+"</ul>";
+  document.getElementById("prev").disabled=i===0;document.getElementById("next").disabled=i===SCENES.length-1;
+  SCENES[i].play(my)}
+document.getElementById("prev").onclick=()=>go(Math.max(0,cur-1));
+document.getElementById("next").onclick=()=>go(Math.min(SCENES.length-1,cur+1));
+document.getElementById("replay").onclick=()=>go(cur);
+go(0);
+</script>

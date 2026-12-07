@@ -1,0 +1,1264 @@
+//! KOVA Guard v0.2 — structure B (docs/dev-spec-v0.2.md §2):
+//! outer Squads v4 multisig 2-of-2 = {customer multisig vault, guard PDA}; the guard PDA is
+//! the ONLY member with Execute permission. So every execution passes `execute` below,
+//! which re-checks the proposal at execution time. KOVA holds no keys; assets stay in the
+//! customer's Squads vault.
+//!
+//! Squads facts used (docs/research/04): vote = `Signer` + Vote permission; reject when
+//! rejections >= voters - threshold + 1 (2-of-2 → 1); execute needs an Execute member;
+//! Approved never expires. Reentrancy: a vault tx must not call this program (A→B→A).
+
+use anchor_lang::compat::solana_instructions_sysvar::load_instruction_at_checked;
+use anchor_lang::prelude::*;
+use anchor_lang::solana_program::instruction::{AccountMeta, Instruction};
+use anchor_lang::solana_program::program::invoke_signed;
+use kova_rules::{classify, config as rcfg, decide, proof, squads};
+
+#[cfg(not(feature = "prod-id"))]
+declare_id!("74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX"); // target/deploy/kova_guard-keypair.json (local only, gitignored)
+// Second devnet program for the production-floor build (verification V4, 2026-12-03).
+// Key: .keys/kova_guard_prod-keypair.json (local only, gitignored).
+#[cfg(feature = "prod-id")]
+declare_id!("AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ");
+#[cfg(all(feature = "prod-id", feature = "dev"))]
+compile_error!("the prod-id program carries production floors: do not combine `prod-id` with `dev`");
+
+pub const SQUADS_ID: Pubkey = pubkey!("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf");
+pub const STAKE_ID: Pubkey = pubkey!("Stake11111111111111111111111111111111111111");
+pub const LOADER_V3_ID: Pubkey = pubkey!("BPFLoaderUpgradeab1e11111111111111111111111");
+pub const COMPUTE_BUDGET_ID: Pubkey = pubkey!("ComputeBudget111111111111111111111111111111");
+pub const TOKEN_ID: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+pub const TOKEN_2022_ID: Pubkey = pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
+pub const ATA_ID: Pubkey = pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+pub const ED25519_ID: Pubkey = pubkey!("Ed25519SigVerify111111111111111111111111111");
+pub const IX_SYSVAR_ID: Pubkey = pubkey!("Sysvar1nstructions1111111111111111111111111");
+pub const ALT_ID: Pubkey = pubkey!("AddressLookupTab1e1111111111111111111111111");
+
+pub const SEED_GUARD: &[u8] = b"guard";
+pub const SEED_SIGNER: &[u8] = b"signer";
+pub const SEED_REVIEW: &[u8] = b"review";
+pub const SEED_ROTATION: &[u8] = b"rotation";
+pub const MAX_PROTOCOLS: usize = 4;
+pub const SEEN_LEN: usize = 16;
+/// destinations pushed out of `seen` whose wallet fingerprint is still kept (V1 M7(b), 12-03)
+pub const GONE_LEN: usize = 48;
+/// `seen_kind` bits: what was paid to a seen destination
+pub const SEEN_SOL: u8 = 1;
+pub const SEEN_TOKEN: u8 = 2;
+/// longest allowed attester proof lifetime
+pub const MAX_PROOF_TTL: i64 = 600;
+
+/// Hard floors for this build. `--features dev` (development mode, short waits) is for
+/// tests only; the binary then carries DEV_MARKER and logs it, so it cannot pass for a
+/// production build (scripts/devnet.sh and the harness check for it).
+#[cfg(not(feature = "dev"))]
+pub const FLOORS: decide::Floors = decide::FLOORS;
+#[cfg(feature = "dev")]
+pub const FLOORS: decide::Floors = decide::DEV_FLOORS;
+pub const DEV_MARKER: &str = "KOVA-DEV-BUILD: short waits (delay floor 10 s, exit floor 120 s), not for production";
+
+fn log_build_mode() {
+    #[cfg(feature = "dev")]
+    msg!(DEV_MARKER);
+}
+
+#[program]
+pub mod kova_guard {
+    use super::*;
+
+    /// Install on an outer multisig whose members already include the guard signer PDA
+    /// (derivable in advance from the multisig address).
+    pub fn initialize(ctx: Context<Initialize>, args: InitArgs) -> Result<()> {
+        let ms = read_multisig(&ctx.accounts.multisig)?;
+        let signer = ctx.accounts.guard_signer.key();
+        if let Err(e) = rcfg::check_outer(&ms, &signer.to_bytes()) {
+            msg!("install refused: {:?}", e);
+            return err!(GuardError::InstallInvariant);
+        }
+        // H1 (V1 review 12-03): only the customer side may install. A stranger cannot pick
+        // the policy authority and attester first. The customer is a Vote member other than
+        // the guard; when that member is an inner Squads vault, install runs as its proposal.
+        let customer = ctx.accounts.customer.key().to_bytes();
+        let is_customer = customer != signer.to_bytes() && ms.member(&customer).is_some_and(|m| m.mask & squads::PERM_VOTE != 0);
+        require!(is_customer, GuardError::NotCustomer);
+        // M4 (V1 review 12-03): install only on a multisig that never ran a proposal. The guard
+        // cannot list spending limits on-chain (their addresses come from arbitrary keys), and
+        // one made before install would bypass it. With no proposal ever made, an autonomous
+        // multisig had no config transaction to add one. The CLI check (S-SPEND) stays a
+        // required install step for the rest (e.g. a limit added while it was controlled).
+        require!(ms.transaction_index == 0, GuardError::NotFresh);
+        let policy = args.policy.to_rules();
+        log_build_mode();
+        require!(decide::AuthResponse::wire_valid(args.policy.auth_response), GuardError::PolicyValueInvalid);
+        require!(decide::policy_within(&policy, &FLOORS), GuardError::BelowFloor);
+        require!(args.protocols.len() <= MAX_PROTOCOLS, GuardError::TooManyProtocols);
+
+        let c = &mut ctx.accounts.config;
+        c.multisig = ctx.accounts.multisig.key();
+        c.policy_authority = args.policy_authority;
+        c.attester = args.attester;
+        c.bump = ctx.bumps.config;
+        c.signer_bump = ctx.bumps.guard_signer;
+        c.policy = args.policy;
+        c.pending = None;
+        c.cap = CapData::default();
+        c.seen = [Pubkey::default(); SEEN_LEN];
+        c.seen_fp = [[0u8; 8]; SEEN_LEN];
+        c.seen_kind = [0u8; SEEN_LEN];
+        c.seen_sol_at = [0i64; SEEN_LEN];
+        c.gone = [[0u8; 12]; GONE_LEN];
+        c.gone_next = 0;
+        c.seen_next = 0;
+        c.protocols = [ProtocolEntry::default(); MAX_PROTOCOLS];
+        for (i, p) in args.protocols.iter().enumerate() {
+            c.protocols[i] = *p;
+        }
+        c.protocol_count = args.protocols.len() as u8;
+        c.record_seq = 0;
+        c.record_hash = [0; 32];
+        c.exit_ready_at = 0;
+        Ok(())
+    }
+
+    /// Vote on a Squads proposal. Permissionless: the outcome is fully determined by the
+    /// on-chain proposal content and policy. Allow/Hold → approve, otherwise → reject
+    /// (in 2-of-2 one reject = Rejected).
+    pub fn review(ctx: Context<Review>, tx_index: u64) -> Result<()> {
+        let a = &ctx.accounts;
+        let ms = read_multisig(&a.multisig)?;
+        let prop = read_proposal(&a.proposal)?;
+        require!(prop.transaction_index == tx_index && prop.multisig == a.multisig.key().to_bytes(), GuardError::Mismatch);
+        require!(matches!(prop.status, squads::ProposalStatus::Active(_)), GuardError::NotActive);
+
+        let policy = a.config.policy.to_rules();
+        let data = a.transaction.try_borrow_data()?;
+        // Guard removal belongs to the exit path only (request + delay + `exit`). If review
+        // voted on it, anyone could reject a valid exit proposal while it waits (HQ review,
+        // 2026-12-01). So review casts no vote at all on such a proposal.
+        if data.get(0..8) == Some(&squads::DISC_CONFIG_TX[..]) {
+            if let Ok(ct) = squads::ConfigTransaction::parse(&data) {
+                let g = a.guard_signer.key().to_bytes();
+                if ct.actions.iter().any(|x| matches!(x, squads::ConfigAction::RemoveMember(k) if *k == g)) {
+                    return err!(GuardError::UseExitPath);
+                }
+            }
+        }
+        // lookup tables used by a vault message: the first remaining accounts, in lookup order
+        let ev = evaluate(&a.config, &ms, &data, tx_index, a.multisig.key(), a.transaction.key(), &policy, ctx.remaining_accounts)?;
+        drop(data);
+        let (kind, msg_hash, verdict, observed) = (ev.kind, ev.msg_hash, ev.verdict, ev.observed);
+
+        let now = Clock::get()?.unix_timestamp;
+        let hold_until = match verdict {
+            decide::Verdict::Hold { delay, .. } => now.saturating_add(delay),
+            _ => now,
+        };
+        // vote via CPI, signed by the guard PDA
+        let disc = if verdict.approves() { squads::IX_PROPOSAL_APPROVE } else { squads::IX_PROPOSAL_REJECT };
+        let mut ix_data = disc.to_vec();
+        ix_data.push(0); // ProposalVoteArgs { memo: None }
+        let ix = Instruction {
+            program_id: SQUADS_ID,
+            accounts: vec![
+                AccountMeta::new_readonly(a.multisig.key(), false),
+                AccountMeta::new(a.guard_signer.key(), true),
+                AccountMeta::new(a.proposal.key(), false),
+            ],
+            data: ix_data,
+        };
+        let ms_key = a.multisig.key();
+        let seeds: &[&[u8]] = &[SEED_SIGNER, ms_key.as_ref(), &[a.config.signer_bump]];
+        invoke_signed(
+            &ix,
+            &[a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.squads_program.to_account_info()],
+            &[seeds],
+        )?;
+
+        let r = &mut ctx.accounts.record;
+        r.config = ctx.accounts.config.key();
+        r.tx_index = tx_index;
+        r.kind = kind;
+        r.msg_hash = msg_hash;
+        r.alt_hash = ev.alt_hash;
+        r.reviewed_at = now;
+        r.verdict = verdict.code();
+        r.reason = verdict.reason() as u8;
+        r.hold_until = hold_until;
+        r.bump = ctx.bumps.record;
+        r.cancel_requested = false;
+        let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 0, &verdict)?;
+        emit!(GuardVerdict {
+            multisig: ms_key, tx_index, stage: 0, verdict: verdict.code(), reason: verdict.reason() as u8,
+            observed: observed.iter().map(|r| *r as u8).collect(), record_seq: seq, record_hash: h,
+        });
+        Ok(())
+    }
+
+    /// Register one reviewed business order against an immutable Squads proposal.
+    pub fn register_rotation(ctx: Context<RegisterRotation>, tx_index: u64, program: Pubkey,
+                             current_authority: Pubkey, successor: Pubkey, expires_at: i64) -> Result<()> {
+        let c = &ctx.accounts.config;
+        let p = c.policy.to_rules();
+        require!(p.m_auth == decide::Mode::Enforce && p.auth_response == decide::AuthResponse::RegisteredRotation,
+                 GuardError::RotationOrderMismatch);
+        let data = ctx.accounts.transaction.try_borrow_data()?;
+        let vt = squads::VaultTransaction::parse(&data).map_err(|_| error!(GuardError::Unparseable))?;
+        require!(vt.index == tx_index && vt.multisig == c.multisig.to_bytes(), GuardError::Mismatch);
+        let (vault, _) = Pubkey::find_program_address(&[b"multisig", c.multisig.as_ref(), b"vault", &[vt.vault_index]], &SQUADS_ID);
+        let (program_data, _) = Pubkey::find_program_address(&[program.as_ref()], &LOADER_V3_ID);
+        require!(expires_at > Clock::get()?.unix_timestamp && current_authority == vault &&
+            kova_rules::rotation::matches_order(&vt.message, &LOADER_V3_ID.to_bytes(), &program_data.to_bytes(),
+                &current_authority.to_bytes(), &successor.to_bytes()), GuardError::RotationOrderMismatch);
+        let receipt = &mut ctx.accounts.approval;
+        receipt.msg_hash = solana_sha256_hasher::hashv(&[&data[vt.message_offset..vt.message_end]]).to_bytes();
+        receipt.expires_at = expires_at;
+        // 12-04 decision: registration is announced (event only; the hash chain and the
+        // account list stay as they are).
+        emit!(RotationRegistered {
+            config: c.key(), tx_index, registrar: ctx.accounts.policy_authority.key(),
+            msg_hash: receipt.msg_hash, expires_at,
+        });
+        Ok(())
+    }
+
+    /// Revokes an unused registration or recovers its rent after execution.
+    pub fn close_rotation(ctx: Context<CloseRotation>, tx_index: u64) -> Result<()> {
+        let r = &ctx.accounts.approval;
+        emit!(RotationClosed {
+            config: ctx.accounts.config.key(), tx_index, registrar: ctx.accounts.policy_authority.key(),
+            msg_hash: r.msg_hash, expires_at: r.expires_at,
+        });
+        Ok(())
+    }
+
+    /// The only path to execution. Re-checks at execution time:
+    /// content unchanged since review, hold elapsed, current (possibly tightened) policy,
+    /// attester proof for large outflows, rolling caps. Blocked attempts are recorded
+    /// (Ok + event) so the hash chain keeps them; nothing is executed.
+    pub fn execute<'info>(ctx: Context<'info, Execute<'info>>, tx_index: u64, proof_args: Option<ProofArgs>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let ms_key = ctx.accounts.multisig.key();
+        let ms = read_multisig(&ctx.accounts.multisig)?;
+        let prop = read_proposal(&ctx.accounts.proposal)?;
+        require!(prop.transaction_index == tx_index && prop.multisig == ms_key.to_bytes(), GuardError::Mismatch);
+        require!(matches!(prop.status, squads::ProposalStatus::Approved(_)), GuardError::NotApproved);
+
+        let policy = ctx.accounts.config.policy.to_rules();
+        let data = ctx.accounts.transaction.try_borrow_data()?;
+        // Squads takes the lookup tables as the first remaining accounts too, so the guard
+        // resolves them again here and compares with what review saw.
+        let ev = evaluate(&ctx.accounts.config, &ms, &data, tx_index, ms_key, ctx.accounts.transaction.key(), &policy, ctx.remaining_accounts)?;
+        drop(data);
+        let (kind, msg_hash, verdict, mut observed) = (ev.kind, ev.msg_hash, ev.verdict, ev.observed);
+
+        let rec = &ctx.accounts.record;
+        let mut block: Option<decide::Reason> = None;
+        if rec.kind != kind || rec.msg_hash != msg_hash || rec.alt_hash != ev.alt_hash {
+            block = Some(decide::Reason::ContentChanged);
+        } else if kind == KIND_VAULT && tx_index <= ms.stale_transaction_index {
+            // V2-07 (12-03): Squads still executes a vault proposal approved before a config
+            // change (member, threshold, time lock); the guard does not. Re-propose it.
+            block = Some(decide::Reason::StaleProposal);
+        } else if !verdict.approves() {
+            block = Some(verdict.reason());
+        } else {
+            let hold = match verdict {
+                decide::Verdict::Hold { delay, .. } => rec.reviewed_at.saturating_add(delay),
+                _ => 0,
+            };
+            if now < rec.hold_until.max(hold) {
+                block = Some(decide::Reason::HoldNotElapsed);
+            }
+        }
+
+        let mut forward = ctx.remaining_accounts;
+        if block.is_none() && (rec.reason == decide::Reason::RotationApprovalRequired as u8 ||
+                               verdict.reason() == decide::Reason::RotationApprovalRequired) {
+            let expected = Pubkey::find_program_address(
+                &[SEED_ROTATION, ctx.accounts.config.key().as_ref(), &tx_index.to_le_bytes()], &crate::ID).0;
+            let mut receipt = None;
+            if let Some((last, rest)) = forward.split_last() {
+                if last.key() == expected && last.owner == &crate::ID {
+                    let bytes = last.try_borrow_data()?;
+                    receipt = RotationApproval::try_deserialize(&mut &bytes[..]).ok();
+                    forward = rest;
+                }
+            }
+            block = kova_rules::rotation::check_execution(rec.reason, verdict.reason(), &msg_hash,
+                receipt.as_ref().map(|r| (&r.msg_hash, r.expires_at)), now).err();
+        }
+        let mut new_cap: Option<decide::CapState> = None;
+        let mut paid: Vec<([u8; 32], u8)> = vec![];
+        if let (None, Some(d)) = (block, ev.decision) {
+            let proof_ok = match &proof_args {
+                None => None,
+                Some(pa) => Some(
+                    now <= pa.expiry
+                        && pa.expiry - now <= MAX_PROOF_TTL
+                        && find_proof(&ctx.accounts.instructions, &ctx.accounts.config, ms_key, tx_index, &msg_hash, pa)?,
+                ),
+            };
+            let c = &ctx.accounts.config;
+            // one list, each entry tagged with what was paid to it: SOL (wallet) or tokens
+            // (token account). A SOL payment must not make X a known token destination (V1 H3).
+            let seen_as = |k: &[u8; 32], kind: u8| (0..SEEN_LEN).any(|i| c.seen[i].to_bytes() == *k && c.seen_kind[i] & kind != 0);
+            // V1 M7(a), user decision 12-03: a SOL destination becomes "known" only once the
+            // new-destination window (cap_window_secs) has passed since its first SOL payment.
+            // This delays taming (pay X a little, then much more); it does not stop it.
+            let seen_sol = |k: &[u8; 32]| {
+                (0..SEEN_LEN).any(|i| c.seen[i].to_bytes() == *k && c.seen_kind[i] & SEEN_SOL != 0 && now.saturating_sub(c.seen_sol_at[i]) >= policy.cap_window_secs)
+            };
+            let seen_token = |k: &[u8; 32]| seen_as(k, SEEN_TOKEN);
+            // M-LOOKALIKE: an unseen destination showing the same first/last 4 characters as
+            // a different address paid before (only computed when the module is on: base58 costs CU)
+            let filled = (0..SEEN_LEN).filter(|i| c.seen[*i] != Pubkey::default()).collect::<Vec<_>>();
+            // Destinations pushed out of the 16 slots keep their fingerprint plus 4 bytes of the
+            // key (V1 M7(b), 12-03): pushing a partner out no longer hides its look-alike, and
+            // paying the partner itself again is not mistaken for a look-alike.
+            let looks = |k: &[u8; 32]| {
+                policy.m_lookalike != decide::Mode::Off && {
+                    let f = classify::fingerprint(k);
+                    filled.iter().any(|i| c.seen_fp[*i] == f && c.seen[*i].to_bytes() != *k)
+                        || c.gone.iter().any(|g| g[..8] == f && g[8..12] != k[16..20])
+                }
+            };
+            let cap = decide::CapState { window_start: c.cap.window_start, spent: c.cap.spent, spent_new_dest: c.cap.spent_new_dest };
+            match decide::check_execute_split(&d, &policy, now, cap, &seen_sol, &seen_token, &looks, proof_ok, &mut observed) {
+                Ok(cs) => {
+                    new_cap = Some(cs);
+                    paid = d.outflows.iter().map(|(k, _)| (*k, SEEN_SOL)).chain(d.token_outflows.iter().map(|(k, _)| (*k, SEEN_TOKEN))).collect();
+                }
+                Err(r) => block = Some(r),
+            }
+        }
+
+        if let Some(r) = block {
+            let v = decide::Verdict::Reject(r);
+            let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 1, &v)?;
+            emit!(GuardVerdict {
+                multisig: ms_key, tx_index, stage: 1, verdict: v.code(), reason: r as u8,
+                observed: observed.iter().map(|x| *x as u8).collect(), record_seq: seq, record_hash: h,
+            });
+            msg!("kova: execute blocked, reason {}", r as u8);
+            return Ok(());
+        }
+
+        // commit state before the CPI (no reentrancy into this program is possible anyway)
+        {
+            let c = &mut ctx.accounts.config;
+            if let Some(cs) = new_cap {
+                c.cap = CapData { window_start: cs.window_start, spent: cs.spent, spent_new_dest: cs.spent_new_dest };
+            }
+            for (k, kind) in paid {
+                let pk = Pubkey::new_from_array(k);
+                if let Some(i) = c.seen.iter().position(|s| *s == pk) {
+                    if kind & SEEN_SOL != 0 && c.seen_kind[i] & SEEN_SOL == 0 {
+                        c.seen_sol_at[i] = now;
+                    }
+                    c.seen_kind[i] |= kind;
+                } else {
+                    let i = c.seen_next as usize % SEEN_LEN;
+                    if c.seen[i] != Pubkey::default() {
+                        let mut g = [0u8; 12];
+                        g[..8].copy_from_slice(&c.seen_fp[i]);
+                        g[8..].copy_from_slice(&c.seen[i].to_bytes()[16..20]);
+                        let j = c.gone_next as usize % GONE_LEN;
+                        c.gone[j] = g;
+                        c.gone_next = ((j + 1) % GONE_LEN) as u8;
+                    }
+                    c.seen[i] = pk;
+                    c.seen_fp[i] = classify::fingerprint(&k);
+                    c.seen_kind[i] = kind;
+                    c.seen_sol_at[i] = if kind & SEEN_SOL != 0 { now } else { 0 };
+                    c.seen_next = ((i + 1) % SEEN_LEN) as u8;
+                }
+            }
+        }
+        let v = decide::Verdict::Allow;
+        let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 1, &v)?;
+
+        let a = &ctx.accounts;
+        let mut metas: Vec<AccountMeta>;
+        let mut infos: Vec<AccountInfo<'info>>;
+        let disc;
+        if kind == KIND_VAULT {
+            disc = squads::IX_VAULT_TX_EXECUTE;
+            metas = vec![
+                AccountMeta::new_readonly(a.multisig.key(), false),
+                AccountMeta::new(a.proposal.key(), false),
+                AccountMeta::new_readonly(a.transaction.key(), false),
+                AccountMeta::new_readonly(a.guard_signer.key(), true),
+            ];
+            infos = vec![a.multisig.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.guard_signer.to_account_info()];
+        } else {
+            disc = squads::IX_CONFIG_TX_EXECUTE;
+            metas = vec![
+                AccountMeta::new(a.multisig.key(), false),
+                AccountMeta::new_readonly(a.guard_signer.key(), true),
+                AccountMeta::new(a.proposal.key(), false),
+                AccountMeta::new_readonly(a.transaction.key(), false),
+                // Optional accounts absent: Anchor sentinel = the callee program id
+                AccountMeta::new_readonly(SQUADS_ID, false),
+                AccountMeta::new_readonly(SQUADS_ID, false),
+            ];
+            infos = vec![a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.squads_program.to_account_info()];
+        }
+        for acc in forward {
+            // never forward a signer flag: Squads signs the vault and ephemeral signer PDAs
+            // itself, and any other signer would lend the caller's signature to the message
+            metas.push(if acc.is_writable { AccountMeta::new(acc.key(), false) } else { AccountMeta::new_readonly(acc.key(), false) });
+            infos.push(acc.clone());
+        }
+        infos.push(a.squads_program.to_account_info());
+        let ix = Instruction { program_id: SQUADS_ID, accounts: metas, data: disc.to_vec() };
+        let seeds: &[&[u8]] = &[SEED_SIGNER, ms_key.as_ref(), &[a.config.signer_bump]];
+        invoke_signed(&ix, &infos, &[seeds])?;
+
+        emit!(GuardVerdict { multisig: ms_key, tx_index, stage: 1, verdict: 0, reason: 0, observed: observed.iter().map(|x| *x as u8).collect(), record_seq: seq, record_hash: h });
+        Ok(())
+    }
+
+    /// Policy changes come from the customer's inner multisig vault (the human side).
+    /// They cannot ride through `execute` (reentrancy), so they have their own path:
+    /// tightening applies at once; loosening waits `delay_secs` and stays cancellable.
+    /// Any exit delay change waits like a loosening (V1 H2).
+    /// Hard floors (`FLOORS`: rules::decide::FLOORS, or DEV_FLOORS in a dev build) can never be crossed.
+    pub fn set_policy(ctx: Context<PolicyAuth>, new_policy: PolicyData) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.config;
+        let cur = c.policy.to_rules();
+        let new = new_policy.to_rules();
+        require!(decide::AuthResponse::wire_valid(new_policy.auth_response), GuardError::PolicyValueInvalid);
+        require!(decide::policy_within(&new, &FLOORS), GuardError::BelowFloor);
+        if cur.is_tightening_to(&new) {
+            c.policy = new_policy;
+            c.pending = None;
+            // tightening is announced too (V1 H2): it applies at once, so monitoring sees it
+            emit!(PolicyTightened { config: c.key(), policy: new_policy });
+        } else {
+            let eta = now.saturating_add(cur.delay_secs);
+            c.pending = Some(PendingPolicy { policy: new_policy, eta });
+            // loosening is announced on-chain so monitoring can react during the delay
+            emit!(PolicyLoosenPending { config: c.key(), eta });
+        }
+        Ok(())
+    }
+
+    pub fn apply_policy(ctx: Context<ApplyPolicy>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.config;
+        let p = c.pending.take().ok_or(error!(GuardError::NoPending))?;
+        require!(now >= p.eta, GuardError::HoldNotElapsed);
+        c.policy = p.policy;
+        Ok(())
+    }
+
+    pub fn cancel_policy(ctx: Context<PolicyAuth>) -> Result<()> {
+        ctx.accounts.config.pending = None;
+        Ok(())
+    }
+
+    /// Step 1 of cancelling an Approved proposal (V1 M2; two steps since V1b B-M2, 12-03):
+    /// a customer member (Vote, not the guard) records the request. A proposal the guard
+    /// blocked at execute stays Approved and could run later, once the block lifts. This
+    /// step makes no call into Squads, so a customer that is an inner Squads vault can call
+    /// it from its own proposal (Squads -> guard; Squads -> guard -> Squads is reentrancy
+    /// and Solana refuses it).
+    pub fn request_cancel(ctx: Context<RequestCancel>, tx_index: u64) -> Result<()> {
+        let a = &ctx.accounts;
+        let ms_key = a.multisig.key();
+        require!(a.config.multisig == ms_key, GuardError::Mismatch);
+        let prop = read_proposal(&a.proposal)?;
+        require!(prop.transaction_index == tx_index && prop.multisig == ms_key.to_bytes(), GuardError::Mismatch);
+        require!(matches!(prop.status, squads::ProposalStatus::Approved(_)), GuardError::NotApproved);
+        check_customer(&a.multisig, &a.config, &a.customer)?;
+        let by = a.customer.key();
+        ctx.accounts.record.cancel_requested = true;
+        let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 4, &decide::Verdict::Allow)?;
+        emit!(CancelRequested { multisig: ms_key, tx_index, by, record_seq: seq, record_hash: h });
+        Ok(())
+    }
+
+    /// Step 2: anyone casts the guard's Squads `proposal_cancel` vote, once a customer member
+    /// asked for it (step 1). Squads cancels when cancel votes reach the threshold (2 of 2
+    /// here), so the customer member also casts its own `proposal_cancel`. Squads itself
+    /// checks that the proposal is Approved. A customer with a single key can put
+    /// `request_cancel` and this in one transaction.
+    pub fn cancel_proposal(ctx: Context<CancelProposal>, tx_index: u64) -> Result<()> {
+        let a = &ctx.accounts;
+        let ms_key = a.multisig.key();
+        require!(a.config.multisig == ms_key, GuardError::Mismatch);
+        let prop = read_proposal(&a.proposal)?;
+        require!(prop.transaction_index == tx_index && prop.multisig == ms_key.to_bytes(), GuardError::Mismatch);
+        require!(a.record.cancel_requested, GuardError::CancelNotRequested);
+
+        let mut d = squads::IX_PROPOSAL_CANCEL.to_vec();
+        d.push(0); // ProposalVoteArgs { memo: None }
+        let ix = Instruction {
+            program_id: SQUADS_ID,
+            accounts: vec![
+                AccountMeta::new_readonly(ms_key, false),
+                AccountMeta::new(a.guard_signer.key(), true),
+                AccountMeta::new(a.proposal.key(), false),
+            ],
+            data: d,
+        };
+        let seeds: &[&[u8]] = &[SEED_SIGNER, ms_key.as_ref(), &[a.config.signer_bump]];
+        invoke_signed(&ix, &[a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.squads_program.to_account_info()], &[seeds])?;
+
+        let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 3, &decide::Verdict::Allow)?;
+        emit!(GuardCancelVoted { multisig: ms_key, tx_index, record_seq: seq, record_hash: h });
+        Ok(())
+    }
+
+    // ---------------- exit path (user decision 2026-12-01) ----------------
+    // The guard is meant to be deployed immutable after audit. Leaving must then not
+    // depend on KOVA, on any module, or on the classifier: the customer asks, waits
+    // `exit_delay_secs` (floor 24h, announced on-chain), and anyone can finish it.
+
+    /// A customer member asks to remove the guard. Since 12-03 (tug of war T1) this is the
+    /// customer member's call (a Vote member of the outer multisig other than the guard),
+    /// not the policy authority's: a copied policy key can no longer cancel a pending exit.
+    /// No call into Squads, so an inner Squads vault can call it from its own proposal.
+    pub fn request_exit(ctx: Context<ExitAuth>) -> Result<()> {
+        check_customer(&ctx.accounts.multisig, &ctx.accounts.config, &ctx.accounts.customer)?;
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.config;
+        require!(c.exit_ready_at == 0, GuardError::ExitAlreadyRequested);
+        log_build_mode();
+        let delay = c.policy.exit_delay_secs.max(FLOORS.exit_delay_secs);
+        c.exit_ready_at = now.saturating_add(delay);
+        emit!(ExitRequested { config: c.key(), ready_at: c.exit_ready_at });
+        Ok(())
+    }
+
+    /// A customer member cancels its exit request (same signer rule as `request_exit`).
+    pub fn cancel_exit(ctx: Context<ExitAuth>) -> Result<()> {
+        check_customer(&ctx.accounts.multisig, &ctx.accounts.config, &ctx.accounts.customer)?;
+        let c = &mut ctx.accounts.config;
+        c.exit_ready_at = 0;
+        emit!(ExitCancelled { config: c.key() });
+        Ok(())
+    }
+
+    /// Permissionless once the exit delay has passed. Votes for and executes a Squads
+    /// config transaction that removes the guard and leaves an operable multisig
+    /// (`rules::config::check_exit`). The customer's side must still approve that
+    /// proposal itself, so this cannot be used to change members against its will.
+    pub fn exit<'info>(ctx: Context<'info, ExitGuard<'info>>, tx_index: u64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let a = &ctx.accounts;
+        let ready = a.config.exit_ready_at;
+        require!(ready != 0 && now >= ready, GuardError::ExitNotReady);
+        let ms_key = a.multisig.key();
+        require!(a.config.multisig == ms_key, GuardError::Mismatch);
+        let ms = read_multisig(&a.multisig)?;
+        let prop = read_proposal(&a.proposal)?;
+        require!(prop.transaction_index == tx_index && prop.multisig == ms_key.to_bytes(), GuardError::Mismatch);
+
+        let data = a.transaction.try_borrow_data()?;
+        require!(data.get(0..8) == Some(&squads::DISC_CONFIG_TX[..]), GuardError::ExitInvalid);
+        let ct = squads::ConfigTransaction::parse(&data).map_err(|_| error!(GuardError::Unparseable))?;
+        drop(data);
+        require!(ct.multisig == ms_key.to_bytes() && ct.index == tx_index, GuardError::Mismatch);
+        let signer = a.guard_signer.key();
+        if let Err(e) = rcfg::check_exit(&ms, &ct.actions, &signer.to_bytes()) {
+            msg!("kova: exit refused {:?}", e);
+            return err!(GuardError::ExitInvalid);
+        }
+
+        let seeds: &[&[u8]] = &[SEED_SIGNER, ms_key.as_ref(), &[a.config.signer_bump]];
+        // approve if the guard has not voted yet
+        if matches!(prop.status, squads::ProposalStatus::Active(_)) && !prop.approved.contains(&signer.to_bytes()) {
+            let mut d = squads::IX_PROPOSAL_APPROVE.to_vec();
+            d.push(0);
+            let ix = Instruction {
+                program_id: SQUADS_ID,
+                accounts: vec![
+                    AccountMeta::new_readonly(ms_key, false),
+                    AccountMeta::new(signer, true),
+                    AccountMeta::new(a.proposal.key(), false),
+                ],
+                data: d,
+            };
+            invoke_signed(&ix, &[a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.squads_program.to_account_info()], &[seeds])?;
+        }
+        let prop = read_proposal(&a.proposal)?;
+        require!(matches!(prop.status, squads::ProposalStatus::Approved(_)), GuardError::NotApproved);
+
+        let mut metas = vec![
+            AccountMeta::new(ms_key, false),
+            AccountMeta::new_readonly(signer, true),
+            AccountMeta::new(a.proposal.key(), false),
+            AccountMeta::new_readonly(a.transaction.key(), false),
+            AccountMeta::new_readonly(SQUADS_ID, false),
+            AccountMeta::new_readonly(SQUADS_ID, false),
+        ];
+        let mut infos = vec![a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.squads_program.to_account_info()];
+        for acc in ctx.remaining_accounts.iter() {
+            metas.push(if acc.is_writable { AccountMeta::new(acc.key(), false) } else { AccountMeta::new_readonly(acc.key(), false) });
+            infos.push(acc.clone());
+        }
+        let ix = Instruction { program_id: SQUADS_ID, accounts: metas, data: squads::IX_CONFIG_TX_EXECUTE.to_vec() };
+        invoke_signed(&ix, &infos, &[seeds])?;
+
+        let c = &mut ctx.accounts.config;
+        c.exit_ready_at = 0;
+        let (seq, h) = chain(c, tx_index, 2, &decide::Verdict::Allow)?;
+        emit!(GuardExited { multisig: ms_key, tx_index, record_seq: seq, record_hash: h });
+        msg!("kova: guard exited");
+        Ok(())
+    }
+}
+
+pub const KIND_VAULT: u8 = 0;
+pub const KIND_CONFIG: u8 = 1;
+
+fn read_multisig(acc: &AccountInfo) -> Result<squads::Multisig> {
+    require_keys_eq!(*acc.owner, SQUADS_ID, GuardError::NotSquads);
+    squads::Multisig::parse(&acc.try_borrow_data()?).map_err(|_| error!(GuardError::Unparseable))
+}
+
+/// The signer must be a customer member: a Vote member of the outer multisig other than the
+/// guard (same rule as `initialize`, `request_cancel`, `request_exit`, `cancel_exit`).
+fn check_customer(multisig: &AccountInfo, c: &GuardConfig, customer: &Signer) -> Result<()> {
+    require!(c.multisig == multisig.key(), GuardError::Mismatch);
+    let ms = read_multisig(multisig)?;
+    let guard_signer = Pubkey::create_program_address(&[SEED_SIGNER, multisig.key.as_ref(), &[c.signer_bump]], &crate::ID)
+        .map_err(|_| error!(GuardError::Mismatch))?;
+    let k = customer.key().to_bytes();
+    let ok = k != guard_signer.to_bytes() && ms.member(&k).is_some_and(|m| m.mask & squads::PERM_VOTE != 0);
+    require!(ok, GuardError::NotCustomer);
+    Ok(())
+}
+
+fn read_proposal(acc: &AccountInfo) -> Result<squads::Proposal> {
+    require_keys_eq!(*acc.owner, SQUADS_ID, GuardError::NotSquads);
+    squads::Proposal::parse(&acc.try_borrow_data()?).map_err(|_| error!(GuardError::Unparseable))
+}
+
+fn known(c: &GuardConfig) -> classify::Known {
+    classify::Known {
+        system: anchor_lang::solana_program::system_program::ID.to_bytes(),
+        stake: STAKE_ID.to_bytes(),
+        token: TOKEN_ID.to_bytes(),
+        token_2022: TOKEN_2022_ID.to_bytes(),
+        ata: ATA_ID.to_bytes(),
+        loader_upgradeable: LOADER_V3_ID.to_bytes(),
+        compute_budget: COMPUTE_BUDGET_ID.to_bytes(),
+        squads: SQUADS_ID.to_bytes(),
+        guard: crate::ID.to_bytes(),
+        protocols: c.protocols[..c.protocol_count as usize]
+            .iter()
+            .map(|p| classify::ProtocolIx {
+                program: p.program.to_bytes(),
+                disc: p.disc,
+                class: match p.class {
+                    0 => classify::ProtocolClass::AdminChange,
+                    1 => classify::ProtocolClass::ParamChange,
+                    2 => classify::ProtocolClass::Benign,
+                    3 => classify::ProtocolClass::Withdraw { amount_off: if p.amount_off == 255 { None } else { Some(p.amount_off) }, dest_idx: p.dest_idx },
+                    // unknown class value: strictest interpretation
+                    _ => classify::ProtocolClass::AdminChange,
+                },
+            })
+            .collect(),
+    }
+}
+
+/// What `evaluate` found. `decision` is the vault content decision (outflows for the
+/// execute-time rules); None for config transactions and unparsed kinds.
+struct Evaluated {
+    kind: u8,
+    msg_hash: [u8; 32],
+    /// hash of the keys loaded from lookup tables (zero when the message has none)
+    alt_hash: [u8; 32],
+    verdict: decide::Verdict,
+    observed: Vec<decide::Reason>,
+    decision: Option<decide::Decision>,
+}
+
+/// Parse the Squads transaction account (vault or config), check it belongs to this
+/// multisig/index, and decide on it. `alts`: the accounts after the fixed ones; for a
+/// vault message with lookup tables the first N must be those tables in lookup order.
+#[allow(clippy::too_many_arguments)]
+fn evaluate(
+    c: &GuardConfig,
+    ms: &squads::Multisig,
+    data: &[u8],
+    tx_index: u64,
+    ms_key: Pubkey,
+    tx_key: Pubkey,
+    policy: &decide::Policy,
+    alts: &[AccountInfo],
+) -> Result<Evaluated> {
+    require!(c.multisig == ms_key, GuardError::Mismatch);
+    if data.get(0..8) == Some(&squads::DISC_VAULT_TX[..]) {
+        let vt = squads::VaultTransaction::parse(data).map_err(|_| error!(GuardError::Unparseable))?;
+        require!(vt.multisig == ms_key.to_bytes() && vt.index == tx_index, GuardError::Mismatch);
+        let h = solana_sha256_hasher::hashv(&[&data[vt.message_offset..vt.message_end]]).to_bytes();
+        let kn = known(c);
+        // the transaction's real vault PDA (message key 0 may be an ephemeral signer, V1b B-L2)
+        let vault = Pubkey::create_program_address(&[b"multisig", ms_key.as_ref(), b"vault", &[vt.vault_index], &[vt.vault_bump]], &SQUADS_ID)
+            .map(|v| v.to_bytes())
+            .unwrap_or([0u8; 32]);
+        let (acts, alt_hash) = if vt.message.address_table_lookups.is_empty() {
+            (classify::classify_message_for(&vt.message, &kn, &vault), [0u8; 32])
+        } else {
+            match resolve_alts(&vt.message, alts)? {
+                Some(loaded) => {
+                    let parts: Vec<&[u8]> = loaded.iter().map(|k| &k[..]).collect();
+                    (Some(classify::classify_resolved_for(&vt.message, &loaded, &kn, &vault)), solana_sha256_hasher::hashv(&parts).to_bytes())
+                }
+                // tables given but not resolvable (not a table, index past the end): fail-closed
+                None => (None, [0xffu8; 32]),
+            }
+        };
+        let d = decide::decide_vault(acts.as_deref(), policy);
+        // Message signers must be ones Squads signs itself (the vault, ephemeral signers).
+        // Any other signer would be taken from the outer execute transaction.
+        let verdict = if d.verdict.approves() && classify::foreign_signer(&vt.message, &squads_signers(&vt, ms_key, tx_key)).is_some() {
+            decide::Verdict::Reject(decide::Reason::ForeignSigner)
+        } else {
+            d.verdict
+        };
+        let observed = d.observed.clone();
+        Ok(Evaluated { kind: KIND_VAULT, msg_hash: h, alt_hash, verdict, observed, decision: Some(d) })
+    } else if data.get(0..8) == Some(&squads::DISC_CONFIG_TX[..]) {
+        let h = solana_sha256_hasher::hashv(&[data]).to_bytes();
+        let (verdict, observed) = match squads::ConfigTransaction::parse(data) {
+            Ok(ct) => {
+                require!(ct.multisig == ms_key.to_bytes() && ct.index == tx_index, GuardError::Mismatch);
+                let guard_signer = Pubkey::create_program_address(&[SEED_SIGNER, ms_key.as_ref(), &[c.signer_bump]], &crate::ID)
+                    .map_err(|_| error!(GuardError::Mismatch))?;
+                rcfg::decide_config(ms, &ct.actions, &guard_signer.to_bytes(), policy)
+            }
+            Err(_) => (decide::Verdict::Unverifiable(decide::Reason::ConfigUnparseable), vec![]),
+        };
+        Ok(Evaluated { kind: KIND_CONFIG, msg_hash: h, alt_hash: [0; 32], verdict, observed, decision: None })
+    } else {
+        // batch transactions etc.: not interpreted in MVP → fail-closed
+        Ok(Evaluated { kind: u8::MAX, msg_hash: [0; 32], alt_hash: [0; 32], verdict: decide::Verdict::Unverifiable(decide::Reason::UnknownInstruction), observed: vec![], decision: None })
+    }
+}
+
+/// Keys loaded from the message's lookup tables, read from `alts` (first N accounts, N =
+/// number of lookups, same rule as Squads). A missing table account or a different key is a
+/// transaction error, not a verdict: review is permissionless, and a caller who leaves the
+/// tables out must not be able to make the guard reject a proposal. A table account that
+/// is there but cannot be resolved (closed, not a table, index past the end) gives
+/// Ok(None), which the content decision turns into Unverifiable.
+fn resolve_alts(msg: &squads::VaultMessage, alts: &[AccountInfo]) -> Result<Option<Vec<[u8; 32]>>> {
+    let n = msg.address_table_lookups.len();
+    require!(alts.len() >= n, GuardError::LookupTablesMissing);
+    let mut datas = Vec::with_capacity(n);
+    for (l, acc) in msg.address_table_lookups.iter().zip(alts) {
+        require!(acc.key.to_bytes() == l.account_key, GuardError::LookupTablesMissing);
+        datas.push(if *acc.owner == ALT_ID { acc.try_borrow_data()?.to_vec() } else { vec![] });
+    }
+    let mut tables = Vec::with_capacity(n);
+    for d in &datas {
+        match classify::alt_addresses(d) {
+            Some(t) => tables.push(t),
+            None => return Ok(None),
+        }
+    }
+    Ok(classify::resolve_lookups(msg, &tables))
+}
+
+/// The signers Squads itself provides when executing this vault transaction: the vault
+/// PDA and the ephemeral signer PDAs (Squads v4 seeds). A seed/bump that does not give
+/// a valid PDA is left out, so a message naming it as signer is rejected.
+fn squads_signers(vt: &squads::VaultTransaction, ms_key: Pubkey, tx_key: Pubkey) -> Vec<[u8; 32]> {
+    let mut out = Vec::with_capacity(1 + vt.ephemeral_signer_bumps.len());
+    if let Ok(v) = Pubkey::create_program_address(&[b"multisig", ms_key.as_ref(), b"vault", &[vt.vault_index], &[vt.vault_bump]], &SQUADS_ID) {
+        out.push(v.to_bytes());
+    }
+    for (i, b) in vt.ephemeral_signer_bumps.iter().enumerate() {
+        if let Ok(e) = Pubkey::create_program_address(&[b"multisig", tx_key.as_ref(), b"ephemeral_signer", &[i as u8], &[*b]], &SQUADS_ID) {
+            out.push(e.to_bytes());
+        }
+    }
+    out
+}
+
+/// Look for an Ed25519 precompile instruction anywhere in this transaction that verifies
+/// the attester's signature over the expected proof message.
+fn find_proof(ixs: &AccountInfo, c: &GuardConfig, ms_key: Pubkey, tx_index: u64, msg_hash: &[u8; 32], pa: &ProofArgs) -> Result<bool> {
+    let expected = proof::proof_message(&c.key_bytes(ms_key), &ms_key.to_bytes(), tx_index, msg_hash, &pa.request_id, pa.expiry);
+    let mut i = 0usize;
+    while let Ok(ix) = load_instruction_at_checked(i, ixs) {
+        if ix.program_id == ED25519_ID && proof::ed25519_ix_matches(&ix.data, &c.attester.to_bytes(), &expected) {
+            return Ok(true);
+        }
+        i += 1;
+        if i > 64 {
+            break;
+        }
+    }
+    Ok(false)
+}
+
+fn chain(c: &mut GuardConfig, tx_index: u64, stage: u8, v: &decide::Verdict) -> Result<(u64, [u8; 32])> {
+    let slot = Clock::get()?.slot;
+    c.record_seq = c.record_seq.saturating_add(1);
+    let h = solana_sha256_hasher::hashv(&[
+        &c.record_hash,
+        &c.record_seq.to_le_bytes(),
+        &tx_index.to_le_bytes(),
+        &[stage, v.code(), v.reason() as u8],
+        &slot.to_le_bytes(),
+    ])
+    .to_bytes();
+    c.record_hash = h;
+    Ok((c.record_seq, h))
+}
+
+// ---------------- accounts ----------------
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub struct PolicyData {
+    pub m_auth: u8,
+    pub auth_response: u8,
+    pub m_owner: u8,
+    pub m_config: u8,
+    pub m_proof: u8,
+    pub m_cap: u8,
+    pub delay_secs: i64,
+    pub exit_delay_secs: i64,
+    pub min_time_lock: u32,
+    pub proof_threshold: u64,
+    pub cap_window_secs: i64,
+    pub cap_lamports: u64,
+    pub new_dest_cap_lamports: u64,
+    pub m_token: u8,
+    pub m_lookalike: u8,
+}
+
+impl PolicyData {
+    pub fn to_rules(&self) -> decide::Policy {
+        decide::Policy {
+            m_auth: decide::Mode::from_u8(self.m_auth),
+            auth_response: decide::AuthResponse::from_wire(self.auth_response),
+            m_owner: decide::Mode::from_u8(self.m_owner),
+            m_config: decide::Mode::from_u8(self.m_config),
+            m_proof: decide::Mode::from_u8(self.m_proof),
+            m_cap: decide::Mode::from_u8(self.m_cap),
+            delay_secs: self.delay_secs,
+            exit_delay_secs: self.exit_delay_secs,
+            min_time_lock: self.min_time_lock,
+            proof_threshold: self.proof_threshold,
+            cap_window_secs: self.cap_window_secs,
+            cap_lamports: self.cap_lamports,
+            new_dest_cap_lamports: self.new_dest_cap_lamports,
+            m_token: decide::Mode::from_u8(self.m_token),
+            m_lookalike: decide::Mode::from_u8(self.m_lookalike),
+        }
+    }
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub struct PendingPolicy {
+    pub policy: PolicyData,
+    pub eta: i64,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Default, Debug)]
+pub struct CapData {
+    pub window_start: i64,
+    pub spent: u64,
+    pub spent_new_dest: u64,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Default, Debug)]
+pub struct ProtocolEntry {
+    pub program: Pubkey,
+    pub disc: [u8; 8],
+    /// 0 AdminChange, 1 ParamChange, 2 Benign, 3 Withdraw
+    pub class: u8,
+    /// Withdraw: byte offset of the u64 amount in the data (255 = no amount → proof always)
+    pub amount_off: u8,
+    /// Withdraw: instruction account index that receives the funds
+    pub dest_idx: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct GuardConfig {
+    pub multisig: Pubkey,
+    pub policy_authority: Pubkey,
+    pub attester: Pubkey,
+    pub bump: u8,
+    pub signer_bump: u8,
+    pub policy: PolicyData,
+    pub pending: Option<PendingPolicy>,
+    pub cap: CapData,
+    pub seen: [Pubkey; SEEN_LEN],
+    pub seen_next: u8,
+    /// wallet-visible fingerprint (first/last 4 base58 chars) of each seen destination
+    pub seen_fp: [[u8; 8]; SEEN_LEN],
+    /// SEEN_SOL / SEEN_TOKEN bits per seen destination
+    pub seen_kind: [u8; SEEN_LEN],
+    /// unix time of the first SOL payment to each seen destination (V1 M7a)
+    pub seen_sol_at: [i64; SEEN_LEN],
+    /// destinations pushed out of `seen`: fingerprint (8 bytes) + key bytes 16..20 (V1 M7b)
+    pub gone: [[u8; 12]; GONE_LEN],
+    pub gone_next: u8,
+    pub protocols: [ProtocolEntry; MAX_PROTOCOLS],
+    pub protocol_count: u8,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+    /// 0 = no exit requested; otherwise unix time from which `exit` may run
+    pub exit_ready_at: i64,
+}
+
+impl GuardConfig {
+    fn key_bytes(&self, ms_key: Pubkey) -> [u8; 32] {
+        Pubkey::create_program_address(&[SEED_GUARD, ms_key.as_ref(), &[self.bump]], &crate::ID)
+            .map(|k| k.to_bytes())
+            .unwrap_or([0; 32])
+    }
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct ReviewRecord {
+    pub config: Pubkey,
+    pub tx_index: u64,
+    pub kind: u8,
+    pub msg_hash: [u8; 32],
+    /// hash of the keys loaded from lookup tables at review (zero when none); execute
+    /// resolves the tables again and must find the same keys
+    pub alt_hash: [u8; 32],
+    pub reviewed_at: i64,
+    pub verdict: u8,
+    pub reason: u8,
+    pub hold_until: i64,
+    pub bump: u8,
+    /// a customer member asked to cancel this proposal (`request_cancel`, V1b B-M2)
+    pub cancel_requested: bool,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+pub struct InitArgs {
+    pub policy: PolicyData,
+    pub policy_authority: Pubkey,
+    pub attester: Pubkey,
+    pub protocols: Vec<ProtocolEntry>,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+pub struct ProofArgs {
+    pub request_id: [u8; 16],
+    pub expiry: i64,
+}
+
+#[derive(Accounts)]
+pub struct Initialize<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    /// a Vote member of the outer multisig other than the guard (checked in `initialize`)
+    pub customer: Signer<'info>,
+    /// CHECK: owner and layout checked in `read_multisig`
+    pub multisig: UncheckedAccount<'info>,
+    #[account(init, payer = payer, space = 8 + GuardConfig::INIT_SPACE, seeds = [SEED_GUARD, multisig.key().as_ref()], bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: data-less PDA; only signs via invoke_signed
+    #[account(seeds = [SEED_SIGNER, multisig.key().as_ref()], bump)]
+    pub guard_signer: UncheckedAccount<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct Review<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: owner + layout checked; key bound by config seeds
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: owner + layout checked, index compared
+    #[account(mut)]
+    pub proposal: UncheckedAccount<'info>,
+    /// CHECK: owner checked below via constraint, layout parsed
+    #[account(owner = SQUADS_ID)]
+    pub transaction: UncheckedAccount<'info>,
+    /// CHECK: PDA signer
+    #[account(mut, seeds = [SEED_SIGNER, multisig.key().as_ref()], bump = config.signer_bump)]
+    pub guard_signer: UncheckedAccount<'info>,
+    #[account(init, payer = payer, space = 8 + ReviewRecord::INIT_SPACE, seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump)]
+    pub record: Account<'info, ReviewRecord>,
+    /// CHECK: address pinned
+    #[account(address = SQUADS_ID)]
+    pub squads_program: UncheckedAccount<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct Execute<'info> {
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: owner + layout checked; writable for config_transaction_execute
+    #[account(mut)]
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: owner + layout checked
+    #[account(mut)]
+    pub proposal: UncheckedAccount<'info>,
+    /// CHECK: owner pinned, layout parsed, hash compared with review record
+    #[account(owner = SQUADS_ID)]
+    pub transaction: UncheckedAccount<'info>,
+    #[account(seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump, has_one = config)]
+    pub record: Account<'info, ReviewRecord>,
+    /// CHECK: PDA signer
+    #[account(seeds = [SEED_SIGNER, multisig.key().as_ref()], bump = config.signer_bump)]
+    pub guard_signer: UncheckedAccount<'info>,
+    /// CHECK: address pinned
+    #[account(address = SQUADS_ID)]
+    pub squads_program: UncheckedAccount<'info>,
+    /// CHECK: the real instructions sysvar (fake-sysvar pitfall, Wormhole 2022)
+    #[account(address = IX_SYSVAR_ID)]
+    pub instructions: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct RequestCancel<'info> {
+    /// a Vote member of the outer multisig other than the guard (checked in the handler)
+    pub customer: Signer<'info>,
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: owner + layout checked; key bound by config seeds
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: owner + layout checked, index compared, must be Approved
+    pub proposal: UncheckedAccount<'info>,
+    #[account(mut, seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump, has_one = config)]
+    pub record: Account<'info, ReviewRecord>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct CancelProposal<'info> {
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    #[account(seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump, has_one = config)]
+    pub record: Account<'info, ReviewRecord>,
+    /// CHECK: owner + layout checked; key bound by config seeds
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: owner + layout checked, index compared
+    #[account(mut)]
+    pub proposal: UncheckedAccount<'info>,
+    /// CHECK: PDA signer
+    #[account(mut, seeds = [SEED_SIGNER, multisig.key().as_ref()], bump = config.signer_bump)]
+    pub guard_signer: UncheckedAccount<'info>,
+    /// CHECK: address pinned
+    #[account(address = SQUADS_ID)]
+    pub squads_program: UncheckedAccount<'info>,
+}
+
+/// Exit request and cancel (12-03): signed by a customer member, checked in the handler.
+#[derive(Accounts)]
+pub struct ExitAuth<'info> {
+    pub customer: Signer<'info>,
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: owner + layout checked; key bound by config seeds
+    pub multisig: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct PolicyAuth<'info> {
+    pub policy_authority: Signer<'info>,
+    #[account(mut, has_one = policy_authority)]
+    pub config: Box<Account<'info, GuardConfig>>,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct RotationApproval {
+    pub msg_hash: [u8; 32],
+    pub expires_at: i64,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct RegisterRotation<'info> {
+    #[account(mut)]
+    pub policy_authority: Signer<'info>,
+    #[account(has_one = policy_authority)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: canonical Squads vault transaction for this guard's multisig and index.
+    #[account(owner = SQUADS_ID, seeds = [b"multisig", config.multisig.as_ref(), b"transaction", &tx_index.to_le_bytes()], bump, seeds::program = SQUADS_ID)]
+    pub transaction: UncheckedAccount<'info>,
+    #[account(init, payer = policy_authority, space = 8 + RotationApproval::INIT_SPACE,
+              seeds = [SEED_ROTATION, config.key().as_ref(), &tx_index.to_le_bytes()], bump)]
+    pub approval: Account<'info, RotationApproval>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct CloseRotation<'info> {
+    #[account(mut)]
+    pub policy_authority: Signer<'info>,
+    #[account(has_one = policy_authority)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    #[account(mut, close = policy_authority, seeds = [SEED_ROTATION, config.key().as_ref(), &tx_index.to_le_bytes()], bump)]
+    pub approval: Account<'info, RotationApproval>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct ExitGuard<'info> {
+    #[account(mut, seeds = [SEED_GUARD, multisig.key().as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    /// CHECK: owner + layout checked; writable for config_transaction_execute
+    #[account(mut)]
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: owner + layout checked
+    #[account(mut)]
+    pub proposal: UncheckedAccount<'info>,
+    /// CHECK: owner pinned, must be a config transaction, parsed
+    #[account(owner = SQUADS_ID)]
+    pub transaction: UncheckedAccount<'info>,
+    /// CHECK: PDA signer
+    #[account(mut, seeds = [SEED_SIGNER, multisig.key().as_ref()], bump = config.signer_bump)]
+    pub guard_signer: UncheckedAccount<'info>,
+    /// CHECK: address pinned
+    #[account(address = SQUADS_ID)]
+    pub squads_program: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct ApplyPolicy<'info> {
+    #[account(mut)]
+    pub config: Box<Account<'info, GuardConfig>>,
+}
+
+#[event]
+pub struct GuardVerdict {
+    pub multisig: Pubkey,
+    pub tx_index: u64,
+    /// 0 review, 1 execute (hash chain stages: 2 exit, 3 cancel vote, 4 cancel request)
+    pub stage: u8,
+    /// 0 Allow, 1 Hold, 2 Reject, 3 Unverifiable
+    pub verdict: u8,
+    pub reason: u8,
+    pub observed: Vec<u8>,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+}
+
+#[event]
+pub struct PolicyLoosenPending {
+    pub config: Pubkey,
+    pub eta: i64,
+}
+
+#[event]
+pub struct PolicyTightened {
+    pub config: Pubkey,
+    pub policy: PolicyData,
+}
+
+#[event]
+pub struct ExitRequested {
+    pub config: Pubkey,
+    pub ready_at: i64,
+}
+
+#[event]
+pub struct ExitCancelled {
+    pub config: Pubkey,
+}
+
+#[event]
+pub struct CancelRequested {
+    pub multisig: Pubkey,
+    pub tx_index: u64,
+    /// the customer member who asked
+    pub by: Pubkey,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+}
+
+#[event]
+pub struct GuardCancelVoted {
+    pub multisig: Pubkey,
+    pub tx_index: u64,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+}
+
+#[event]
+pub struct GuardExited {
+    pub multisig: Pubkey,
+    pub tx_index: u64,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+}
+
+/// The policy authority registered a program authority rotation for one proposal (12-04).
+#[event]
+pub struct RotationRegistered {
+    pub config: Pubkey,
+    pub tx_index: u64,
+    pub registrar: Pubkey,
+    pub msg_hash: [u8; 32],
+    pub expires_at: i64,
+}
+
+/// The policy authority closed a rotation receipt: revoked before use, or rent back after (12-04).
+#[event]
+pub struct RotationClosed {
+    pub config: Pubkey,
+    pub tx_index: u64,
+    pub registrar: Pubkey,
+    pub msg_hash: [u8; 32],
+    pub expires_at: i64,
+}
+
+#[error_code]
+pub enum GuardError {
+    #[msg("outer multisig does not satisfy structure B invariants")]
+    InstallInvariant,
+    #[msg("policy outside its bounds: below a hard floor, or policy delay above exit delay")]
+    BelowFloor,
+    #[msg("too many protocol entries")]
+    TooManyProtocols,
+    #[msg("account not owned by Squads v4")]
+    NotSquads,
+    #[msg("cannot parse Squads account")]
+    Unparseable,
+    #[msg("multisig / index mismatch")]
+    Mismatch,
+    #[msg("proposal not Active")]
+    NotActive,
+    #[msg("proposal not Approved")]
+    NotApproved,
+    #[msg("no pending policy")]
+    NoPending,
+    #[msg("delay not elapsed")]
+    HoldNotElapsed,
+    #[msg("exit already requested")]
+    ExitAlreadyRequested,
+    #[msg("exit not requested or exit delay not elapsed")]
+    ExitNotReady,
+    #[msg("not a valid exit config transaction")]
+    ExitInvalid,
+    #[msg("config transaction removes the guard: only the exit path may vote on it")]
+    UseExitPath,
+    #[msg("signer is not a customer member (Vote, not the guard) of the outer multisig")]
+    NotCustomer,
+    #[msg("install needs a multisig that never had a proposal (transaction_index 0)")]
+    NotFresh,
+    #[msg("pass the message's address lookup table accounts first, in lookup order")]
+    LookupTablesMissing,
+    #[msg("no customer member asked to cancel this proposal (request_cancel)")]
+    CancelNotRequested,
+    #[msg("proposal does not match the approved program authority rotation or expiry")]
+    RotationOrderMismatch,
+    #[msg("policy value out of range (auth_response must be 0, 1 or 2)")]
+    PolicyValueInvalid,
+}

@@ -1,0 +1,34 @@
+== R1 install + PDA vote/execute over CPI ==
+  [ok]   initialize (structure B invariants): 15670 CU
+  [ok]   human approve #1: 8274 CU
+  [ok]   guard review #1 (CPI proposal_approve): 30077 CU
+  proposal #1: Approved(0)
+  [ok]   guard execute #1 (CPI vault_transaction_execute): 41339 CU
+  proposal #1: Executed(0) / dest balance Some(5000000000)
+== Kiln-style: stake Authorize inside the proposal ==
+  [ok]   human approve #2 (pre-signed in the real incident): 8274 CU
+  [ok]   guard review #2 (CPI proposal_reject): 31431 CU
+  proposal #2: Rejected(0)
+== Binance-style: 965,455 SOL system.transfer, no proof ==
+  [ok]   human approve #3: 8274 CU
+  [ok]   guard review #3 (content looks normal → approve): 30077 CU
+  [ok]   guard execute #3 (expects block: ProofMissing): 18454 CU
+         Program log: kova: execute blocked, reason 9
+  proposal #3: Approved(0) / thief balance None
+== bypass: human calls Squads vault_transaction_execute directly ==
+  [fail] direct execute by human (expects Unauthorized): InstructionError(0, Custom(6004))
+         Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]
+         Program log: Instruction: VaultTransactionExecute
+         Program log: AnchorError thrown in programs/squads_multisig_program/src/instructions/vault_transaction_execute.rs:62. Error Code: Unauthorized. Error Number: 6004. Error Message: Attempted to perform an unauthorized action.
+         Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 16019 of 200000 compute units
+         Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf failed: custom program error: 0x1774
+== R2 nested: inner multisig vault votes on the outer proposal ==
+  [ok]   initialize outer #2 (member = inner vault PDA): 12670 CU
+  [ok]   human approves inner proposal (1-of-1 inner): 8144 CU
+  [ok]   inner execute → Squads CPI proposal_approve on outer (R2): 29017 CU
+  outer #2 proposal after inner vote: Active(0)
+  [ok]   guard review outer #2: 30077 CU
+  [ok]   guard execute outer #2: 41339 CU
+  outer #2: Executed(0) / dest balance Some(3000000000)
+== R3 compute units ==
+  review: Ok(30077)  execute: Ok(41339)

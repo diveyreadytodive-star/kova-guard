@@ -1,0 +1,90 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1769847638,
+  "meta": {
+   "computeUnitsConsumed": 12920,
+   "costUnits": 14305,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: Deactivate",
+    "Program Stake11111111111111111111111111111111111111 consumed 12920 of 200000 compute units",
+    "Program Stake11111111111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    199995000,
+    261854492413165,
+    1141440,
+    1169280
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    200000000,
+    261854492413165,
+    1141440,
+    1169280
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 397092497,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "6G53KAWtQnZSSN6HUxnBs3yYsK1aCuJRbrcPbWGY71LL",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "Stake11111111111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "SysvarC1ock11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "stakeAccount": "6G53KAWtQnZSSN6HUxnBs3yYsK1aCuJRbrcPbWGY71LL",
+        "stakeAuthority": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu"
+       },
+       "type": "deactivate"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "ENZ6XpkMHtwW56PpBZKvcyzVhHri9cHpPD453p3gT71M"
+   },
+   "signatures": [
+    "5EeXqPQci3ZnbFGWPJf622cLqLGnMuNcAr1rDGCizKRFt9owawCzovNpBC4xNh7A4a5p7Qkvsg8nPaYmw3MiYCvF"
+   ]
+  },
+  "transactionIndex": 1083,
+  "version": "legacy"
+ },
+ "id": 1
+}

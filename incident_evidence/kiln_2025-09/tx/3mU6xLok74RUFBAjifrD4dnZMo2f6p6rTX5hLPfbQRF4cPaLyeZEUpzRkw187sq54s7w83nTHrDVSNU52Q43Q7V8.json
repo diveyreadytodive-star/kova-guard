@@ -1,0 +1,90 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1757153016,
+  "meta": {
+   "computeUnitsConsumed": 12920,
+   "costUnits": 14249,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: Deactivate",
+    "Program Stake11111111111111111111111111111111111111 consumed 12920 of 200000 compute units",
+    "Program Stake11111111111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    927661269,
+    22163222256430,
+    1141440,
+    1169280
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    927666269,
+    22163222256430,
+    1141440,
+    1169280
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 365013186,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "BcNKASVphMrm9AWSXmYR7fw9ewB7Qau18K69wC1EZmGx",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "Stake11111111111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "SysvarC1ock11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "stakeAccount": "BcNKASVphMrm9AWSXmYR7fw9ewB7Qau18K69wC1EZmGx",
+        "stakeAuthority": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1"
+       },
+       "type": "deactivate"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "FR5a2TQeJ78YibAtszqGDyVEHmbBVzJAirHdPe2w8n5d"
+   },
+   "signatures": [
+    "3mU6xLok74RUFBAjifrD4dnZMo2f6p6rTX5hLPfbQRF4cPaLyeZEUpzRkw187sq54s7w83nTHrDVSNU52Q43Q7V8"
+   ]
+  },
+  "transactionIndex": 927,
+  "version": "legacy"
+ },
+ "id": 1
+}

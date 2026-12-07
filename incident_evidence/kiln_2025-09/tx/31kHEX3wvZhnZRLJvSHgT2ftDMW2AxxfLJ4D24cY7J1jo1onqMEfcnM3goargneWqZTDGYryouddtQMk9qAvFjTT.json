@@ -1,0 +1,101 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1757334242,
+  "meta": {
+   "computeUnitsConsumed": 9712,
+   "costUnits": 11043,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: Withdraw",
+    "Program Stake11111111111111111111111111111111111111 consumed 9712 of 200000 compute units",
+    "Program Stake11111111111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    91130330401240,
+    0,
+    1141440,
+    1169280,
+    114979200
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    65756828582220,
+    25373501824020,
+    1141440,
+    1169280,
+    114979200
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 365463987,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "GvyfmShUFnFpgzP63ruVzHb4dVSp4X7SMzznKdUNfYD5",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "Stake11111111111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "SysvarC1ock11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "SysvarStakeHistory1111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "destination": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+        "lamports": 25373501824020,
+        "stakeAccount": "GvyfmShUFnFpgzP63ruVzHb4dVSp4X7SMzznKdUNfYD5",
+        "stakeHistorySysvar": "SysvarStakeHistory1111111111111111111111111",
+        "withdrawAuthority": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1"
+       },
+       "type": "withdraw"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "5EeXtNcimuDKEvwDsboWyQdoDqua4qxMsvexezh5zuxw"
+   },
+   "signatures": [
+    "31kHEX3wvZhnZRLJvSHgT2ftDMW2AxxfLJ4D24cY7J1jo1onqMEfcnM3goargneWqZTDGYryouddtQMk9qAvFjTT"
+   ]
+  },
+  "transactionIndex": 1030,
+  "version": "legacy"
+ },
+ "id": 1
+}

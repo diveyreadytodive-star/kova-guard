@@ -1,0 +1,2405 @@
+{
+  "note": "re-judged read-only: same rules and Policy::demo() as the sample, lookup tables resolved from their current mainnet state",
+  "proposals": [
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 115,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 116,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 117,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 118,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 119,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 120,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 121,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 122,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 123,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 124,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 125,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 126,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 127,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 128,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 129,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 130,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 131,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 132,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 133,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 134,
+      "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 1,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 2,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 3,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 4,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 5,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 7,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 9,
+      "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Approved",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Unknown(UnknownProgram)",
+        "Benign"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 180,
+      "multisig": "5BBJSrFemH4qys2DSgbCux7D2iwCSjHLyAUTKTXayVV2",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Approved",
+      "tables": "10 key(s) loaded from 2 table(s)",
+      "unknown_programs": [
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Unknown(UnknownProgram)",
+        "Benign"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 181,
+      "multisig": "5BBJSrFemH4qys2DSgbCux7D2iwCSjHLyAUTKTXayVV2",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Approved",
+      "tables": "10 key(s) loaded from 2 table(s)",
+      "unknown_programs": [
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6237,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6238,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6239,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6240,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6241,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6242,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6243,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6244,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6245,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6246,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6247,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6248,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6249,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6250,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6251,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6252,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 6253,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 6254,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 6255,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 6256,
+      "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 529,
+      "multisig": "61Uuy3fNr3Fy5T4xKHcUvwC4uoGEkphwPZNUnHrot5Xj",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Active",
+      "tables": "4 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "after_verdict": null,
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 530,
+      "multisig": "61Uuy3fNr3Fy5T4xKHcUvwC4uoGEkphwPZNUnHrot5Xj",
+      "note": "transaction account gone (closed since the sample)",
+      "status": "Active"
+    },
+    {
+      "after_verdict": null,
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 532,
+      "multisig": "61Uuy3fNr3Fy5T4xKHcUvwC4uoGEkphwPZNUnHrot5Xj",
+      "note": "transaction account gone (closed since the sample)",
+      "status": "Active"
+    },
+    {
+      "actions": [
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 594,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "28 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "ChnryP5RcZtMvP8vvVyPGUhwCg6uDJc53vCe3sxr11Sz"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 595,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "FUTARELBfJfQ8RDGhg1wdhddq1odMAJUePHFuBYfUxKq"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 596,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "28 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "ChnryP5RcZtMvP8vvVyPGUhwCg6uDJc53vCe3sxr11Sz"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 597,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Active",
+      "tables": "4 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 598,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "4 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 599,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "3 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)",
+        "Unknown(UnknownProgram)",
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 600,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "verifycLy8mB96wd9wqq3WDXQwM4oU6r42Th37Db9fC",
+        "FUTARELBfJfQ8RDGhg1wdhddq1odMAJUePHFuBYfUxKq"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 601,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "28 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "ChnryP5RcZtMvP8vvVyPGUhwCg6uDJc53vCe3sxr11Sz"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 602,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "FUTARELBfJfQ8RDGhg1wdhddq1odMAJUePHFuBYfUxKq"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 603,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "4 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 604,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "FUTARELBfJfQ8RDGhg1wdhddq1odMAJUePHFuBYfUxKq"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 605,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "4 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)",
+        "Unknown(UnknownProgram)",
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 606,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "verifycLy8mB96wd9wqq3WDXQwM4oU6r42Th37Db9fC",
+        "LiQnowFbFQdYyZhF4pUbpsrZCjxRTQ1upKJxZ2VXjde"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 607,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "LiQnowFbFQdYyZhF4pUbpsrZCjxRTQ1upKJxZ2VXjde"
+      ]
+    },
+    {
+      "actions": [
+        "Unknown(UnknownProgram)",
+        "Unknown(UnknownProgram)",
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownProgram",
+      "before_verdict": "검증 불가",
+      "index": 610,
+      "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Active",
+      "unknown_programs": [
+        "verifycLy8mB96wd9wqq3WDXQwM4oU6r42Th37Db9fC",
+        "pbPPQH7jyKoSLu8QYs3rSY3YkDRXEBojKbTgnUg7NDS"
+      ]
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 6,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 7,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 5000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 5000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 9,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 5000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 10,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 11,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 12,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 13,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 15,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 16,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 17,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 18,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramUpgrade)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 19,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramClose)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 20,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramClose)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 21,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramClose)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 22,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Auth(ProgramClose)"
+      ],
+      "after_reason": "AuthChange",
+      "after_verdict": "거부",
+      "alt": false,
+      "before_reason": "AuthChange",
+      "before_verdict": "거부",
+      "index": 23,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 24,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 20000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 25,
+      "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 9435021706,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8257,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8258,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8259,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8260,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8261,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8262,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8263,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8264,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8265,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8266,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8267,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "Unknown(UnknownProgram)"
+      ],
+      "after_reason": "UnknownProgram",
+      "after_verdict": "검증 불가",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 8268,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "tables": "5 key(s) loaded from 1 table(s)",
+      "unknown_programs": [
+        "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+      ]
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8269,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8270,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8271,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8272,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8273,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8274,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8275,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign",
+        "Benign",
+        "TokenOutflow",
+        "TokenOutflow"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 8276,
+      "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 73,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 2998000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 74,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 7210453083914,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 75,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 7210000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 76,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 6628905524364,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 77,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 8109766082182,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 78,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 14739000000000,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 79,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 80,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 81,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 82,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 1528451863861,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 83,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 1528451863861,
+      "status": "Active",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 84,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 91719506554,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 85,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 1957580523170,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 86,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 3578529397387,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 87,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Benign"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 88,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 89,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 1753334863505,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(StakeWithdraw)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": false,
+      "before_reason": "",
+      "before_verdict": "허용",
+      "index": 90,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 896085238021,
+      "status": "Executed",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Outflow(SystemTransfer)"
+      ],
+      "after_reason": "",
+      "after_verdict": "허용",
+      "alt": true,
+      "before_reason": "AddressLookupTable",
+      "before_verdict": "검증 불가",
+      "index": 91,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": true,
+      "outflow_lamports": 2649420101525,
+      "status": "Executed",
+      "tables": "1 key(s) loaded from 1 table(s)",
+      "unknown_programs": []
+    },
+    {
+      "actions": [
+        "Unknown(UnknownInstruction)",
+        "Benign",
+        "Benign"
+      ],
+      "after_reason": "UnknownInstruction",
+      "after_verdict": "검증 불가",
+      "alt": false,
+      "before_reason": "UnknownInstruction",
+      "before_verdict": "검증 불가",
+      "index": 92,
+      "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+      "needs_proof_at_execute": false,
+      "outflow_lamports": 0,
+      "status": "Executed",
+      "unknown_programs": [
+        "11111111111111111111111111111111"
+      ]
+    }
+  ],
+  "rpc_calls": 3,
+  "source": "docs/research/10-v3b-mainnet-sample-2026-12-03.json",
+  "tables_read": 5
+}

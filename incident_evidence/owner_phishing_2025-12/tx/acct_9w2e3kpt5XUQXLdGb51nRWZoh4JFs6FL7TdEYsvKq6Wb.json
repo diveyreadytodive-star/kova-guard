@@ -1,0 +1,21 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "context": {
+   "apiVersion": "4.4.0",
+   "slot": 474073063
+  },
+  "value": {
+   "data": [
+    "",
+    "base64"
+   ],
+   "executable": false,
+   "lamports": 1000001,
+   "owner": "GKJBELftW5Rjg24wP88NRaKGsEBtrPLgMiv3DhbJwbzQ",
+   "rentEpoch": 18446744073709551615,
+   "space": 0
+  }
+ },
+ "id": 1
+}

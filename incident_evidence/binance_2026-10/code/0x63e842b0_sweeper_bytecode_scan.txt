@@ -1,0 +1,4 @@
+runtime bytes: 1674
+PUSH4 immediates (candidate selectors/errors): ['01e33667', '022e2581', '043ff9d2', '4782f779', '4e487b71', '5b0e93fb', '70a08231', '73c78f03', '8a179be4', '97dc97cb', 'a9059cbb', 'b12d13eb', 'ca051101', 'ea8e4eb5']
+PUSH20 immediates (hardcoded addresses): ['7c8601d4645b93cea45f71e118a729332e6b5ca0']
+opcode counts (approx, metadata excluded heuristically): {'CALLER': 4, 'SSTORE': 0, 'SLOAD': 0, 'CALL': 5, 'DELEGATECALL': 0, 'STATICCALL': 1, 'SELFDESTRUCT': 0, 'SELFBALANCE': 1, 'BALANCE': 0}

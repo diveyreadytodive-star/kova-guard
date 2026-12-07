@@ -1,0 +1,111 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1769831716,
+  "meta": {
+   "computeUnitsConsumed": 28089,
+   "costUnits": 29793,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: Authorize",
+    "Program Stake11111111111111111111111111111111111111 consumed 14037 of 400000 compute units",
+    "Program Stake11111111111111111111111111111111111111 success",
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: Authorize",
+    "Program Stake11111111111111111111111111111111111111 consumed 14052 of 385963 compute units",
+    "Program Stake11111111111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    1284840997,
+    261854492413165,
+    1169280,
+    1141440
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    1284845997,
+    261854492413165,
+    1169280,
+    1141440
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 397052244,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "3KNZ9i1dLNNqpBTKEkTgUQs6TNCd3bzuy6HwfoXACaRs",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "6G53KAWtQnZSSN6HUxnBs3yYsK1aCuJRbrcPbWGY71LL",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "SysvarC1ock11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "Stake11111111111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "authority": "3KNZ9i1dLNNqpBTKEkTgUQs6TNCd3bzuy6HwfoXACaRs",
+        "authorityType": "Staker",
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "newAuthority": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu",
+        "stakeAccount": "6G53KAWtQnZSSN6HUxnBs3yYsK1aCuJRbrcPbWGY71LL"
+       },
+       "type": "authorize"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     },
+     {
+      "parsed": {
+       "info": {
+        "authority": "3KNZ9i1dLNNqpBTKEkTgUQs6TNCd3bzuy6HwfoXACaRs",
+        "authorityType": "Withdrawer",
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "newAuthority": "LEP1uHXcWbFEPwQgkeFzdhW2ykgZY6e9Dz8Yro6SdNu",
+        "stakeAccount": "6G53KAWtQnZSSN6HUxnBs3yYsK1aCuJRbrcPbWGY71LL"
+       },
+       "type": "authorize"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "9hq6CKbW1QKy6oXhYtfBJNvRhFzZQLQ4p7C6q1Etvo4F"
+   },
+   "signatures": [
+    "2w8sgATZwcmRMHEsG3nutmZJrskVkp74LAwTTEyxSMBJhnZ7Ux4ticeYAYnTb6K44m1XYziPvqonSkZeukAAFadZ"
+   ]
+  },
+  "transactionIndex": 1312,
+  "version": "legacy"
+ },
+ "id": 1
+}

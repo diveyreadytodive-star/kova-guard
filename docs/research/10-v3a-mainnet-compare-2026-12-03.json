@@ -1,0 +1,867 @@
+{
+ "rpc_host": "api.mainnet-beta.solana.com",
+ "rows": [
+  {
+   "multisig": "7mwFp219cFKMosmqGBPN6gU727nsVum1LTzDWZQwTWLC",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "3HRNKD9YzGrNgycCXpkBd9xvXEompFFkb9urBfBBFwyv",
+      7
+     ],
+     [
+      "BnFa6T6Sf7Cd28GW2ror8C88vdH1nPArKh4PnwFEgTmc",
+      7
+     ],
+     [
+      "HGUK6Yi2aGVPE9S2si6d6JNz6i6P2ZHnMBuTsDpqCM4h",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "2PbyTn48ad1XHCEkhDwiinHP32TNxeit67tyVAAqUcPs",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "5NpXNeaVxF9BKUQid4mHvrUmNCaxXZ9JP1snuDNwNTEh",
+      7
+     ],
+     [
+      "8mRZDQs4fu6B3Dwh7krLRg9bambhnKs87NAYugZ4FFTq",
+      7
+     ],
+     [
+      "BJmKyRoUbTpuj8ZgSfXqABeG9CNwP5EiyavZQJGqybc1",
+      7
+     ],
+     [
+      "E9vswEYz98LqtXQZBwh7f6fPgLfDQ9JuQKjRAL2D4o2E",
+      7
+     ],
+     [
+      "HNfB99tw8qnzTxX6GEybAr9WK6Aza5Gdt12zjZtgTBfw",
+      7
+     ],
+     [
+      "Hj3eDnSg6ewGtDhwfYPeNRutnmK8TyqaPxzXPoFPeZt3",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 50,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD",
+     "S-LOW-TH"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "2sapd1uHNQ2R1UuuA2FS8KTPnNRN5Q6Y8rbs8DoDoQ5D",
+   "independent": {
+    "threshold": 3,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "ehPUG6berDsb6zE968U7gSMFSR72cHZJhACwyHLsQPW",
+      7
+     ],
+     [
+      "51niZKSdA8JyUc9AgXZf8KyFwnfQ8oTd7xyEf2TVsH33",
+      7
+     ],
+     [
+      "FddVayWntow5nKkVqfYwZmkiwbpPmMhedfwvNbQVKu4x",
+      7
+     ],
+     [
+      "J3k4T9XHhhAGrZ64ukcya19FApC8jf8xaTWwYJfjTR4p",
+      7
+     ],
+     [
+      "JCM6h6XrngEyoz5iPxihedimQJiVqZvSUgKrv4uMm9At",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 3,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "5BBJSrFemH4qys2DSgbCux7D2iwCSjHLyAUTKTXayVV2",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "9CQiidhXdu1aPzWHBG8UxfLWAq3inTuFCvvfUJowTS5",
+      2
+     ],
+     [
+      "oPYCdWWYkfiiwz5VG9b8TqUjZEbg1EvoSZz68VWdn8b",
+      7
+     ],
+     [
+      "3Lxg2VS9j6gU22tZK4oRCMFHgktrMy5SHn7r5oaueSAg",
+      7
+     ],
+     [
+      "4gwk6ubtCZnNutYptSYmZBr2VHRBMaMCjfmFL7hVocEV",
+      5
+     ]
+    ],
+    "spending_limits": 2
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 0,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "2개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "5qprF75BYaQvgYq1dVUgAEkUczW5DhiuNn7ahiYu6FR6",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "3LhUrvCbJxpQ4XonWZdF8Xa6LAiWo1gs3ZaVF3f7MRN1",
+      7
+     ],
+     [
+      "3Y1sH3LT9N2M83y1xkgN36LTb5FVvSSNHtD3QRGBKfrJ",
+      7
+     ],
+     [
+      "5N6jBVRY381hHK4kv2sre2tThpX5J7tTvmY4PFCPyhkk",
+      7
+     ],
+     [
+      "8Ycy7mXaPmuCehGqiwYcV54dgowoqvqAQqS6hPxtEuRM",
+      1
+     ]
+    ],
+    "spending_limits": 2
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 0,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "2개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "61Uuy3fNr3Fy5T4xKHcUvwC4uoGEkphwPZNUnHrot5Xj",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "4ZjYSCH3Sib9iMSM3QN2sL2kwxNcXG2P4XCemSC2hsyb",
+      7
+     ],
+     [
+      "5NukzYaZbksZHCEbRb6dftc3GFh51cZQsfvRFprmV9Q3",
+      1
+     ],
+     [
+      "7Rq3LvCZGAn2L7CuSBGg77yLg1RUwqsP4BPjntdkk6Rs",
+      1
+     ],
+     [
+      "BMQRGVt1Ayp9rNkXmab8MFsuhHxyWVHU79FeSYhCX1cQ",
+      7
+     ],
+     [
+      "DbhCrSFFK1S1h1pFNRp8iDwYLP2Wzfw32pbUCN9yb2xK",
+      1
+     ],
+     [
+      "E1EsCAF7QQJ9ZG1RSfWhTUcT6iwL1ypPTj1piAnRW2Dz",
+      7
+     ],
+     [
+      "EUcBq7gxKMKT72m7LodeF29Bzjh7oQy1Wgxyt2NBKS4o",
+      1
+     ],
+     [
+      "FBP1oP86dCj8hm5NBfFggcQJLvPoQ9jY8qpsF3bHQsxV",
+      1
+     ],
+     [
+      "FrR86dVvFLJSxpA4orSC8gnKvSdkANsBmeE8LDFM1Gse",
+      1
+     ]
+    ],
+    "spending_limits": 1
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 30,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "1개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "8N3Tvc6B1wEVKVC6iD4s6eyaCNqX2ovj2xze2q3Q9DWH",
+   "independent": {
+    "threshold": 3,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "613BRiXuAEn7vibs2oAYzpGW9fXgjzDNuFMM4wPzLdY",
+      1
+     ],
+     [
+      "Jure6vLAa7rxR1kzGj49sAGVMqfJdCGgU5Kht6RTAmg",
+      1
+     ],
+     [
+      "dpLy14g7uez3ryUriDiBL1pNKUoD5bLUpequspK5qsH",
+      1
+     ],
+     [
+      "prgmc3JWJSbppz4KbhCHdpXyLFz5yjxdGWGa48MZ3fi",
+      1
+     ],
+     [
+      "2SG7fCnreQ9wHoqQC7U6pfDN2rYmBqExKuqcGR3StrZW",
+      1
+     ],
+     [
+      "4LpE9Lxqb4jYYh8jA8oDhsGDKPNBNkcoXobbAJTa3pWw",
+      7
+     ],
+     [
+      "6kDGqrP4Wwqe5KBa9zTrgUFykVsv4YhZPDEX22kUsDMP",
+      7
+     ],
+     [
+      "BaYejjDBVikzBSoHywwX8FwgkHwB6nJpEhJkow2zsL4B",
+      7
+     ],
+     [
+      "CQ7CNkXxzbtK7pr4UokLKBN6xbCWFXmGSnshEioNagbC",
+      1
+     ],
+     [
+      "EFYHPtUykMMN3S69rofhWSoTZo6v41mrinDKQynBsguv",
+      7
+     ],
+     [
+      "EWK7U4bTqcywrBGFJ2py4BphoNnyVoqzV5XgW2rxT2yR",
+      7
+     ],
+     [
+      "EavpCPNsrALhrTWSZjHzm2ZLd1TyG2XyrxEUYja3W1zU",
+      7
+     ],
+     [
+      "G1oGhierAFZdUfRyECgCWkSKhim2NsJUUYz1rYWuxqRq",
+      1
+     ]
+    ],
+    "spending_limits": 3
+   },
+   "cli": {
+    "threshold": 3,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 0,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-SPEND",
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD",
+     "S-LOW-TH",
+     "S-UPG-KEY"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "3개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "Be4ePXYnqT7mf9YrTpbao96u9VMCbHzsmXTFcGYAGvnW",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "34FDzVguYKrxR8U7GQTi73DC3Vva8kQLQp8Y392giLVe",
+      7
+     ],
+     [
+      "53bEW4m9ZwLugXdvoqxnzDZj4Wqd2eYHUrWn2ACeBDAE",
+      7
+     ],
+     [
+      "7nUFFVAakbUuZryuRVRBWkx2eCEopuW1piQHwko1ruGU",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "CiE7RpQ6eMx7h7tUuGetsgBHbo5Qg1J9Sr62rWFZikaZ",
+   "independent": {
+    "threshold": 1,
+    "time_lock": 300,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "HcckcqRLcC3ao5v8dnU2nL62vG8BjLWq2pLgEgBuQW8Q",
+      7
+     ]
+    ],
+    "spending_limits": 1
+   },
+   "cli": {
+    "threshold": 1,
+    "time_lock": 300,
+    "autonomous": true,
+    "score": 50,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "1개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "HpGrGa8tE1wxgxaNEasb71SYmgXUdwU5U7ZzpbLWgAs",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "7fS4RP54uq4YivPVfbbXArBMoHsjomUhaQDo9iNkiAj5",
+      7
+     ],
+     [
+      "BXiFmA1V1FyukrtLTzmBY1YS7QzSSRC5uwwAZ6UN9vru",
+      7
+     ],
+     [
+      "D8JTSyC4A8MZgQfspjTZnefECkJ3CBMnEmUb2iYmx4rY",
+      1
+     ],
+     [
+      "HnBW8cixp2BSrUSFzSXEEkG8gkAwxxAiDo3cw6NemYFp",
+      7
+     ],
+     [
+      "HqgTVEqKuYfji4WtUKyJDqXGna5C2sa67SSkMry8zCJb",
+      7
+     ]
+    ],
+    "spending_limits": 2
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 0,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD",
+     "S-LOW-TH"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "2개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "Hqz3VPTHES3gk615bL83GVgQxJ7LXJuvYHpLc4XjP2ME",
+   "independent": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "2PmDJsQY9tkZzBroP6Z4JAtNNXZwYNDjzJ5QLAqiRBkH",
+      7
+     ],
+     [
+      "6HmkL4V5db8Kvhd3zC4xU2KAuytuBb9WwmV7ynNAeRPJ",
+      6
+     ],
+     [
+      "71ebfhkMLdpJSTVvbF7u2KzzZcqkoNRGYWhHLJpkpNy4",
+      7
+     ],
+     [
+      "B7WdgSJjXYz6oKfstg5y9sHETCv2T9PqhNYnAcT1CtWb",
+      6
+     ],
+     [
+      "EdgeSEc4TvPMqKC56kCciUVBWJJmZj8x342P1DWc3D3T",
+      6
+     ]
+    ],
+    "spending_limits": 1
+   },
+   "cli": {
+    "threshold": 2,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 20,
+    "installable": false,
+    "findings": [
+     "S-SPEND",
+     "S-TL0",
+     "S-NOGUARD",
+     "S-LOW-TH"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "1개"
+   },
+   "cli_exit": 2,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "2kEzYT4DhRaj9RCAegJixhaLKVnwgRVqSyG9SisJ6Eqq",
+   "independent": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "BtFK7gzCpoy6ZsCHjv9RdTvVNQewgbtLQEaXemaPUSHL",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "2ypDmDZmXVugRV9b8SPkG8YaMhK4kHGTieXvxwidHAFZ",
+   "independent": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "Dmob5m5VXHMJZTsrZcxeczw42SwLTBT9vAUo3WfCWwqC",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  },
+  {
+   "multisig": "36EjvJ9MihGR3U9gpzBSCneyLH5BorsUXDi2jJQU9GUA",
+   "independent": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "config_authority": "11111111111111111111111111111111",
+    "members": [
+     [
+      "9Ki3dJJT5zSciXA6T7ZMrXYHcW8NXSz6rcXt3qQAaxiK",
+      7
+     ]
+    ],
+    "spending_limits": 0
+   },
+   "cli": {
+    "threshold": 1,
+    "time_lock": 0,
+    "autonomous": true,
+    "score": 60,
+    "installable": true,
+    "findings": [
+     "S-TL0",
+     "S-NOGUARD"
+    ],
+    "coverage": {
+     "가드": "확인",
+     "spending limit": "확인",
+     "stake 권한": "확인",
+     "토큰 위임": "확인",
+     "업그레이드 권한": "확인",
+     "durable nonce": "못 봄",
+     "프로토콜 admin": "못 봄",
+     "핫월렛 출금 증명": "해당 없음"
+    },
+    "spending_limit_note": "0개"
+   },
+   "cli_exit": 0,
+   "match": {
+    "threshold": true,
+    "time_lock": true,
+    "autonomous": true,
+    "members": true,
+    "spending_limits": true
+   },
+   "all_match": true
+  }
+ ]
+}

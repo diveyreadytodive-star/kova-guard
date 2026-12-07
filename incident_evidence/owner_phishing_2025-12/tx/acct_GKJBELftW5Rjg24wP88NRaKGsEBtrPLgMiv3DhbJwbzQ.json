@@ -1,0 +1,27 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "context": {
+   "apiVersion": "4.4.0",
+   "slot": 474073075
+  },
+  "value": {
+   "data": {
+    "parsed": {
+     "info": {
+      "programData": "4NXr7uCVc8VedaxshZjQV363TdHpukYcsLxc8TiNaNYq"
+     },
+     "type": "program"
+    },
+    "program": "bpf-upgradeable-loader",
+    "space": 36
+   },
+   "executable": true,
+   "lamports": 3772270,
+   "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+   "rentEpoch": 18446744073709551615,
+   "space": 36
+  }
+ },
+ "id": 1
+}

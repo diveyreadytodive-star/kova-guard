@@ -1,0 +1,309 @@
+# kova CLI (v0.1, 2026-12-01)
+
+> 갱신 2026-12-03: 설치된 가드의 정책 권한자와 증명자 표시(CLI, 웹), 설치 순서에서의 역할, devnet 기록의 빌드 표시, 감시 명령 `kova watch`.
+>
+> 갱신 2026-12-04 오후: `kova watch`가 사유 29(등록한 권한 교체 대기) 안건의 등록 계정을 함께 읽는다. JSON에 `waiting[].rotation_receipt`, `unreadable_receipts`를 더했다. 종료 코드는 그대로다.
+
+> 갱신 2026-12-04: `kova score`의 설치 판정을 점수와 분리(`install_check`). 필수 조회(지출 한도, 가드 설정) 실패와 안건이 이미 있는 멀티시그는 종료 코드 0으로 끝나지 않는다. vault 잔액의 조회 상태, 가드 상태, 정책 권한자와 증명자의 멤버 여부를 JSON에 더했다. `kova watch`는 해석하지 못한 검토 기록을 따로 센다. CLI 판정에만 해당하고, 웹(`web/kova.js`, `web/kova.wasm`)에는 아직 들어가지 않았다.
+
+> 갱신 2026-12-05: 실제 체인 실측(메인넷 14개, devnet 장면 멀티시그 5개)을 "실측"에 더했다. 12-01 실측은 이전 기록으로 남겼다. 테스트 수(39개)를 적었다. 12-05 기준 웹도 wasm을 거쳐 설치 판정을 보여 준다(`crates/kova_wasm`, `web/app.js`의 `install_check`).
+
+> 갱신 2026-12-07: 빌드 D(지금 코드)를 devnet에 올린 뒤 `kova watch`로 등록 표시, Hold 표시, 탈출 요청 표시를 실제 계정에서 확인했다("실측"의 2026-12-05~07 개발 세션). devnet 재현 절에 빌드 D 기록을 적었다.
+
+온체인 Squads v4 멀티시그 설정이 어떤 사건 유형에 열려 있는지 진단하고, 각 항목을 막는 모듈을 알려준다. 판정은 온체인 가드와 같은 `kova_rules` 코드로 한다.
+
+## 빌드와 실행
+
+```bash
+source scripts/env-msvc.sh   # Windows(MSVC 호스트 툴체인, LiteSVM 테스트용)
+# scripts/env.sh도 Windows용이다(windows-gnu 툴체인 경로와 Agave 4.3.2 CLI 경로, SBF 빌드용).
+# macOS와 Linux는 이 두 스크립트를 쓰지 않는다. rustup 기본 툴체인과 Agave CLI를 PATH에 두는 설정을 따로 해야 한다(맥 이전 예정, 아직 확인 안 함).
+cargo build -p kova_cli --release
+./target/release/kova score <멀티시그 주소>
+./target/release/kova rules  # 규칙 목록
+cargo test -p kova_cli       # CLI 테스트 39개(12-04 기준, 모의 JSON-RPC 서버를 띄워 실제 체인 대신 씀)
+```
+
+옵션
+
+| 옵션 | 뜻 |
+|---|---|
+| `--rpc <URL>` | RPC 주소. 기본은 환경변수 `KOVA_RPC_URL`, 없으면 mainnet 공개 RPC. 출력에는 호스트만 표시한다(URL 안의 API 키 보호) |
+| `--vaults 0,1` | 확인할 vault 인덱스 (기본 0) |
+| `--guard-program <ID>` | KOVA 가드 프로그램 ID |
+| `--json` | JSON 출력 (웹 화면이 쓸 형식) |
+| `--trace` | 준비 중. 연결 프로그램 코드의 AI 추적 자리만 있고 AI 연결은 아직 안 했다. `KOVA_AI_KEY`가 있어도 건너뛰고 그 사실만 출력한다 |
+
+종료 코드는 다음과 같다(12-04부터).
+- 0: 이 멀티시그에 가드를 바로 설치할 수 있음(`install_check: "ready"`), 또는 가드가 이미 설치돼 있고 막는 것이 없음(`"installed"`)
+- 2: 설치 전에 고칠 것 있음(`"blocked"`), 또는 필수 조회가 실패해 판단할 수 없음(`"unknown"`)
+- 1: 오류(멀티시그 자체를 못 읽음, 인자 오류)
+
+설치 판정(`install_check`)은 점수와 따로 정한다. 가드 `initialize`가 실제로 보는 조건과 CLI 필수 단계를 그대로 쓴다(`kova_rules::install`).
+
+| 상태 | 조건 | 이유 코드(`install_reasons[].code`) |
+|---|---|---|
+| `blocked` | 치명 항목(S-CTRL, S-SPEND)이 있음 | `critical` |
+| `blocked` | 구조 B가 아님(가드 서명자가 멤버가 아님, 가드 말고 실행자 있음 등). `initialize`가 6000으로 거부 | `not_structure_b` |
+| `blocked` | 가드 미설치인데 `transaction_index > 0`. `initialize`가 6015(NotFresh)로 거부 | `not_fresh` |
+| `blocked` | 가드 미설치인데 가드 말고 투표 멤버가 없음. `initialize`가 6014(NotCustomer)로 거부 | `no_customer` |
+| `unknown` | 막는 것은 못 찾았지만 지출 한도 조회가 실패 | `spending_limit_unknown` |
+| `unknown` | 막는 것은 못 찾았지만 가드 설정 계정 조회가 실패 | `guard_unknown` |
+| `installed` | 가드 설치됨, 위 항목 없음 | 없음 |
+| `ready` | 가드 서명자가 멤버이고 설정 계정은 아직 없음, 안건 번호 0, 지출 한도 0건 확인, 위 항목 없음 | 없음 |
+
+- 이유는 막는 것을 먼저, 판단 불가를 뒤에 모두 적는다.
+- 가드 설정 조회가 실패하면 S-NOGUARD 감점은 그대로 둔다(점수 계산은 바꾸지 않음). 텍스트 출력에 그 사실을 적는다.
+- stake, 토큰 위임, 업그레이드 권한, vault 잔액 조회 실패는 설치 판정에 들어가지 않는다. 점수 옆의 "확인 못 한 항목"으로만 나온다.
+
+### 12-04에 더한 JSON 키
+
+기존 키는 이름과 타입을 그대로 둔다. `installable`만 값의 뜻이 좁아졌다(아래 "이전 사용자 영향").
+
+| 키 | 타입 | 뜻 |
+|---|---|---|
+| `install_check` | 문자열 | `ready`, `installed`, `blocked`, `unknown` |
+| `install_reasons` | 배열 `{code, text}` | 위 표의 이유 |
+| `critical_found` | 불리언 | 치명 항목이 있는지. 12-03까지의 `installable`의 반대 값과 같다 |
+| `transaction_index` | 수 | 멀티시그가 지금까지 만든 안건 수 |
+| `guard_status` | 문자열 | `installed`, `not_member`(가드 서명자가 멤버 아님), `config_missing`(멤버지만 설정 계정 없음), `unknown`(설정 계정 조회 실패) |
+| `guard_policy_authority_is_member`, `guard_attester_is_member` | 불리언 또는 null | 설치된 가드의 정책 권한자, 증명자가 이 멀티시그 멤버인지. 가드 설정을 못 읽었으면 null |
+| `guard_attester_independent` | 불리언 또는 null | 증명자가 멤버가 아니면 true |
+| `vaults[].sol_status` | 문자열 | `checked`(계정 있음), `no_account`(계정 없음, 0 SOL), `failed`(조회 실패. `sol`의 0.0은 잔액이 아님) |
+| `vaults_checked` | 수 배열 | 이번에 조회한 vault 인덱스. `확인 범위`에도 "vault 범위" 한 줄이 생겼다 |
+
+### 이전 사용자 영향 (12-04)
+
+- [사실] 종료 코드 0이던 경우 중 다음은 2가 된다. 지출 한도 조회 실패, 가드 설정 조회 실패, 가드 미설치인데 안건이 이미 있는 멀티시그, 가드 서명자가 멤버가 아닌 보통 멀티시그. 마지막 경우가 가장 흔하다. 이 계정에는 가드를 바로 설치할 수 없고(가드 `initialize`가 거부), 가드를 멤버로 넣은 새 멀티시그가 필요하다.
+- [사실] JSON `installable`도 같은 경우에 true에서 false로 바뀐다. 치명 항목 유무만 보던 자동화는 `critical_found`를 읽으면 12-03까지와 같은 값을 얻는다.
+- [사실] 테스트 `partial_failure_is_never_shown_as_clean`과 `values_match_the_account`의 종료 코드 단언이 0에서 2로 바뀌었다.
+
+### 점수 계산 (12-04 정리)
+
+- 점수는 100에서 발견된 규칙의 가중치를 뺀 값이다. 0 아래로는 내려가지 않는다. 가중치는 `kova rules`와 `crates/kova_rules/src/scorer.rs`의 표를 따른다.
+- 같은 규칙은 발견 항목이 여러 개여도 한 번만 뺀다. 발견 항목(`findings`)은 모두 그대로 나열한다. 12-03까지는 지출 한도나 nonce 계정이 여러 개면 그 수만큼 빠졌다(지출 한도 3개면 S-SPEND만으로 90점). stake와 토큰 규칙은 원래 한 번만 뺐다.
+- S-LOW-TH는 투표 멤버의 절반 이하로 실행할 수 있을 때, 그리고 1-of-1일 때 나온다. 12-03까지는 1-of-1이 빠져 있었다.
+- 조회에 실패한 항목은 감점하지 않고 "확인 못 한 항목"으로 따로 보인다. 가드 설정 조회 실패의 S-NOGUARD만 예외로 감점을 유지한다(위 목록).
+- 점수는 "열려 있는 사건 기법의 무게"를 나타낸다. 설치 가능 여부는 점수가 아니라 `install_check`로 판단한다. 웹의 양호(80 이상), 주의(50 이상), 위험 구간은 화면 표시용이다.
+- [사실] 이전 사용자 영향: 같은 규칙이 두 번 이상 나온 멀티시그는 점수가 오르고, 1-of-1 멀티시그는 10점 내려간다. JSON 키와 타입, 종료 코드는 바뀌지 않는다. `install_check`에는 영향이 없다(S-SPEND가 한 번이라도 있으면 그대로 `blocked`). 12-04 고정 사례 예시(`target/ui-review-20261204/claude-examples-20261204/`) 6건은 중복 규칙도 1-of-1도 없어 점수가 같다.
+
+설치 순서(README "설치 순서")에서 이 진단은 필수 단계다. 가드는 온체인에서 spending limit이 "하나도 없음"을 증명할 수 없어서, S-SPEND가 하나라도 나오거나 지출 한도 조회가 실패하면 설치하지 않는다. 설치 뒤에는 다시 돌려 표시된 정책 권한자와 증명자가 내가 정한 키인지 확인한다(다르면 다른 사람이 먼저 설치한 것).
+
+## `kova watch` (12-03, 읽기 전용)
+
+가드에 걸려 기다리는 것을 보여 준다. 서명하거나 거래를 보내지 않는다.
+
+```bash
+./target/release/kova watch <멀티시그 주소> [--rpc URL] [--guard-program ID] [--json]
+```
+
+| 보여 주는 것 | 어디서 읽나 |
+|---|---|
+| 정책 권한자, 증명자, 지금 정책(지연, 탈출 대기, 상한) | 가드 설정 계정 `["guard", ms]` |
+| 대기 중 정책과 적용 가능 시각 | 가드 설정 계정의 `pending` |
+| 탈출 요청과 탈출 가능 시각 | 가드 설정 계정의 `exit_ready_at` |
+| 실행 대기 안건: Squads에서 Approved로 남은 안건 중 가드가 검토한 것. 판정(Allow, Hold), 사유, `hold_until`, 취소 요청 여부 | 안건 번호 1부터 멀티시그의 `transaction_index`까지 ReviewRecord `["review", 설정, 번호]`와 Squads 안건 계정(`getMultipleAccounts`, 100개씩) |
+| 가드가 검토한 안건 수를 Squads 상태별로 | 같음 |
+| 사유 29(RotationApprovalRequired) Hold 안건의 등록 여부와 만료 시각(12-04) | 등록 계정 `["rotation", 설정, 번호]`(그런 안건이 있을 때만, `getMultipleAccounts` 한 번 더) |
+
+- 기준 시각은 클러스터의 블록 시각(`getSlot`, `getBlockTime`)이다. 못 읽으면 이 PC 시각을 쓰고 그렇게 표시한다.
+- 종료 코드: 0 = 기다리는 것 없음, 3 = 대기 중 정책, 탈출 요청, 실행 대기 안건, 해석하지 못한 검토 기록 중 하나라도 있음(확인 필요), 1 = 오류(조회 실패 포함).
+- 해석 못 한 검토 기록(12-04): 가드 프로그램 소유인데 지금 코드의 레이아웃(133바이트)이 아닌 기록은 예전에는 조용히 건너뛰었다. 지금은 `unreadable_records`(번호, 길이)로 세고 `complete: false`, 종료 코드 3으로 끝낸다. 같은 프로그램 주소(74kJ…)에 예전 빌드가 남긴 기록이 섞이면 이렇게 나온다. [사실] 예전에는 이 경우 대기 안건이 없으면 종료 코드 0이었다.
+- 가드 검토 전인 승인 안건(12-04): Squads에서 Approved인데 가드 검토 기록이 없는 안건 번호를 `approved_unreviewed`로 보여 준다. 종료 코드에는 넣지 않았다.
+- 등록 여부(12-04): 사유 29 안건마다 `rotation_receipt`가 `{"status": "registered", "expires_at", "expired"}`, `{"status": "missing"}`, `{"status": "unknown"}` 중 하나다. 다른 사유는 null.
+  - missing: 등록 계정이 없다(등록 안 함, 또는 닫음). 대기가 끝나도 가드가 실행하지 않는다.
+  - registered인데 expired: 만료가 지나 실행되지 않는다. 정책 권한자가 닫고 다시 등록하면 된다.
+  - unknown: 등록 계정 조회가 실패했거나 레이아웃이 다르다. `complete: false`가 되고 번호가 `unreadable_receipts`에 들어간다. 종료 코드는 그대로 3이다(대기 안건이 있으므로).
+  - 메시지 해시가 맞는지는 보지 않는다. 실행 때 가드가 확인한다.
+  - 판정 뒤 정책이 강화되어 지금은 등록이 필요해진 안건(review 때 사유 1)은 사유 29로 보이지 않는다. 가드는 execute 때의 판정으로 등록을 요구한다.
+  - 비용: 그런 안건이 있을 때만 `getMultipleAccounts`를 ⌈k/100⌉번 더 부른다(k는 사유 29 안건 수).
+- 3은 사고가 아니라 "사람이 볼 것이 있다"는 뜻이다. JSON의 `pending_policy`, `exit_ready_at`, `waiting`, `unreadable_records` 중 어느 것 때문인지 보고 담당자가 확인한다. 대기 중 정책과 탈출 요청은 고객 멤버가, Hold 안건은 고객 멤버(`request_cancel`, 그 뒤 누구나 `cancel_proposal`)가 다룬다.
+- 비용: 안건 번호 1부터 `transaction_index`까지 번호마다 주소 2개를 계산해 `getMultipleAccounts` 100개씩 읽는다. 안건 n개면 호출 ⌈2n/100⌉번. [사실] 모의 RPC(로컬, 디버그 빌드)에서 안건 3,000개는 호출 60번, 약 0.95초였다(`watch_cost_grows_with_the_proposal_count`). [추정] 실제 RPC는 호출마다 왕복 시간이 더해져 몇 초에서 수십 초. 증분 조회는 아직 없다.
+- execute에서 막힌 사유는 계정에 남지 않고 가드 이벤트(`GuardVerdict`)에만 남는다. 그래서 "Approved로 남은 안건"을 실행 대기로 보여 주고, 막힌 사유는 보여 주지 못한다.
+- 지금 코드(12-03 결함 수정 뒤)의 계정 레이아웃만 읽는다(설정 1,842바이트, 기록 133바이트). 다른 빌드의 계정이면 읽지 않고 그렇게 알린다. [사실] devnet 74kJ…의 기존 멀티시그 `4Q2t…aWv8`을 읽기만 해 보니 설정 계정이 1,121바이트(12-03 수정 전 빌드)라 "다른 빌드의 레이아웃"으로 끝났다.
+- [사실] 12-03 저녁 빌드 C로 74kJ…에서 만든 멀티시그 `ChRw…49cG`, `EsRi…ynhS3`를 읽기만 해 보니, 정책(지연 10초, 탈출 대기 120초), 실행 대기 안건(Approved로 남은 #7, #2), 상태별 검토 수가 나왔다.
+- 계정 레이아웃은 `kova_rules::guard_state`가 읽는다. 하니스 장면이 실제 가드 프로그램이 만든 계정을 이 코드로 읽어 맞는지 확인한다(T1, D-M5-key).
+- 자동 테스트: `cli/tests/cli.rs`의 `watch_*` 일곱 개(등록 여부 네 상태와 조회 실패는 `watch_shows_whether_a_rotation_hold_has_a_receipt`, 12-04. 나머지는 모의 RPC로 Hold, 대기 중 정책, 탈출 요청, 종료 코드 3, 읽기 메서드만 부르는지, 조용한 가드는 0, 다른 레이아웃과 가드 없음은 1, 해석 못 한 기록은 3, 기록 조회 실패는 1, 안건 3,000개의 호출 수).
+- 웹에는 넣지 않았다. 웹의 RPC 중계가 `getMultipleAccounts`를 허용하지 않고 화면도 새로 만들어야 해서다.
+
+## 주소 하나에서 따라가는 계정
+
+| 대상 | 방법 | 상태 |
+|---|---|---|
+| 멀티시그 본체 | `getAccountInfo` → `kova_rules::squads::Multisig::parse` | 동작 |
+| 멤버 성격 | ed25519 곡선 위면 단일 키, 아니면 PDA(다른 멀티시그 등) | 동작 |
+| vault | PDA `["multisig", ms, "vault", i]` 계산, 잔액 조회 | 동작 |
+| 가드 | 멤버 중 PDA `["signer", ms]`(가드 프로그램)가 있고 설정 PDA `["guard", ms]`가 있는지. 있으면 설정 계정의 정책 권한자(40~72바이트)와 증명자(72~104바이트)를 읽어 보여 주고, 이 멀티시그 멤버인지 표시한다(12-03, 설치 선점 확인용). JSON에는 `guard_policy_authority`, `guard_attester` | 동작 |
+| spending limit | Squads `getProgramAccounts`: 판별자 `sha256("account:SpendingLimit")[..8]` + offset 8 = 멀티시그 | 동작 |
+| stake | Stake `getProgramAccounts`: offset 44(withdrawer) = 단일 키 멤버 / config_authority / vault | 동작, mainnet에서 필터 검증 |
+| 업그레이드 권한 | Loader v3 ProgramData: offset 0 = 3, offset 12 = `[1] + 키`. 이어서 Program 계정을 역조회 | 동작, mainnet에서 필터 검증 |
+| durable nonce | System 프로그램 전체 조회가 필요하다 | **못 봄**. 멤버 거래 기록 분석이 다음 단계 |
+| 프로토콜 admin | 프로토콜마다 위치가 다르다 | **못 봄**. `--trace`(AI) 대상 |
+| 핫월렛 출금 증명 | 단일 키 지갑 입력용 | 멀티시그 입력에는 해당 없음 |
+
+조회에 실패하거나 확인하지 못한 항목은 `확인 범위`에 따로 표시한다. 그런 항목이 있으면 점수 옆에 "실제 점수는 이보다 낮을 수 있음"을 붙인다. 확인하지 않은 항목을 안전하다고 보지 않는다. 지출 한도나 가드 설정 조회가 실패하면 설치 판정도 "판단 불가"(종료 코드 2)로 끝난다(12-04).
+
+## 실측
+
+### 2026-12-05~07 (개발 세션, devnet 공개 RPC, 읽기만)
+
+- 실행 파일: 지금 코드로 다시 빌드한 `kova`. 서명이나 거래 전송은 없다. 대상은 12-05에 빌드 D를 올린 두 프로그램의 장면 멀티시그다(`docs/research/12-devnet-build-d-2026-12-05.md` 6장에 출력 원문).
+- [사실] 74kJ…, 멀티시그 `ETfyPqhhS21wt7UD9WTJeZ61XipNNP82j3NYgL8EXp2j`(장면 30): 사유 29 Hold 안건 #4는 "등록 있음(만료 1797084307)", #5는 "등록 없음: 대기가 끝나도 실행 안 됨"으로 나왔다. 종료 코드 3.
+- [사실] AQvb…, 멀티시그 `3nYtyGR8CzsDbNwxj1XkbMtx2AWPpLraHSFnqh4iKEY6`(장면 11, `--guard-program AQvb…`): 정책(지연 60초, 탈출 대기 86400초)과 "탈출 요청 있음: 탈출 가능 시각 1796566306"이 나왔다. review에서 Allow였지만 execute에서 막힌 #6, #9가 실행 대기로 나왔다. 종료 코드 3.
+- 그래서 아래 12-05 본부 실측에서 확인하지 못한 등록 표시는 실제 devnet 계정에서 확인됐다.
+
+### 2026-12-05 (본부 실행, 공개 RPC, 읽기만)
+
+- 실행 파일: 12-04 15:49 빌드한 `kova`(커밋 `b26e4b7`, 12-04 점수 정리와 설치 판정 포함). 서명이나 거래 전송은 없다.
+- 원본 출력(`score-*.json`, `devnet-*.txt`)과 요약(`summary-mainnet.json`, `README.md`)은 저장소 밖 `C:\Users\GeonPark\Desktop\claude-migration\kova-roles\2026-12-05-CLI-실측\`에 있다.
+
+**메인넷 14개** (`kova score --json`, 대상은 12-03 V3a 대조와 같은 멀티시그, `docs/research/10-v3a-mainnet-compare-2026-12-03.json`)
+
+| 멀티시그 | 구성 | time_lock | 점수 | 발견 규칙 | 설치 판정 이유 | 초 |
+|---|---|---|---|---|---|---|
+| `7mwF…` | 2-of-3 | 0 | 60 | S-TL0, S-NOGUARD | not_structure_b, not_fresh | 18.2 |
+| `2Pby…` | 2-of-6 | 0 | 50 | S-TL0, S-NOGUARD, S-LOW-TH | not_structure_b, not_fresh | 22.2 |
+| `2sap…` | 3-of-5 | 0 | 60 | S-TL0, S-NOGUARD | not_structure_b, not_fresh | 16.5 |
+| `5BBJ…` | 2-of-3 | 0 | 30 | S-SPEND(2건), S-TL0, S-NOGUARD | critical, not_structure_b, not_fresh | 19.1 |
+| `5qpr…` | 2-of-3 | 0 | 30 | S-SPEND(2건), S-TL0, S-NOGUARD | critical, not_structure_b, not_fresh | 13.9 |
+| `61Uu…` | 2-of-3 | 0 | 30 | S-SPEND, S-TL0, S-NOGUARD | critical, not_structure_b, not_fresh | 29.5 |
+| `8N3T…` | 3-of-6 | 0 | 10 | S-SPEND(3건), S-TL0, S-NOGUARD, S-LOW-TH, S-UPG-KEY | critical, not_structure_b, not_fresh | 73.8 |
+| `Be4e…` | 2-of-3 | 0 | 60 | S-TL0, S-NOGUARD | not_structure_b, not_fresh | 12.2 |
+| `CiE7…` | 1-of-1 | 300 | 40 | S-SPEND, S-NOGUARD, S-LOW-TH | critical, not_structure_b, not_fresh | 3.0 |
+| `HpGr…` | 2-of-4 | 0 | 20 | S-SPEND(2건), S-TL0, S-NOGUARD, S-LOW-TH | critical, not_structure_b, not_fresh | 19.6 |
+| `Hqz3…` | 2-of-5 | 0 | 20 | S-SPEND, S-TL0, S-NOGUARD, S-LOW-TH | critical, not_structure_b, not_fresh | 23.1 |
+| `2kEz…` | 1-of-1 | 0 | 50 | S-TL0, S-NOGUARD, S-LOW-TH | not_structure_b | 4.3 |
+| `2ypD…` | 1-of-1 | 0 | 50 | S-TL0, S-NOGUARD, S-LOW-TH | not_structure_b | 8.6 |
+| `36Ej…` | 1-of-1 | 0 | 50 | S-TL0, S-NOGUARD, S-LOW-TH | not_structure_b | 9.5 |
+
+- [사실] 14개 모두 정상 종료했고 오류(종료 코드 1)는 없었다. 종료 코드는 모두 2(`blocked`)다. 가드 멤버가 없는 일반 멀티시그라 모두 `not_structure_b`, 안건이 있는 11개는 `not_fresh`, 지출 한도가 있는 7개는 `critical`도 함께 나왔다.
+- [사실] 점수 분포: 60점 3개, 50점 4개, 40점 1개, 30점 3개, 20점 2개, 10점 1개.
+- [사실] 12-04 점수 정리가 실제 계정에서 테스트대로 동작했다. 1-of-1 네 개는 모두 S-LOW-TH가 나왔다. 셋은 50점(12-04 전 규칙이면 60점), 지출 한도까지 있는 `CiE7…`은 40점(전 규칙이면 50점)이다. 지출 한도가 2~3개여도 S-SPEND는 한 번만 뺐다(`8N3T…`는 10점, 12-04 전 규칙이면 0점).
+- 걸린 시간은 3~74초다. 지출 한도와 프로그램 조회가 많은 곳이 오래 걸렸다.
+
+**devnet 장면 멀티시그 5개** (`kova score`, `kova watch`)
+
+| 멀티시그 | `kova score` | `kova watch` | 메모 |
+|---|---|---|---|
+| `A5KZ…`(장면 1~12) | 종료 2, 50점, 설치 불가 | 종료 3, 실행 대기 #6, #9 | 장면 12에서 탈출해 고객 1-of-1만 남음. 가드 설정 계정은 남아 watch가 읽음 |
+| `3fab…` | 종료 2, 50점 | 종료 0, 기다리는 것 없음 | 가드 멤버 없음 |
+| `ChRw…` | 종료 0, 80점, 설치됨 | 종료 3, 실행 대기 #7 | 정책 권한자는 멤버, 증명자는 멤버 아님으로 표시 |
+| `EsRi…` | 종료 0, 설치됨 | 종료 3, 실행 대기 #2 | |
+| `Fe5u…` | 종료 0, 설치됨 | 종료 3, 실행 대기 #8 | |
+
+- [사실] score의 종료 코드 0/2와 watch의 0/3이 실제 devnet 계정에서 문서대로 나왔다.
+- [사실] 공개 devnet RPC가 토큰 프로그램 전체 조회를 막아 "토큰 위임"이 "실패"로 나왔고, 점수 옆에 "실제 점수는 이보다 낮을 수 있음"이 붙었다.
+- [사실] watch의 "실행 대기"는 review에서 Allow였지만 execute에서 막힌 안건(예: Binance형 장면)이다. 막힌 사유는 계정에 남지 않아 watch가 보여 줄 수 없다고 출력이 밝힌다.
+- [사실] 사유 29 안건의 등록 표시는 이 실측 때 devnet에 그 빌드(12-04 추가분)가 없어 확인하지 못했다. 모의 RPC 테스트(`watch_shows_whether_a_rotation_hold_has_a_receipt`)로만 확인했다. 같은 날 밤 빌드 D를 올린 뒤 확인했다(위 2026-12-05~07).
+
+### 2026-12-01 (이전 기록, mainnet 공개 RPC, 12-04 점수 정리 전)
+
+- 최근 Squads 거래에서 찾은 실제 멀티시그 2개에 실행했다.
+  - 2-of-3, time_lock 0
+  - 3-of-5, time_lock 0
+- 둘 다 결과는 60/100이었다. 발견 항목은 S-TL0(즉시 실행 가능)과 S-NOGUARD(실행 단 검사 없음)였다.
+- 한 번에 1.6초 정도 걸렸다.
+- stake(offset 44)와 ProgramData(offset 12) 필터는 알려진 계정으로 맞는지 확인했다.
+  - stake 계정 `AKFazo…w2Xa`가 그 withdrawer로 찾아졌다.
+  - Drift 프로그램 권한자로 ProgramData 목록이 나왔다.
+- vault 주소를 넣으면 "멀티시그 주소를 넣으라"는 안내와 함께 종료 코드 1로 끝난다.
+
+## 한계
+
+- 공개 RPC는 `getProgramAccounts`를 요청 수로 제한한다(429).
+  - CLI는 1.5초, 3초, 6초 간격으로 다시 시도하고, 그래도 실패하면 "실패"로 표시한다.
+  - 시연에는 전용 RPC(`KOVA_RPC_URL`)를 권장한다.
+- 권한을 **직접** 가진 계정만 찾는다. 다른 키를 거친 위임은 `--trace`(AI) 대상이다.
+- 프로그램 코드 버그와 오프체인 키 관리는 진단하지 않는다.
+
+## AI 추적(`--trace`) 원칙
+
+- 참고용으로만 쓴다. 점수와 가드 판정에 반영하지 않는다.
+- 공개 온체인 데이터와 검증된 소스나 IDL만 보낸다. 키나 서명은 보내지 않는다.
+- 가져온 소스는 데이터로만 다룬다. 빌드하거나 실행하지 않는다.
+- 결과에는 근거 코드 위치를 반드시 붙인다.
+- `KOVA_AI_KEY`가 없으면 이 단계는 건너뛴다. 나머지는 그대로 동작한다.
+
+## 웹 화면 (`kova web`)
+
+```bash
+bash scripts/build-web.sh          # kova_rules → web/kova.wasm (먼저 한 번)
+cargo build -p kova_cli --release  # 화면 파일과 wasm이 바이너리 안에 들어간다
+./target/release/kova web          # http://127.0.0.1:8765
+```
+
+- **구성**
+  - `web/index.html`, `web/app.js`: 화면
+  - `web/kova.js`: RPC 조회. `cli/src/collect.rs`와 같은 순서로 계정을 따라간다
+  - `web/kova.wasm`: `crates/kova_wasm`. `kova_rules`의 파서, 스코어러, PDA 계산을 그대로 내보낸다
+- **판정 위치**: 화면의 판정은 전부 WASM 안의 `kova_rules`가 한다. 온체인 가드가 쓰는 코드와 같다.
+- **RPC 중계**
+  - mainnet 공개 RPC는 브라우저에서 보낸 요청을 403으로 거부한다.
+  - 그래서 `kova web`이 `/rpc`에서 읽기 메서드 2개(`getAccountInfo`, `getProgramAccounts`)만 대신 전달한다.
+  - 그 밖의 메서드는 403으로 거부한다.
+  - 127.0.0.1에서만 열린다.
+  - 전용 RPC의 API 키는 서버 쪽(`KOVA_RPC_URL`)에만 있고, 화면에는 나가지 않는다.
+- **화면 구성**
+  1. 진단: 주소를 입력하거나 가상 예시를 고른다. 가드가 설치된 멀티시그면 설정 요약에 정책 권한자와 증명자, 이 멀티시그 멤버인지가 나온다(12-03 추가. devnet 멀티시그 `4Q2t…aWv8`을 읽기만 해서 CLI와 웹 모두 확인).
+  2. 어디서 동작하나: 구조 B 그림
+  3. 사건 장면 재생: Kiln형, Binance형, 정상 지급, 가드 건너뛰기. 모두 LiteSVM 실측값이다.
+  4. CLI 사용법
+  5. 규칙표
+  6. 범위
+- **실측 (2026-12-01)**
+  - 메인넷 멀티시그 `7mwF…TWLC`를 화면에서 진단한 결과가 CLI와 같았다: 60/100, S-TL0, S-NOGUARD.
+  - 가상 예시 2-of-5는 30/100이 나왔다.
+  - 휴대폰 폭(375px)에서 가로 스크롤이 없다.
+- **디자인 (2026-12-01 개편)**: Squads·Helius·Drift 실제 화면(docs/design-refs/)을 기준으로 다크 전용, 빛줄기 히어로(execute 게이트에서 차단된 빔만 멈춤), 흰 알약 버튼으로 바꿨다.
+- **같은 코드 확인**: Node에서 `web/kova.js`와 WASM으로 같은 멀티시그를 진단했다. 결과가 CLI와 일치했다(점수, 발견 항목, vault PDA).
+
+## devnet 재현 (`scripts/devnet.sh`, 2026-12-01)
+
+웹과 설명서에서 "막는다"고 적은 장면을 실제 Squads v4 명령만으로 재현하는 실행기다(`harness/src/bin/live.rs`). Squads 계정을 손으로 써 넣지 않기 때문에 같은 코드가 로컬과 devnet에서 똑같이 돈다.
+
+- [사실] 이 절의 devnet 결과는 12-01 빌드(설명서 7.1의 빌드 A, 프로그램 74kJ…, 운영 바닥)로 찍은 것이다. 그 뒤의 devnet 기록(빌드 B: 12-02 개발 모드, 12-03 V4 운영 바닥 AQvb… 170단계와 12-04 실제 24시간 뒤 탈출 6/6)은 설명서 7.1과 README "실행 기록"에 있다.
+- [사실] 빌드 C(12-03 결함 수정 뒤)는 12-03 저녁 74kJ…에 개발 모드로 올려 장면 1~25를 돌렸다(설명서 7.1, `07-live-dev-devnet-*-2026-12-03*.md`). 12-04 추가분(권한 교체 등록, 6019)을 넣은 빌드 D는 12-05에 74kJ…(개발 모드)와 AQvb…(운영 바닥)에 올렸다. 74kJ…는 장면 1~25 180/180과 권한 교체 등록 장면 26~30 38/38, AQvb…는 장면 0~24 166/166과 12-07 실제 24시간 뒤 탈출 6/6이다(`docs/research/12-devnet-build-d-2026-12-05.md`). 빌드 C부터는 장면 0의 `initialize`에 고객 멤버 서명이 필요하다. 장면 9의 새 주소 시간창 대기(3,600초)와 그 뒤 단계는 devnet에서 생략하고 로컬에서만 확인한다.
+
+```bash
+cargo run --release -p kova_harness --bin live -- local   # LiteSVM, 시계 이동, 증명 장면 제외
+scripts/devnet.sh deploy                                    # 가드 배포 (devnet 전용 버리는 키 .keys/devnet-payer.json)
+scripts/devnet.sh run                                       # 1단계: 0~11번 장면
+scripts/devnet.sh exit                                      # 2단계: 탈출, 1단계보다 24시간 이상 뒤
+KOVA_ROTATION_PROGRAM=<업그레이드 권한이 지불자인 프로그램> ./target/release/live devnet-rotation   # 장면 26~30 (권한 교체 등록, 12-05)
+KOVA_DEV=1 KOVA_ATTACKS_ONLY=B-M2 ./target/release/live devnet-attacks   # 공격 장면 일부 (12-05)
+```
+
+| 장면 | 막는 모듈 | devnet 결과 |
+|---|---|---|
+| 0 설치: Squads `multisig_create_v2`(고객 + 가드 2-of-2) + `initialize` | 구조 B | 성공 |
+| 1 정상 지급 0.05 SOL | — | 검토 → 실행 → 지급 |
+| 2 Kiln형: stake 출금 권한 변경 | M-AUTH | 검토에서 거절 |
+| 3 vault 소유권 이전(system Assign) | M-OWNER | 검토에서 거절 |
+| 4 Drift형: durable nonce로 미리 받아 둔 승인 + 업그레이드 권한 탈취 | 구조 B | 승인은 들어가지만 가드가 거절 |
+| 5 실행 권한 멤버 추가 | M-CONFIG | 검토에서 거절 |
+| 6 Binance형: 증명 없는 0.3 SOL 이체 | M-PROOF | 실행 단 차단(reason 9), 잔액 변화 없음 |
+| 7 고객이 Squads 실행 직접 호출 | 구조 B | Squads `Unauthorized`(6004) |
+| 8 큰 지급 + 틀린 키 증명 / 올바른 증명 | M-PROOF | 틀린 키 차단(reason 10), 올바른 증명은 지급 |
+| 9 새 주소 한도 0.15 SOL / 전체 한도 0.5 SOL | M-CAP | 넘는 순간 차단(reason 12, 11) |
+| 10 정책 완화(Reject→Delay) 후 stake 권한 변경 | 대기 | 즉시 적용 거부(6009), 60초 뒤 적용 / 즉시 실행 차단(reason 13), 60초 뒤 실제 권한 변경 |
+| 11 탈출 1단계 | 탈출 | 요청 전·직후 거부(6011), 요청 이벤트 |
+| 12 탈출 2단계 | 탈출 | 실행 대기 중 (24시간) |
+
+결과와 거래 링크: `docs/research/07-live-devnet-2026-12-01.md` (60/60), 로컬: `07-live-local-2026-12-01.md` (64/64).
+devnet 정책은 금액만 작게 줄였다(증명 0.2 SOL 초과, 시간당 0.5 SOL, 새 주소 0.15 SOL). 가드의 업그레이드 권한은 devnet 키에 있다(메인넷은 감사 후 고정 예정).
+
+### 추가 케이스 (`scripts/devnet.sh extra`, 새 멀티시그에서)
+
+| 장면 | 확인하는 것 | devnet 결과 |
+|---|---|---|
+| 13 설치 거부 | 고객도 실행 권한을 가진 멀티시그 / threshold 1 멀티시그 | `initialize` 거부(6000) |
+| 14 정상 지급에 끼운 숨은 명령 | 0.01 SOL 지급 + stake 권한 변경을 한 안건에 | 검토 거절, 거절된 안건 실행 시도도 거부(6007) |
+| 15 해석 못 하는 호출 | 모르는 프로그램(Memo), vault가 가드 자신을 호출, vault가 Squads를 호출 | 셋 다 검토 거절 (fail-closed) |
+| 16 일반 경로의 가드 제거 / spending limit 추가 | M-CONFIG | 가드 제거는 승인되지만 탈출 대기(24시간)만큼 실행 차단(reason 13), spending limit은 거절 |
+| 17 검토 없이 실행 | review 기록 없음 | 실행 거부(3012), 검토 뒤에는 실행 |
+| 18 증명 오용 | 다른 안건의 증명 / 만료된 증명 / 10분 넘게 유효한 증명 | 셋 다 차단(reason 10), 자기 증명은 통과 |
+| 19 정책 권한 | 다른 키의 정책 변경·탈출 요청 / 대기 60초 하한 아래로 / 한도 강화 | 거부(2001) / 거부(6001) / 강화는 즉시 적용돼 바로 다음 지급 차단(reason 11) |
+| 20 기록만(Observe) 모드 | 한도 모듈을 기록만으로 완화 | 적용 전엔 차단, 60초 뒤 적용되면 한도를 넘어도 지급되고 사유는 이벤트에 남음 |
+| 21 탈출 취소 | 요청 → 중복 요청 → 취소 | 중복 요청 거부(6010), 취소 뒤 탈출 시도 거부(6011) |
+
+결과와 거래 링크: `docs/research/07-live-devnet-extra-2026-12-01.md` (59/59). 로컬은 1~21번 전체 113/113.

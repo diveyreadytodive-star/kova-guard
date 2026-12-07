@@ -1,0 +1,85 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1671208048,
+  "meta": {
+   "err": null,
+   "fee": 10000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK invoke [1]",
+    "Program log: Instruction: TransferRewardOwner",
+    "Program CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK consumed 2231 of 200000 compute units",
+    "Program CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK success"
+   ],
+   "postBalances": [
+    99890000,
+    12623594083,
+    11637120,
+    1141440
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    99900000,
+    12623594083,
+    11637120,
+    1141440
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 167242414,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "BF7WPtJLYV24s6oS4Qg7PaH9vjUGhS9xN3nFs2jn6hJt",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "HggGrUeg4ReGvpPMLJMFKV69NTXL1r4wQ9Pk9Ljutwyv",
+      "signer": true,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "HS245zT4sjkzrhzqiNDr1WWpqbd9FDisiU61sUsf8MnV",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "accounts": [
+       "HggGrUeg4ReGvpPMLJMFKV69NTXL1r4wQ9Pk9Ljutwyv",
+       "HS245zT4sjkzrhzqiNDr1WWpqbd9FDisiU61sUsf8MnV"
+      ],
+      "data": "MRSKorw8EFnDoi6xMgnHWodPJyX3ZGvL26czji83uY9qNjQ7EBQFhy",
+      "programId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "7o9VMB92S2KvPYUHfVKEkCAAss9VB4gdHm2eE1XBYXSJ"
+   },
+   "signatures": [
+    "xza6DL7GKZAPUKJm9dHwJwqBM7rVUSuHMh8e36vzo4kXksafFTRcNCNK9hUec1DhvVKzR6QuwBX1vjDX3D188E9",
+    "Smfq7kgEMxkbZFqjKFvZk38B1dm818o1hzRKcEocA1JDk6YHNM6t8tri3kAnBQZysRXX32UxZPLiyAQi3EGne4L"
+   ]
+  },
+  "transactionIndex": 133,
+  "version": "legacy"
+ },
+ "id": 1
+}

@@ -1,0 +1,214 @@
+<title>KOVA 옵션 도감</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 1부 두 구조(보관형·거부권 멤버형) 시나리오 애니메이션 → 2부 옵션 카드 격자(카드마다 미니 애니메이션) → 3부 구조별 적용 표 */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#1b2430; --muted:#5b6778; --line:#d5dce6; --soft:#eef2f8;
+  --atk:#c23b3b; --ok:#0f8a7e; --gate:#2f5bd3; --delay:#7655c8; --cap:#c46a12; --key:#b0561a;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644; --soft:#1f2a38;
+  --atk:#f06a6a; --ok:#2fc1b1; --gate:#7398ff; --delay:#a98cf0; --cap:#f0974a; --key:#f0974a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644; --soft:#1f2a38;
+  --atk:#f06a6a; --ok:#2fc1b1; --gate:#7398ff; --delay:#a98cf0; --cap:#f0974a; --key:#f0974a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:26px}
+h1{font-size:1.8rem;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:1.25rem;margin:0;text-wrap:balance}
+h3{font-size:1rem;margin:0}
+p{margin:0;max-width:74ch}
+.lede{color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted)}
+.mono{font-family:var(--f-mono)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 11px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--gate);color:var(--gate);font-weight:700}
+button:focus-visible{outline:2px solid var(--gate);outline-offset:2px}
+.models{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:880px){.models{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0}
+.panel svg{width:100%;height:auto;display:block}
+.svgwrap{overflow-x:auto}
+.svgwrap svg{min-width:360px}
+svg text{font-family:var(--f-body)}
+svg text:not([fill]){fill:var(--ink)}
+.out{font-size:.88rem;border-radius:8px;padding:8px 10px;background:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.83rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.card.dim{opacity:.35}
+.card header{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font-family:var(--f-mono);font-size:.78rem;font-weight:500;color:var(--gate);border:1px solid var(--gate);border-radius:6px;padding:0 6px}
+.grp{font-size:.75rem;color:var(--muted)}
+.card svg{width:100%;height:auto;display:block;background:var(--soft);border-radius:8px}
+.meta{display:grid;grid-template-columns:4.6em 1fr;gap:3px 8px;font-size:.82rem;margin:0}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;min-width:0}
+.fit{display:flex;gap:6px;flex-wrap:wrap;font-size:.78rem}
+.fit span{border-radius:999px;padding:1px 9px;border:1px solid var(--line)}
+.fit .y{color:var(--ok);border-color:var(--ok)}
+.fit .p{color:var(--cap);border-color:var(--cap)}
+.fit .n{color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:.85rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.78rem}
+tr:last-child td{border-bottom:0}
+td.c{text-align:center;font-weight:700}
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>KOVA 옵션 도감</h1>
+    <p class="lede">지금까지 나온 방어 옵션을 한 곳에 모았습니다. 위에서는 두 구조(보관형, 거부권 멤버형)가 같은 공격을 어떻게 처리하는지 보고, 아래 카드에서는 옵션 하나하나가 무엇을 막고 무엇을 대가로 내는지 봅니다. 어느 옵션도 혼자서 모든 공격을 막지 않습니다.</p>
+    <div class="legend"><span><i style="background:var(--atk)"></i>공격</span><span><i style="background:var(--ok)"></i>정상 요청</span><span><i style="background:var(--gate)"></i>차단</span><span><i style="background:var(--delay)"></i>지연(누군가 취소해야 멈춤)</span><span><i style="background:var(--cap)"></i>한도까지 통과 / 정상 요청이 멈춤</span></div>
+  </header>
+
+  <!-- 1부 -->
+  <section style="display:grid;gap:12px">
+    <h2>1. 보관형과 거부권 멤버형</h2>
+    <div class="row" role="group" aria-label="시나리오" id="scen"></div>
+    <div class="models">
+      <div class="panel"><h3>보관형: 가드 PDA가 자산과 권한을 보유</h3><div class="svgwrap"><svg id="mA" viewBox="0 0 520 260"></svg></div><div class="out" id="oA"></div></div>
+      <div class="panel"><h3>거부권 멤버형: 자산은 고객 Squads 볼트, KOVA는 투표 멤버</h3><div class="svgwrap"><svg id="mB" viewBox="0 0 520 260"></svg></div><div class="out" id="oB"></div></div>
+    </div>
+    <p class="note">거부권 멤버형은 KOVA 가드 PDA가 CPI로 Squads 안건에 투표할 수 있어야 성립합니다(소스 확인 전). 자율형 멀티시그, 타임락 0 초과, spending limit 없음이 전제입니다.</p>
+  </section>
+
+  <!-- 2부 -->
+  <section style="display:grid;gap:12px">
+    <h2>2. 옵션 카드</h2>
+    <div class="row" role="group" aria-label="필터" id="filters"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- 3부 -->
+  <section style="display:grid;gap:12px">
+    <h2>3. 구조별 적용</h2>
+    <p class="note">○ 그대로 적용 · △ 조건부·약하게 · × 해당 없음. 상태 칸의 "MVP"는 개발 명세 v0.1에 들어 있는 것, "후보"는 사용자 결정 대기입니다.</p>
+    <div class="tablewrap"><table><thead><tr><th>옵션</th><th>막는 것</th><th>대가</th><th>보관형</th><th>멤버형</th><th>상태</th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg";const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el=(p,t,a={})=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const tx=(p,x,y,s,a={})=>{const t=el(p,"text",Object.assign({x,y,"text-anchor":"middle","font-size":12},a));t.textContent=s;return t};
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const COL={atk:"var(--atk)",ok:"var(--ok)",block:"var(--gate)",delay:"var(--delay)",cap:"var(--cap)",pass:"var(--ok)",hurt:"var(--cap)"};
+function box(p,x,y,w,h,l,s,c){const g=el(p,"g");const r=el(g,"rect",{x,y,width:w,height:h,rx:9,fill:"var(--surface)",stroke:"var(--line)","stroke-width":1.5});
+  if(c){r.style.stroke=c;r.style.strokeWidth=2}tx(g,x+w/2,y+h/2+(s?-3:4),l,{"font-weight":700,"font-size":12,fill:c||"var(--ink)"});if(s)tx(g,x+w/2,y+h/2+13,s,{"font-size":10.5,fill:"var(--muted)"});return g}
+function stamp(p,x,y,s,c){const w=Math.max(60,s.length*11+16);const g=el(p,"g");el(g,"rect",{x:x-w/2,y:y-12,width:w,height:24,rx:12,fill:c});
+  tx(g,x,y+4,s,{"font-size":11,"font-weight":700,fill:"var(--surface)"});if(!reduce){g.style.opacity=0;g.style.transition="opacity .25s";requestAnimationFrame(()=>g.style.opacity=1)}return g}
+function move(p,pts,c,label,alive){return new Promise(res=>{const g=el(p,"g");const d=el(g,"circle",{r:7,fill:c,stroke:"var(--surface)","stroke-width":1.5});
+  const t=label?tx(g,0,0,label,{"font-size":10,"font-weight":700,fill:c}):null;let i=0;
+  const seg=()=>{if(!alive()){g.remove();return res(null)}if(i>=pts.length-1)return res(g);const [x1,y1]=pts[i],[x2,y2]=pts[i+1];const dur=reduce?0:650,t0=performance.now();
+    const f=n=>{if(!alive()){g.remove();return res(null)}const k=Math.min(1,(n-t0)/(dur||1));const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const x=x1+(x2-x1)*e,y=y1+(y2-y1)*e;
+      d.setAttribute("cx",x);d.setAttribute("cy",y);if(t){t.setAttribute("x",x);t.setAttribute("y",y-11)}if(k<1)requestAnimationFrame(f);else{i++;seg()}};requestAnimationFrame(f)};seg()})}
+
+/* ---------- 1부: 두 구조 ---------- */
+const SCEN=[
+ {id:"drift",name:"Drift형 사전 서명 admin 교체",
+  A:{kind:"block",stop:"guard",text:"가드가 실행 거래의 ix0 AdvanceNonce를 보고 거부(M1). nonce가 허용 목록 안이면 admin 교체는 대기열로(M2)."},
+  B:{kind:"block",stop:"kova",text:"사람 2명의 사전 서명이 있어도 KOVA가 안건을 해독해 admin 교체를 보고 찬성하지 않음. 실행 거래의 ix0은 못 보지만 KOVA 찬성 없이는 정족수 미달."}},
+ {id:"kiln",name:"Kiln형 숨긴 stake 권한 변경",
+  A:{kind:"block",stop:"guard",text:"stake 권한이 가드 PDA라 바깥의 authorize 8개는 서명 자체가 불가. 가드를 거치면 권한 변경은 대기열."},
+  B:{kind:"delay",stop:"kova",text:"stake 권한은 Squads 볼트. KOVA가 안건 안의 authorize를 해독해 지연 뒤에만 찬성. 그동안 사람이 보고 취소해야 멈춤."}},
+ {id:"binance",name:"Binance형 대량 이체",
+  A:{kind:"cap",stop:"guard",text:"증명 없는 대량 이체 거부(M3), 건당·시간창 한도(H2), 잔액 상한(H1). 증명 없이 나가는 소액은 한도까지 통과."},
+  B:{kind:"block",stop:"kova",text:"출금마다 Squads 안건이 필요해 핫월렛 운영에는 맞지 않음. 안건이 만들어지면 KOVA가 장부 증명 없는 대량 이체에 찬성하지 않음."}},
+ {id:"weak",name:"Drift형 멀티시그 구성 약화",
+  A:{kind:"delay",stop:"guard",text:"가드 자신의 지연 하한은 강제. operator가 Squads라면 옵션 D로 약한 멀티시그의 명령을 거부할 수 있음."},
+  B:{kind:"cap",stop:"kova",text:"통제형 멀티시그의 config authority는 KOVA 멤버를 즉시 빼낼 수 있음. 자율형·타임락 조건을 KOVA가 매번 검사해야 함(옵션 D)."}}
+];
+let scen=SCEN[0],runM=0;
+const sc=document.getElementById("scen");
+SCEN.forEach(s=>{const b=document.createElement("button");b.className="chip";b.textContent=s.name;b.onclick=()=>{scen=s;playModels()};sc.appendChild(b)});
+const OUTW={block:"차단",delay:"지연",cap:"부분(한도·조건)"};
+async function playModels(){runM++;const my=runM,alive=()=>my===runM;
+  [...sc.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(SCEN[i]===scen)));
+  // A: custody
+  const a=document.getElementById("mA");a.innerHTML="";
+  box(a,16,40,110,52,"operator","장악·기만","var(--key)");box(a,200,95,120,70,"KOVA 가드","규칙 검사","var(--gate)");
+  box(a,394,30,110,52,"가드 PDA 금고","자산","var(--gate)");box(a,394,170,110,52,"대상","admin·stake",null);
+  // B: member
+  const b=document.getElementById("mB");b.innerHTML="";
+  box(b,10,22,92,44,"서명자 A",null,"var(--key)");box(b,110,22,92,44,"서명자 B",null,"var(--key)");box(b,390,22,120,44,"KOVA 가드 PDA","투표 멤버","var(--gate)");
+  box(b,190,110,140,56,"Squads 안건","정족수 3/3");box(b,190,200,140,48,"Squads 볼트","자산 그대로","var(--ok)");
+  document.getElementById("oA").innerHTML=`<b style="color:${COL[scen.A.kind]}">${OUTW[scen.A.kind]}</b> · ${scen.A.text}`;
+  document.getElementById("oB").innerHTML=`<b style="color:${COL[scen.B.kind]}">${OUTW[scen.B.kind]}</b> · ${scen.B.text}`;
+  const pa=(async()=>{const g=await move(a,[[71,92],[260,95]],COL.atk,"공격 거래",alive);if(!g)return;
+    if(scen.A.kind==="block"){g.remove();stamp(a,260,190,"차단",COL.block)}
+    else if(scen.A.kind==="delay"){stamp(a,260,190,"지연",COL.delay);await sleep(900);if(!alive())return;g.remove();await move(a,[[320,130],[449,170]],COL.delay,"취소 안 되면",alive)}
+    else{g.remove();stamp(a,260,190,"대량 차단",COL.block);await move(a,[[320,130],[449,82]],COL.cap,"소액만",alive)}})();
+  const pb=(async()=>{await Promise.all([move(b,[[56,66],[240,110]],COL.atk,"찬성",alive),move(b,[[156,66],[280,110]],COL.atk,"찬성",alive)]);if(!alive())return;
+    stamp(b,450,90,"안건 해독",COL.block);await sleep(600);if(!alive())return;
+    if(scen.B.kind==="block"){stamp(b,450,125,"찬성 안 함",COL.block);stamp(b,260,182,"정족수 미달",COL.block)}
+    else if(scen.B.kind==="delay"){stamp(b,450,125,"지연 후 찬성",COL.delay);await sleep(900);if(!alive())return;await move(b,[[420,66],[330,120]],COL.delay,"찬성",alive);await move(b,[[260,166],[260,200]],COL.delay,"취소 안 되면",alive)}
+    else{stamp(b,450,125,"조건 검사",COL.cap);await move(b,[[30,90],[190,140]],COL.cap,"config authority",alive);stamp(b,100,150,"KOVA 제거 가능",COL.cap)}})();
+  await Promise.all([pa,pb]);if(alive()){await sleep(2200);if(alive())playModels()}}
+
+/* ---------- 2부: 옵션 ---------- */
+// t: tokens [{k:'atk'|'ok', l:label, o:'block'|'delay'|'pass'|'cap'|'hurt'}]
+const O=[
+ {id:"M1",g:"사전 서명",n:"durable nonce 거래 차단",l:["요청","ix0 검사","실행"],t:[{k:"atk",l:"ix0 nonce",o:"block"},{k:"ok",l:"일반 거래",o:"pass"}],blk:"Drift·Kiln 사전 서명",cost:"정상 오프라인 서명과 충돌 → 허용 목록",A:"○",B:"△",st:"MVP"},
+ {id:"A",g:"사전 서명",n:"서명 시점 증명 (최근 슬롯 해시)",l:["서명","SlotHashes 확인","실행"],t:[{k:"atk",l:"3일 전 서명",o:"block"},{k:"ok",l:"방금 서명",o:"pass"}],blk:"사전 서명 전부, 허용 목록 예외도 제거",cost:"오프라인 서명 불가, 약 3분 안에 제출",A:"○",B:"△",st:"후보 S1"},
+ {id:"M2",g:"권한",n:"권한 변경 대기열",l:["권한 변경","대기열","적용"],t:[{k:"atk",l:"admin 교체",o:"delay"}],blk:"admin·stake·upgrade 즉시 교체",cost:"정상 변경도 지연, 누군가 지켜봐야 함",A:"○",B:"○",st:"MVP"},
+ {id:"C",g:"권한",n:"네이티브 권한 PDA 보관",l:["외부 authorize","권한 = PDA","stake 계정"],t:[{k:"atk",l:"authorize",o:"block"}],blk:"Kiln·Step 권한 이전 (서명 자체 불가)",cost:"stake 운영 명령도 가드 경유",A:"○",B:"×",st:"MVP"},
+ {id:"S7",g:"권한",n:"업그레이드 권한까지 대기열",l:["코드 교체","대기열","프로그램"],t:[{k:"atk",l:"악성 업그레이드",o:"delay"}],blk:"코드 바꿔치기로 규칙 우회",cost:"핫픽스 지연(정지는 즉시)",A:"○",B:"○",st:"후보 S7"},
+ {id:"S4",g:"권한",n:"두 번째 채널 확인",l:["operator 승인","다른 키 종류","실행"],t:[{k:"atk",l:"한 채널만 속임",o:"block"},{k:"ok",l:"두 키 승인",o:"pass"}],blk:"서명자 한 명·한 채널 기만",cost:"절차 1단계 추가",A:"○",B:"○",st:"후보 S4"},
+ {id:"S5",g:"권한",n:"설정 변경 뒤 냉각 기간",l:["권한 교체 직후","냉각 중","대량 출금"],t:[{k:"atk",l:"바로 출금",o:"block"},{k:"ok",l:"정상 대량",o:"hurt"}],blk:"권한 장악 직후 빼 가기(Step형)",cost:"교체 직후 정상 대량 출금도 정지",A:"○",B:"○",st:"후보 S5"},
+ {id:"B",g:"거래 내용",n:"거래 전체 의도 증명",l:["거래 전체","증명자 해독","실행"],t:[{k:"atk",l:"숨긴 명령",o:"block"},{k:"ok",l:"일치",o:"pass"}],blk:"숨긴 명령(Kiln), 화면 변조(Bybit형)",cost:"거래마다 증명자 왕복, 장애 시 정지",A:"○",B:"○(E로)",st:"후보 S2"},
+ {id:"E",g:"거래 내용",n:"Squads 안건 사전 해독",l:["안건 저장","KOVA 해독","투표"],t:[{k:"atk",l:"UpdateAdmin",o:"block"}],blk:"안건 속 위험 명령",cost:"Squads 계정 구조에 묶임",A:"△",B:"○",st:"후보"},
+ {id:"D",g:"설정",n:"멀티시그 건강 검사",l:["Squads 설정","time_lock·authority","명령"],t:[{k:"atk",l:"time_lock 0",o:"block"},{k:"ok",l:"자율형 48h",o:"pass"}],blk:"구성 약화(Drift 03-25)",cost:"Squads 업그레이드 시 깨질 수 있음",A:"△",B:"○",st:"후보 S6"},
+ {id:"F",g:"설정",n:"CPI 감싸기 금지",l:["다른 프로그램","stack height","가드"],t:[{k:"atk",l:"우회 호출",o:"block"},{k:"ok",l:"Squads 경유",o:"hurt"}],blk:"다른 프로그램을 통한 우회",cost:"Squads 경유까지 막힘 → 제외 권장",A:"△",B:"×",st:"제외 권장"},
+ {id:"M3",g:"자금",n:"출금 의도 증명 (장부)",l:["출금","Ed25519 증명","금고"],t:[{k:"atk",l:"장부 밖 대량",o:"block"},{k:"ok",l:"장부 기록",o:"pass"}],blk:"Binance형 정상 절차 밖 거래",cost:"증명자 장애 시 대량 출금 정지",A:"○",B:"○",st:"MVP"},
+ {id:"M4",g:"자금",n:"시간창 한도",l:["출금","1시간 누적","금고"],t:[{k:"atk",l:"쪼갠 출금",o:"cap"}],blk:"최후 방어선",cost:"공격자가 한도를 소진하면 정상 출금도 막힘",A:"○",B:"△",st:"MVP"},
+ {id:"H1",g:"자금",n:"핫월렛 잔액 상한 + 지연 보충",l:["콜드 보충","15분 대기","핫월렛"],t:[{k:"atk",l:"965,455 SOL",o:"block"},{k:"ok",l:"보충",o:"delay"}],blk:"한 번에 전액 유출",cost:"보충이 늦어 출금 대기 가능",A:"○",B:"△",st:"후보"},
+ {id:"H2",g:"자금",n:"건당 상한",l:["출금","건당 2만","금고"],t:[{k:"atk",l:"대량 1건",o:"block"},{k:"ok",l:"소액",o:"pass"}],blk:"한 건 대량 유출",cost:"큰 정상 출금은 콜드 경로로",A:"○",B:"△",st:"후보"},
+ {id:"S3",g:"자금",n:"주소록 + 새 목적지 지연",l:["새 주소","등록 대기","대량 출금"],t:[{k:"atk",l:"처음 보는 주소",o:"delay"},{k:"ok",l:"등록 주소",o:"pass"}],blk:"주소 바꿔치기, 외부 대량 이체",cost:"새 거래처로 즉시 대량 출금 불가",A:"○",B:"○",st:"후보 S3"},
+ {id:"H8",g:"가용성",n:"자동 차단기",l:["유출 급증","차단기","외부 출금"],t:[{k:"atk",l:"연속 유출",o:"block"},{k:"ok",l:"고객 출금",o:"hurt"}],blk:"사람이 알아채기 전 대량 유출",cost:"정상 출금도 함께 정지, 해제에 두 키",A:"○",B:"○",st:"후보"},
+ {id:"H7",g:"가용성",n:"증명자 이중화 + 예비 키",l:["증명 요청","증명자 1 다운","증명자 2"],t:[{k:"ok",l:"출금",o:"pass"}],blk:"(가용성) 증명자 장애로 인한 정지",cost:"운영할 인프라 증가",A:"○",B:"○",st:"후보"},
+ {id:"H6",g:"가용성",n:"금고 분할(샤딩)",l:["출금 여러 건","금고 N개","병렬 처리"],t:[{k:"ok",l:"출금",o:"pass"},{k:"ok",l:"출금",o:"pass"}],blk:"(처리량) 설정 계정 쓰기 경합",cost:"한도·잔액 관리 복잡",A:"○",B:"×",st:"비전"},
+ {id:"H9",g:"자금",n:"SPL 토큰 금고",l:["USDC 출금","Token CPI","토큰 계정"],t:[{k:"atk",l:"대량 USDC",o:"block"}],blk:"스테이블코인 유출에도 같은 규칙",cost:"토큰 계정·CPI 추가",A:"○",B:"○",st:"비전"}
+];
+const GROUPS=["전체","사전 서명","권한","거래 내용","설정","자금","가용성"];
+let flt="전체";const fl=document.getElementById("filters");
+GROUPS.forEach(gn=>{const b=document.createElement("button");b.className="chip";b.textContent=gn;b.onclick=()=>{flt=gn;[...fl.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  O.forEach(o=>o.card.classList.toggle("dim",flt!=="전체"&&o.g!==flt))};fl.appendChild(b)});fl.children[0].setAttribute("aria-pressed","true");
+const fitC=v=>v.startsWith("○")?"y":v.startsWith("△")?"p":"n";
+const grid=document.getElementById("grid");
+O.forEach(o=>{const c=document.createElement("article");c.className="card";
+  c.innerHTML=`<header><span class="tag">${o.id}</span><h3>${o.n}</h3><span class="grp">${o.g}</span></header>
+  <svg viewBox="0 0 330 120" aria-hidden="true"></svg>
+  <dl class="meta"><dt>막는 것</dt><dd>${o.blk}</dd><dt>대가</dt><dd>${o.cost}</dd></dl>
+  <div class="fit"><span class="${fitC(o.A)}">보관형 ${o.A}</span><span class="${fitC(o.B)}">멤버형 ${o.B}</span><span class="n">${o.st}</span></div>`;
+  grid.appendChild(c);o.card=c;o.svg=c.querySelector("svg");o.run=0;
+  box(o.svg,8,36,82,46,o.l[0],null);box(o.svg,124,30,92,58,o.l[1],null,"var(--gate)");box(o.svg,250,36,72,46,o.l[2],null)});
+
+async function playCard(o){o.run++;const my=o.run,alive=()=>my===o.run&&visible.has(o);const s=o.svg;s.innerHTML="";
+  box(s,8,36,82,46,o.l[0],null);box(s,124,30,92,58,o.l[1],null,"var(--gate)");box(s,250,36,72,46,o.l[2],null);
+  for(const tk of o.t){if(!alive())return;const y=59;const m=await move(s,[[49,y],[170,y]],COL[tk.k],tk.l,alive);if(!m)return;
+    if(tk.o==="block"){m.remove();const st=stamp(s,170,108,"차단",COL.block);await sleep(900);st.remove()}
+    else if(tk.o==="delay"){const st=stamp(s,170,108,"지연",COL.delay);await sleep(1000);if(!alive())return;m.remove();st.remove();await move(s,[[170,y],[286,y]],COL.delay,"",alive)}
+    else if(tk.o==="cap"){m.remove();const st=stamp(s,170,108,"한도까지",COL.cap);await move(s,[[170,y],[286,y]],COL.cap,"일부",alive);st.remove()}
+    else if(tk.o==="hurt"){m.remove();const st=stamp(s,170,108,"정상도 멈춤",COL.hurt);await sleep(900);st.remove()}
+    else{m.remove();await move(s,[[170,y],[286,y]],COL.ok,"",alive)}
+    await sleep(250)}
+  if(alive()){await sleep(900);if(alive())playCard(o)}}
+const visible=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>{const o=O.find(x=>x.card===e.target);if(e.isIntersecting){if(!visible.has(o)){visible.add(o);playCard(o)}}else{visible.delete(o);o.run++}}),{threshold:.2});
+O.forEach(o=>{io.observe(o.card);if(reduce){/* draw static state once */visible.add(o);playCard(o)}});
+
+/* ---------- 3부: 표 ---------- */
+document.getElementById("tbl").innerHTML=O.map(o=>`<tr><td><span class="tag">${o.id}</span> ${o.n}</td><td>${o.blk}</td><td>${o.cost}</td><td class="c" style="color:var(--${fitC(o.A)==="y"?"ok":fitC(o.A)==="p"?"cap":"muted"})">${o.A}</td><td class="c" style="color:var(--${fitC(o.B)==="y"?"ok":fitC(o.B)==="p"?"cap":"muted"})">${o.B}</td><td>${o.st}</td></tr>`).join("");
+
+playModels();
+</script>

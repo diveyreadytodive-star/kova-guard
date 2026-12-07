@@ -1,0 +1,13 @@
+[package]
+name = "kova_wasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Browser bridge: the same kova_rules scorer and Squads parser the guard uses, exported as plain wasm functions (no wasm-bindgen)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kova_rules = { path = "../kova_rules" }
+solana-address = { version = "~2.7.0", default-features = false, features = ["curve25519", "copy", "decode"] }

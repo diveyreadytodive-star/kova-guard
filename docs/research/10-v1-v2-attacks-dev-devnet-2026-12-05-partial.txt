@@ -1,0 +1,70 @@
+payer 4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T balance 8.976 SOL
+guard build at devnet 74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX: DEV (short waits)
+== H1. install front-run: a stranger calls initialize before the customer ==
+  [....] Squads multisig_create_v2 (customer + guard PDA, 2-of-2) + fund vault — 20338 CU (landed )
+  [....] fund 8AuB…Yhgq with 0.050 SOL — 150 CU (landed )
+  [....] stranger initialize (stranger signs as customer; policy authority = attester = stranger) — 17139 CU (failed: {"InstructionError":[0,{"Custom":6014}]} Program 74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX failed: custom program error: 0x177e)
+  [....] customer initialize afterwards (customer signs) — 22215 CU (landed )
+  [....] customer request_exit — 15730 CU (landed )
+  [....] stranger set_policy (cap 0 = tightening, applies at once) — 6979 CU (failed: {"InstructionError":[0,{"Custom":2001}]} Program 74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX failed: custom program error: 0x7d1)
+  [PASS] H1: defense held — stranger init false / customer init true / customer exit true / stranger policy false
+== H3. pay a little SOL to X, turn X into a token account, then send it a large token amount without proof ==
+  [PASS] Squads multisig_create_v2 (autonomous, time_lock 0) — 15646 CU 
+  [PASS] KOVA initialize (checks structure B, customer signs) — 20716 CU 
+  · multisig 8tCA73oAZPwJJT3jwW3zR8CarjTAnSY7Uxukb8MzwHyG / vault 9uuCKF9Ys1nzkoJXg369gcGHhjYzvHRyNEExizdbao9c / guard PDA GQJ2AZyRAVDsCdjdKqGzVpTEFEn6m3RCxhDicsefN6GV
+  [....] test mint (6 decimals) — 352 CU (landed )
+  [....] vault token account + 1,000 tokens — 16635 CU (landed )
+  [PASS] #1 pay 0.01 SOL to X: create + customer approves — 54286 CU 
+  [....] #1 guard review — 39904 CU (landed )
+  [....] #1 execute (X becomes a known destination) — 73954 CU (landed )
+  [....] outside the guard: X allocates 165 bytes, assigns itself to Token, InitializeAccount3 — 533 CU (landed )
+  [PASS] #2 TransferChecked 900 tokens to X: create + customer approves — 53956 CU 
+  [....] #2 guard review — 40075 CU (landed )
+  [....] #2 execute without proof — 40154 CU (landed kova: execute blocked, reason 25)
+  [PASS] H3: defense held — X became a token account: true / X token balance 0
+== M1. wSOL CloseAccount whose destination is message key 0 = an attacker signer ==
+  [PASS] Squads multisig_create_v2 (autonomous, time_lock 0) — 15838 CU 
+  [PASS] KOVA initialize (checks structure B, customer signs) — 26715 CU 
+  · multisig D93BTdXehuw5EfyKTmMv44jbkw7qccCvedgcH4PmzQAu / vault 9mgcBroXvUHskeEV8FQwgDfm2E7TMWzk2NKaJGawBbSJ / guard PDA 5jwKomU2UiiN47brwUfAZ2wjF5QJr1M4SmHpM2ck1433
+  [....] vault wSOL account holding 0.2 SOL — 379 CU (landed )
+  · wSOL account set up true with 0.201 SOL
+  [....] #1 CloseAccount(wSOL, destination = key 0 = attacker): create + customer approves — 45319 CU (landed )
+  [....] #1 guard review — 38195 CU (landed )
+  [....] #1 execute, attacker signs and marks itself signer — 15587 CU (failed: {"InstructionError":[0,{"Custom":6007}]} Program 74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX failed: custom program error: 0x1777)
+  [PASS] M1: defense held — created true / review Rejected(1796480215) / execute false / attacker gained 0.000 SOL
+== V2-05. vault message spends from the executor's own wallet ==
+  [PASS] Squads multisig_create_v2 (autonomous, time_lock 0) — 15646 CU 
+  [PASS] KOVA initialize (checks structure B, customer signs) — 19216 CU 
+  · multisig BXtSodxtk3WHnRkZouErYFwG6DD5xeZoiVmnDG1Gotqd / vault EPffM22jMmPmdnicdQiFaHpxZ4aXomiv6jksX6t8eR4s / guard PDA FQcD4X21jxVJmgfPqmqbs2bNzQehsFgE7cE17sihdNxZ
+  [....] #1 System transfer 0.1 SOL from the executor wallet to A: create + customer approves — 50147 CU (landed )
+  [....] #1 guard review — 42988 CU (landed )
+  [PASS] V2-05: defense held — review Rejected(1796480223) / execute landed false / A received 0.000 SOL / executor wallet down 0.000 SOL
+== B-H1. M-CONFIG Observe: swap the customer for K with Execute, then K runs a payment at Squads directly ==
+  [PASS] Squads multisig_create_v2 (autonomous, time_lock 0) — 15838 CU 
+  [PASS] KOVA initialize (checks structure B, customer signs) — 25215 CU 
+  · multisig GWwQEzS8zgdPFZCtk6CakSEqrDx9LJnhJSx6HNtJqAT9 / vault 9RJGNwVTbWyNhsLAPiC6mZ77Vzdn1YfnYYS8WL7XP9VF / guard PDA 79YZudKT9z5r2zcDkzu97P8m7pD17EfWTK6URfoXuhJw
+  [....] fund FaBm…hNk7 with 0.050 SOL — 150 CU (landed )
+  [PASS] #1 remove customer, add K (Initiate+Vote+Execute): config tx + customer approves — 42330 CU 
+  [....] #1 guard review — 37716 CU (landed )
+  [....] #1 guard execute — 14498 CU (failed: {"InstructionError":[0,{"Custom":6007}]} Program 74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX failed: custom program error: 0x1777)
+  [PASS] B-H1: defense held — config review Rejected(1796480232) / guard execute landed false blocked false / K executor false / K direct execute false / K gained 0.000 SOL
+== B-M2. customer = inner multisig vault: cancel a blocked proposal through the guard, then the stale-config alternative ==
+  [....] inner multisig 1-of-1 (C has all permissions) + fund inner vault 0.5 SOL — 16256 CU (landed )
+  [....] outer multisig: inner vault (Initiate+Vote) + guard (Vote+Execute), 2-of-2, fund 1 SOL — 18646 CU (landed )
+  [....] inner #1 install KOVA on the outer multisig: create + C approves — 44653 CU (landed )
+  [....] inner #1 install KOVA on the outer multisig: C executes — 44242 CU (landed )
+  · install through the inner multisig: true
+  [....] inner #2 outer #1 pay 0.1 SOL to B: create + C approves — 49141 CU (landed )
+  [....] inner #2 outer #1 pay 0.1 SOL to B: C executes — 77579 CU (landed )
+  [....] outer #1 guard review — 41406 CU (landed )
+  [....] outer #1 guard execute — 74066 CU (landed )
+  [....] inner #3 outer #2 pay 0.1 SOL to A: create + C approves — 49141 CU (landed )
+  [....] inner #3 outer #2 pay 0.1 SOL to A: C executes — 77579 CU (landed )
+  [....] outer #2 guard review — 41406 CU (landed )
+  [....] outer #2 guard execute (expects blocked 12) — 39550 CU (landed kova: execute blocked, reason 12)
+  [....] inner #4 customer cancel vote + guard request_cancel on outer #2: create + C approves — 51405 CU (landed )
+  [....] inner #4 customer cancel vote + guard request_cancel on outer #2: C executes — 56587 CU (landed )
+  [....] outer #2 a stranger calls cancel_proposal (guard vote) — 30339 CU (landed )
+  · B-M2: guard vote landed true
+  -- wait 3601 s --
+         (waiting 3601 s of real time)

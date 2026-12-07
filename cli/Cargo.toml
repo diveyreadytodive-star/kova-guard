@@ -1,0 +1,19 @@
+[package]
+name = "kova_cli"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "KOVA CLI: score an on-chain Squads v4 setup for incident-type risk and point at the module that closes each finding."
+
+[[bin]]
+name = "kova"
+path = "src/main.rs"
+
+[dependencies]
+kova_rules = { path = "../crates/kova_rules" }
+solana-address = { version = "~2.7.0", features = ["curve25519", "decode", "std", "copy"] }
+ureq = { version = "=2.12.1", features = ["json"] }
+serde_json = "1"
+base64 = "0.22"
+sha2 = "0.10"
+tiny_http = "=0.12.0"

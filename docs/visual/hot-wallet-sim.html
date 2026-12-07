@@ -1,0 +1,208 @@
+<title>핫월렛 가드 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 장치 토글 + 공격 버튼 → 숫자 요약 → 출금 파이프라인 무대(SVG) → 판정 로그 + 장치 설명 */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#1b2430; --muted:#5b6778; --line:#d5dce6;
+  --user:#0f8a7e;     /* 정상 출금 */
+  --atk:#c23b3b;      /* 공격 */
+  --int:#7655c8;      /* 내부 이동 */
+  --gate:#2f5bd3;     /* KOVA 장치 */
+  --warn:#c46a12;     /* 가용성 비용 */
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644;
+  --user:#2fc1b1; --atk:#f06a6a; --int:#a98cf0; --gate:#7398ff; --warn:#f0974a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#18202a; --ink:#e4e9f0; --muted:#9aa6b6; --line:#2b3644;
+  --user:#2fc1b1; --atk:#f06a6a; --int:#a98cf0; --gate:#7398ff; --warn:#f0974a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+h1{font-size:1.75rem;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:1.1rem;margin:0 0 8px}
+p{margin:0;max-width:72ch}
+.lede{color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:6px 14px 6px 8px;font:inherit;font-size:.88rem;cursor:pointer}
+.toggle .sw{width:30px;height:18px;border-radius:9px;background:var(--line);position:relative;transition:background .2s}
+.toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:left .2s}
+.toggle[aria-pressed="true"] .sw{background:var(--gate)}
+.toggle[aria-pressed="true"] .sw::after{left:14px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.btn.atk{background:var(--atk);border-color:var(--atk);color:var(--surface);font-weight:700}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:2px solid var(--gate);outline-offset:2px}
+.sep{width:1px;height:26px;background:var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:500}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.stage svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{font-family:var(--f-body)}
+svg text:not([fill]){fill:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;height:260px;overflow:auto;
+  font-family:var(--f-mono);font-size:.78rem;line-height:1.55}
+.log div{white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card dl{display:grid;grid-template-columns:3.2em 1fr;gap:6px 10px;margin:0;font-size:.88rem}
+.card dt{font-family:var(--f-mono);font-weight:500;color:var(--gate)}
+.card dd{margin:0}
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>핫월렛 가드 시뮬레이터</h1>
+    <p class="lede">거래소 핫월렛 출금이 KOVA 장치를 지나가는 모습입니다. 초록 점은 고객의 정상 출금, 보라 점은 내부 이동, 빨간 점은 장악된 서명 서비스가 만든 출금입니다. 장치를 켜고 끈 상태에서 <b>Binance형 공격</b>을 눌러 유출액과 정상 출금의 피해를 비교해 보세요.</p>
+    <p class="note">시뮬레이션 1초 = 1분. 금액·한도는 설명용 예시입니다. 첫 공격 금액 965,455.1 SOL만 실제 온체인 사건값(2026-10-29, 한 건의 system.transfer)입니다.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="장치">
+    <button class="toggle" id="tH1" aria-pressed="true"><span class="sw"></span>H1 잔액 상한 + 지연 보충</button>
+    <button class="toggle" id="tH2" aria-pressed="true"><span class="sw"></span>H2 건당·시간창 한도</button>
+    <button class="toggle" id="tH3" aria-pressed="true"><span class="sw"></span>H3 장부 증명</button>
+    <button class="toggle" id="tH8" aria-pressed="true"><span class="sw"></span>H8 자동 차단기</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="btn atk" id="attack">Binance형 공격</button>
+    <button class="btn" id="resume" disabled>차단 해제 (guardian + operator)</button>
+    <button class="btn" id="reset">초기화</button>
+  </div>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><div class="v" id="sLoss" style="color:var(--atk)">0</div><div class="k">공격 유출 (SOL)</div></div>
+    <div class="stat"><div class="v" id="sBlocked">0</div><div class="k">막힌 공격 건수</div></div>
+    <div class="stat"><div class="v" id="sOk" style="color:var(--user)">0</div><div class="k">처리된 정상 출금</div></div>
+    <div class="stat"><div class="v" id="sHurt" style="color:var(--warn)">0</div><div class="k">멈춘 정상 출금 (가용성 비용)</div></div>
+  </div>
+
+  <div class="stage"><svg id="svg" viewBox="0 0 960 400" role="img" aria-label="출금 파이프라인"></svg></div>
+
+  <div class="grid2">
+    <div><h2>판정 로그</h2><div class="log" id="log" aria-live="off"></div></div>
+    <div class="card">
+      <h2>장치</h2>
+      <dl>
+        <dt>H8</dt><dd>최근 10분 유출이 40,000 SOL을 넘으면 외부 출금을 모두 멈춥니다. 정상 출금도 멈추므로 가용성 비용이 생기고, 해제에는 두 종류의 키가 필요합니다.</dd>
+        <dt>H2</dt><dd>건당 20,000 SOL을 넘는 출금은 핫월렛에서 거부(콜드월렛 경로로). 1시간 동안 외부 유출은 100,000 SOL까지.</dd>
+        <dt>H3</dt><dd>100 SOL 이상은 출금 장부에 기록이 있어야 독립 증명자가 서명합니다. 장부 밖 거래는 증명이 없어 거부됩니다. 100 SOL 미만은 증명 없이 나갑니다.</dd>
+        <dt>H1</dt><dd>핫월렛 잔액을 50,000 SOL 아래로 유지합니다. 20,000 아래로 떨어지면 콜드월렛에서 15분 지연을 거쳐 보충합니다. 끄면 핫월렛에 1,000,000 SOL이 그대로 있습니다.</dd>
+      </dl>
+      <p class="note" style="margin-top:10px">순서는 차단기 → 건당 상한 → 장부 증명 → 시간창 한도 → 잔액입니다. 내부 이동(콜드·다른 핫월렛)은 등록된 주소라 증명 없이 지나갑니다.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const svg=document.getElementById("svg"),NS="http://www.w3.org/2000/svg";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const tx=(x,y,s,a={},p=svg)=>{const t=el("text",Object.assign({x,y,"text-anchor":"middle","font-size":12},a),p);t.textContent=s;return t};
+const fmt=n=>Math.round(n).toLocaleString("ko-KR");
+
+// layout
+const GX={H8:250,H2:370,H3:490,M4:610,BAL:730};
+const LABEL={H8:"차단기",H2:"건당 상한",H3:"장부 증명",M4:"시간창 한도",BAL:"핫월렛 잔액"};
+const KEY={H8:"H8",H2:"H2",H3:"H3",M4:"H2",BAL:"H1"};
+tx(70,28,"출금 요청",{"font-weight":700,fill:"var(--muted)"});
+el("rect",{x:20,y:44,width:100,height:300,rx:10,fill:"none",stroke:"var(--line)","stroke-dasharray":"4 4"});
+tx(70,70,"출금 엔진",{"font-size":12});tx(70,86,"+ MPC 서명",{"font-size":11,fill:"var(--muted)"});
+const gates={};
+Object.entries(GX).forEach(([k,x])=>{const g=el("g");el("rect",{x:x-22,y:44,width:44,height:300,rx:8,fill:"var(--bg)",stroke:"var(--line)"},g);
+  tx(x,30,LABEL[k],{"font-size":12,"font-weight":700},g);tx(x,362,KEY[k],{"font-size":11,fill:"var(--gate)","font-family":"var(--f-mono)"},g);gates[k]=g});
+const tripBadge=el("g",{opacity:0});el("rect",{x:GX.H8-60,y:170,width:120,height:40,rx:8,fill:"var(--atk)"},tripBadge);
+tx(GX.H8,195,"차단기 작동",{"font-size":13,"font-weight":700,fill:"var(--surface)"},tripBadge);
+// destinations
+tx(880,28,"목적지",{"font-weight":700,fill:"var(--muted)"});
+el("rect",{x:830,y:44,width:110,height:90,rx:10,fill:"none",stroke:"var(--user)"});tx(885,85,"고객 지갑",{fill:"var(--user)","font-weight":700});
+el("rect",{x:830,y:150,width:110,height:90,rx:10,fill:"none",stroke:"var(--atk)"});tx(885,191,"공격자 주소",{fill:"var(--atk)","font-weight":700});
+el("rect",{x:830,y:256,width:110,height:88,rx:10,fill:"none",stroke:"var(--int)"});tx(885,296,"내부 주소",{fill:"var(--int)","font-weight":700});
+// hot vault gauge (inside BAL gate area to the right)
+const gauge=el("g");el("rect",{x:770,y:60,width:22,height:270,rx:6,fill:"var(--bg)",stroke:"var(--line)"},gauge);
+const fill=el("rect",{x:771,y:200,width:20,height:130,rx:5,fill:"var(--gate)"},gauge);
+const hotTxt=tx(781,52,"",{"font-size":11,"font-family":"var(--f-mono)"});
+const refillTxt=tx(GX.BAL,385,"",{"font-size":11,fill:"var(--muted)"});
+const gP=el("g"),gB=el("g");
+
+// state
+let S;
+function init(){S={on:{H1:true,H2:true,H3:true,H8:true},t:0,hot:50000,cold:10000000,win:[],tripped:false,refill:null,
+  loss:0,blocked:0,ok:0,hurt:0,atkQueue:[],nextUser:0,nextInt:20};
+  document.querySelectorAll(".toggle").forEach(b=>{b.setAttribute("aria-pressed","true")});
+  gP.innerHTML="";gB.innerHTML="";document.getElementById("log").innerHTML="";tripBadge.setAttribute("opacity",0);
+  document.getElementById("resume").disabled=true;document.getElementById("attack").disabled=false;applyH1();render()}
+function applyH1(){if(!S.on.H1&&S.hot<1000000){S.cold-= (1000000-S.hot);S.hot=1000000;S.refill=null}
+  if(S.on.H1&&S.hot>50000){S.cold+=S.hot-50000;S.hot=50000}}
+function log(s,col){const d=document.createElement("div");d.textContent=`[${String(Math.floor(S.t/60)).padStart(2,"0")}:${String(Math.floor(S.t%60)).padStart(2,"0")}] ${s}`;
+  if(col)d.style.color=col;const L=document.getElementById("log");L.prepend(d);while(L.children.length>120)L.lastChild.remove()}
+function winSum(mins){return S.win.filter(w=>S.t-w.t<=mins).reduce((a,w)=>a+w.a,0)}
+
+// decision: returns {gate, reason} or {gate:null}
+function decide(r){
+  if(r.kind==="int")return S.hot>=r.amt?{gate:null}:{gate:"BAL",reason:"잔액 부족"};
+  if(S.on.H8&&S.tripped)return{gate:"H8",reason:"차단기 작동 중"};
+  if(S.on.H2&&r.amt>20000)return{gate:"H2",reason:r.kind==="user"?"건당 상한 → 콜드 경로":"건당 상한 초과"};
+  if(S.on.H3&&r.amt>=100&&!r.ledger)return{gate:"H3",reason:"장부에 없음 → 증명 없음"};
+  if(S.on.H2&&winSum(60)+r.amt>100000)return{gate:"M4",reason:"시간창 한도 초과"};
+  if(S.hot<r.amt)return{gate:"BAL",reason:"핫월렛 잔액 부족"};
+  return{gate:null}}
+
+function spawn(r){const y=60+Math.random()*270;const col=r.kind==="user"?"var(--user)":r.kind==="atk"?"var(--atk)":"var(--int)";
+  const rad=r.amt>=100000?11:r.amt>=10000?8:r.amt>=100?6:4;
+  const c=el("circle",{cx:120,cy:y,r:rad,fill:col,stroke:"var(--surface)","stroke-width":1.5},gP);
+  const d=decide(r);const destY=r.kind==="user"?89:r.kind==="atk"?195:300;const endX=d.gate?GX[d.gate]:830;
+  // commit effects now (so the ledger stays consistent), animate after
+  if(!d.gate){S.hot-=r.amt;if(r.kind!=="int")S.win.push({t:S.t,a:r.amt});
+    if(r.kind==="atk"){S.loss+=r.amt;log(`공격 출금 ${fmt(r.amt)} SOL 통과`,"var(--atk)")}
+    else if(r.kind==="user")S.ok++;else log(`내부 이동 ${fmt(r.amt)} SOL`,"var(--int)")}
+  else{if(r.kind==="atk"){S.blocked++;log(`공격 ${fmt(r.amt)} SOL 거부: ${d.reason}`,"var(--gate)")}
+    else if(r.kind==="user"){if(d.gate==="H2"){log(`고객 ${fmt(r.amt)} SOL: ${d.reason}`,"var(--muted)")}else{S.hurt++;log(`고객 ${fmt(r.amt)} SOL 멈춤: ${d.reason}`,"var(--warn)")}}}
+  // breaker check
+  if(S.on.H8&&!S.tripped&&winSum(10)>40000){S.tripped=true;tripBadge.setAttribute("opacity",1);document.getElementById("resume").disabled=false;log("차단기 작동: 최근 10분 유출 40,000 SOL 초과","var(--atk)")}
+  const dur=reduce?0:1100,t0=performance.now();
+  const f=n=>{const k=Math.min(1,(n-t0)/(dur||1));const x=120+(endX-120)*k;const yy=d.gate?y:y+(destY-y)*Math.max(0,(k-.75)/.25);
+    c.setAttribute("cx",x);c.setAttribute("cy",yy);
+    if(k<1)requestAnimationFrame(f);else{c.remove();if(d.gate)burst(endX,y,d.gate==="H2"&&r.kind==="user"?"var(--muted)":"var(--gate)")}};
+  requestAnimationFrame(f)}
+function burst(x,y,col){if(reduce)return;const c=el("circle",{cx:x,cy:y,r:6,fill:"none",stroke:col,"stroke-width":2.5},gB);let a=0;
+  const s=()=>{a++;c.setAttribute("r",6+a*.5);c.setAttribute("opacity",1-a/40);if(a<40)requestAnimationFrame(s);else c.remove()};s()}
+
+function render(){const cap=S.on.H1?50000:1000000;const h=Math.max(0,Math.min(1,S.hot/cap))*268;
+  fill.setAttribute("y",61+268-h);fill.setAttribute("height",h);hotTxt.textContent=fmt(S.hot);
+  refillTxt.textContent=S.refill?`콜드 보충 대기 ${fmt(S.refill.amt)} SOL · ${Math.max(0,Math.ceil((S.refill.at-S.t)/60))}분 남음`:(S.on.H1?"보충 대기 없음":"H1 꺼짐: 상한 없음");
+  Object.entries(gates).forEach(([k,g])=>g.style.opacity=(k==="BAL"?1:S.on[KEY[k]]?1:.3));
+  tripBadge.setAttribute("opacity",S.on.H8&&S.tripped?1:0);
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  set("sLoss",fmt(S.loss));set("sBlocked",S.blocked);set("sOk",S.ok);set("sHurt",S.hurt)}
+
+// clock: 1 real second = 60 sim seconds
+let last=performance.now();
+function tick(now){const dt=(now-last)/1000;last=now;S.t+=dt*60;
+  if(S.t>=S.nextUser){S.nextUser=S.t+20+Math.random()*25;const amt=Math.random()<.6?10+Math.random()*90:Math.random()<.9?100+Math.random()*4000:25000+Math.random()*20000;
+    spawn({kind:"user",amt,ledger:true})}
+  if(S.t>=S.nextInt*60){S.nextInt+=12;spawn({kind:"int",amt:500+Math.random()*1500})}
+  while(S.atkQueue.length&&S.atkQueue[0].at<=S.t){spawn(S.atkQueue.shift().r)}
+  if(S.on.H1&&!S.refill&&S.hot<20000){const amt=50000-S.hot;S.refill={amt,at:S.t+15*60};log(`콜드 보충 ${fmt(amt)} SOL 대기열 등록 (15분)`,"var(--int)")}
+  if(S.refill&&S.t>=S.refill.at){S.hot+=S.refill.amt;S.cold-=S.refill.amt;log(`콜드 보충 ${fmt(S.refill.amt)} SOL 완료`,"var(--int)");S.refill=null}
+  render();requestAnimationFrame(tick)}
+
+document.getElementById("attack").onclick=()=>{const t=S.t;const q=[];
+  q.push({at:t+5,r:{kind:"atk",amt:965455.1,ledger:false}});
+  for(let i=0;i<8;i++)q.push({at:t+60+i*25,r:{kind:"atk",amt:19500,ledger:false}});
+  for(let i=0;i<60;i++)q.push({at:t+300+i*6,r:{kind:"atk",amt:99,ledger:false}});
+  S.atkQueue=S.atkQueue.concat(q).sort((a,b)=>a.at-b.at);log("공격 시작: 장악된 서명 서비스가 출금 생성","var(--atk)");
+  document.getElementById("attack").disabled=true};
+document.getElementById("resume").onclick=()=>{S.tripped=false;S.win=[];document.getElementById("resume").disabled=true;log("차단 해제: guardian + operator 승인","var(--gate)")};
+document.getElementById("reset").onclick=init;
+document.querySelectorAll(".toggle").forEach(b=>b.onclick=()=>{const k=b.id.slice(1);S.on[k]=!S.on[k];b.setAttribute("aria-pressed",String(S.on[k]));
+  if(k==="H1")applyH1();if(k==="H8"&&!S.on.H8){S.tripped=false;document.getElementById("resume").disabled=true}render()});
+init();requestAnimationFrame(tick);
+</script>

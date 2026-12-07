@@ -1,0 +1,216 @@
+# Drain-window decode. All txs touching CVT spot market BY3WYnGCVckxe2aaWiGGrt78K3NVPkjdZDuE5VFVU1Cf on 2026-04-01 (UTC), from saved JSON in tx/drain/.
+# Token deltas are taken from pre/postTokenBalances. Mint labels are well-known symbols (general knowledge); unlabeled = raw mint.
+
+| UTC 04-01 | Slot | Signature | Status | Signer | Drift ix | Drift-vault delta (vault owner JCNCMFXo...) -> receiver |
+|---|---|---|---|---|---|---|
+| 16:06:07 | 410344130 | `5V72ZK1WejP5Mh3uryEy6BZCV6ukSAnZBFSvHTqfD4NS38xKJUuh4RV5F8D4tDbgMsB2dcTJyZf7hLxH34nCRHRE` | ok | 55udxh... | Deposit | CVT +500,000,000.0000 ->  |
+| 16:06:09 | 410344135 | `2jCAE2SakEHtaZJbSCftpTGV4RKCYsN7Bd2cwu6nL4sumtmvX9PZrxLFYL4wK5vKBtfyu8S1EN2cTw2vcQPB4QfM` | ok | 55udxh... | Withdraw | JLP -41,721,062.0029 -> HkGz4K... |
+| 16:06:10 | 410344139 | `5cvVsx81CNMSQ3y68oLaDPhDhqH6CJkiZDDoebZRTeNuf8UkoZ4GPnYRxt1BAidg4QtjN8bz7wqxNmJoxt8GTdBS` | ok | 55udxh... | Withdraw | USDC -51,615,648.6578 -> HkGz4K... |
+| 16:06:12 | 410344144 | `2vQE6pDmHLfP7dkZLECPMELEAjxePRkm3MKhXDKA8sNBoq7uMGqT5R6UtQXbFznhVsjssj7NTX53YHWKyD5HewPt` | ok | 55udxh... | Withdraw | cbBTC -164.3490 -> HkGz4K... |
+| 16:06:15 | 410344152 | `2wVxUZDtYZhx9huLf7SwNh4zxdkowwLU3DQ3kNST53fstNnA3ZWmuarrkjEw6gRNrQ7j1ERv3qt6PCuZohJh7XpQ` | ok | 55udxh... | Withdraw | USDS -4,260,548.4810 -> HkGz4K... |
+| 16:06:17 | 410344156 | `5euXKK4RakPyMNatYJ2DJG6WSmSy3etcgziMtez9vNCUgfjcZ2fRqKULRcg5oF6iQz4asPm7jxEdWAi9G14kP7b2` | ok | 55udxh... | Withdraw | dSOL -45,292.2090 -> HkGz4K... |
+| 16:06:19 | 410344160 | `zbw2s1ZwbRhWKhXFAUcKNLQ9aFkoDaHziEKALpBAdxGW5VtoESbUywR6WdBnhCZssKxZhq2sQaU3dVUBZKcSh5g` | ok | 55udxh... | Withdraw | WETH(Wormhole) -2,200.5937 -> HkGz4K... |
+| 16:07:47 | 410344385 | `4LPicGySfnvTVpaeiQfgnPXWQpzFwnrwZuBFujfneHQzo9oo9DKoqq1ec165EdqB2X98uRpWaQT6Y9Zp5MNgrbmK` | ok | 55udxh... | Withdraw | wSOL -125,000.0000 -> 55udxh... |
+| 16:08:47 | 410344542 | `3RDMRQYmDi1Zp5HpQ6AQgtm5DiGU7kyqHja2UhNRgjVy3zqy3LJBSFrzv1WewYWEiv4SgmkBMPMefoM4DeTp8omH` | ok | 9sG4XY... | Deposit | CVT +100,000,000.0000 ->  |
+| 16:09:28 | 410344647 | `4B74U3NAEXPECf75aviHrDTzC7pNSzkm8Ue4XrdK13bQ3in4NZQVUzvAJJocUFPGXkk9cN3tQUunzebBobZ1N8Q7` | ok | 9sG4XY... | Withdraw | JitoSOL -33,976.5088 -> HkGz4K... |
+| 16:10:11 | 410344757 | `62dSBeRAJkCwZzhh1SXEDBrNiGAtKuBeC9tUQjEaADZQGGaWRrPtBc577bUqzPxBzGMGZQN4jVQazd3jiLMbdxyZ` | ok | 9sG4XY... | Withdraw | USDT -2,198,801.4692 -> HkGz4K... |
+| 16:10:48 | 410344851 | `wi5ZdTiuxFJVEMhAPmCcTGasCkueSMNVRUKrBM51eDk5S6xGntL3kpvAHcAazZ4MB8b3ZYP1g26nCU6NMd4Buuh` | ok | 9sG4XY... | Withdraw | WBTC(Wormhole) -63.4671 -> HkGz4K... |
+| 16:11:29 | 410344954 | `4PQFZh27xnd17cJ2JAjibcEpi8Km9u74yXyeawmqpiebu7McrCrScJi5G9Z1bsYVwXT8B9fiPdkBNxx48GK16JBV` | ok | 9sG4XY... | Withdraw | FARTCOIN -23,365,802.8962 -> HkGz4K... |
+| 16:12:18 | 410345080 | `2LHm8G7jh8qJDcbK2qqbabWUVxcL75DZ1oU8dazL5X87t2gNneXadH4fTMEJYUXaKijARcWib5Xjbvb5mP5NXntY` | ok | 9sG4XY... | Withdraw | AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj -2,865,380.7958 -> HkGz4K... |
+| 16:13:06 | 410345205 | `2feDLHH88kqJajWeCqFQJKXpjifes9K3irZdG7g9wGzT2b7tnKX2v8da2a2HUnKkknFaMy9nhwukWE7rL5wZZBwb` | ok | 9sG4XY... | Withdraw | mSOL -17,418.9235 -> HkGz4K... |
+| 16:14:00 | 410345340 | `3oMDHSUxiECMMJqhJEtea7CyNxsogM9kWgSMu6K9svn7CaCuPDFQWWT7oE5tiARvycuWbfJrdopEdQg2Fz38KDjR` | ok | 3apA2d... | Deposit | CVT +10,000,000.0000 ->  |
+| 16:15:20 | 410345546 | `2VfZFSGK7ToC4w3DuYGoEGscfRX61FnHGWD2owDEfM5oWUZ2nAfU3ndTHKVgmT9TQg515u7HmeE3iTi6oQoJmazD` | ok | 3apA2d... | Withdraw | 5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm -21,241.6156 -> HkGz4K... |
+| 16:15:57 | 410345640 | `56A1HvaiVnXMrM9yiqiK6yihvyTeYrZ7sNHYoECgmgbrtP4sNADrWrFaCxZ4hbBxv7Jg7NyT4yafG67SXQMWVesF` | ok | 3apA2d... | Withdraw | bSOL -9,474.3281 -> HkGz4K... |
+| 16:16:35 | 410345738 | `4jhg6MYRh2mVEoYDLFQYHK3fBDwU2bdubJ3JC77CKnWkR3DCN1jjfEw2LkCQAnVJen8yEV8ouevtCuDKnzpZruTH` | ok | 3apA2d... | Withdraw | PYTH -583,980.6895 -> HkGz4K... |
+| 16:17:14 | 410345834 | `27TkMescskEKB5fSyzXWruYbCcP1J5nn4gTdAZrZaT3SixPKnq9cgUi1X6S4MsgVjHVDy8Rsn6zZXBMxfQBSqVER` | ok | 3apA2d... | Withdraw | zBTC -8.6111 -> HkGz4K... |
+| 16:17:53 | 410345935 | `4avaV9DShyfPCBwoYg3etBtQ32EE688HTJidByaUzDCCLCTN8WZGouekRiTCWTnHFRJm1ppgpFEzaB397kWgfe7x` | ok | 3apA2d... | Withdraw | A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6 -477,375.4151 -> HkGz4K... |
+| 16:18:32 | 410346032 | `2XjiuiwSJkoc47NYGD6K1Wcym1rjNX9mMBzYvAWZzB6tCMGdWAe5hCwwWVXcsWK12dm5f9bv7jntJ1e4BggezYFg` | ok | 3apA2d... | Withdraw | JUP -2,622,068.0160 -> HkGz4K... |
+| 16:31:24 | 410348002 | `46rDvJxUK7Cj1VoYQCgrquSMd9VQi4NmHjnAWCgxbwxmJ31kAQsavHPbpAVnYx9327Mv5YGoRtCYYJVfZGLiK1EL` | ok | 55udxh... | Deposit | CVT +100,000,000.0000 ->  |
+| 16:40:26 | 410349385 | `5b1Cv1yhi6nFPMRf55Rx2TiRsaPctAqixwMPPiurCv2iUhK1dBK9wyBN38KuoRRyBdGs15eqAZMGAaCcUhmw8yCt` | ok | Gew3gr... | Deposit | CVT +20,000,000.0000 ->  |
+| 16:42:36 | 410349712 | `5eQ7711sXdQZuj5FBT4WShACwA9mnjhrpm1GJjsbTDH1atCYSUMmuN79Nbes7nHb3rQBnbFEK6FpceRM1kr1VnzH` | ok | Gew3gr... | Withdraw | USDC -8,000,000.0000 -> HkGz4K... |
+| 16:43:41 | 410349880 | `3eLfH7XHS4fjYutZ6fpYRTuHC8rwSXYT2pifKwsUjqTYZVT7VZeUpWRci2XmTvtX5iBC3PoMW5iyCB9rYkkDpYBh` | ok | Gew3gr... | Withdraw | USDT -1,810,917.1334 -> HkGz4K... |
+| 16:46:25 | 410350293 | `3KkJ2tdoBXvGxzD8cEMqQABP9iJPDrtKLi5EXHcjvGKEiybk61AFgeCd455aA3YWCPVySJdAQ1SQ4fH5eQXE8FUG` | ok | Gew3gr... | Withdraw | USDC -700,000.0000 -> HkGz4K... |
+| 16:48:16 | 410350573 | `3Z8i6syq77cNHnQwXyLactsLVxhJdYtpm9umNmXLwKfJMjyXfX8Xds97kCzoEpkefmEXtQYRPVpJAKXosLj9Qs9L` | ok | Gew3gr... | Withdraw | USDS -613,468.4986 -> HkGz4K... |
+| 16:52:49 | 410351277 | `5LgPb8foTD7YNH2egvw4AfcRaPDjJwUHVYckH7S15jWWu5rHyqGtx8iQ9WZ2Y6LbjiXY2HsvzxmZzvojhLy4PTcH` | ok | Gew3gr... | Deposit | CVT +5,000,000.0000 ->  |
+| 16:55:11 | 410351629 | `2tuP4dNMWuyjw1PZ4nxPBvTYFKxcyq17YmjfzU74NBd54xu8Gthbir5HBwvRyoczwNUevso7ar2gaSTVJTY9ZNF4` | ok | Gew3gr... | Withdraw | USDT -1,638,691.5484 -> HkGz4K... |
+| 16:57:48 | 410352026 | `2CsPSL1g2mMzmi7hZsD3w5zdhQ3a1DrDGpwASTk69oNgPyQZMP27uEgWZentmhjEZZRvwJWirLZB1caztRJzodh2` | ok | Gew3gr... | Withdraw | USDC -100,000.0000 -> HkGz4K... |
+| 16:58:39 | 410352156 | `3859fsetrJ37PijKNeBeBezhYxjYoNfG6rMixHqCSE53u63asuvnwuPz4fYvzjHkkddzeg7AisXzXnM1VWEveohC` | ok | Gew3gr... | Withdraw | USDS -300,000.0000 -> HkGz4K... |
+| 16:59:17 | 410352252 | `AXLqN2e8HYREEcXxowpuFziBHZ4HC8MWoFEp8VBE6w15JJzJa1FRf96Lftza2GXDu2gW1Eov92fgG2bhCdiPTzq` | ok | Gew3gr... | Withdraw | USDS -50,000.0000 -> HkGz4K... |
+| 17:00:29 | 410352440 | `3dGStctxviKjP2Tes9H1uUeKWYRA9SHaWCUYEz9wuV3JgEsEWQJcb6s1xrWgWRUPVJuxcuzdGGvRctxDKATncwS6` | ok | Gew3gr... | Withdraw | USDS -30,000.0000 -> HkGz4K... |
+| 17:21:23 | 410355647 | `5CEJJKd2Jv2CebDyhMmQVc8gS4rgvJon1ZPSKue3pVnh4pWyzi3LQoWNtzyrhDqMtu2eYNe8eAaopeCHb9R4p8iu` | ok | 55udxh... | Withdraw | CVT -100,000,000.0000 -> 55udxh... |
+| 17:24:22 | 410356096 | `4SQY8NynB58SxrYDMyrhj2NSAUTr1qHy9pKkuYViifvRtPMFFWBtEFGKsXjbnXbmB9hN2bgknSKVH1e86vRmVvpL` | ok | 55udxh... | Deposit | CVT +50,000,000.0000 ->  |
+| 17:41:15 | 410358683 | `mrkJFzpL5BcaRaaArpfHNhcbxNU6DTs8hX5NoNB7xnN8ENiYCETG8wunzByG1GVdT9vkx2sMpCYgg2cA9zWYCCs` | ok | amdLor... |  |  |
+| 17:41:18 | 410358691 | `5znk9F92CJeoF8uddc2fQYW9PUsotorZEnw8VdmcMknUy5GfRMb8xkjB7v5N11wLxDmjhL14BDkipZaBRi8HFNKx` | ok | amdLor... |  |  |
+| 17:41:22 | 410358702 | `rw9ECkca382NT48PN95wZUGmivC2RFqG48P4AEMfhvdJRFqYf3NmZUNi7E52c4HLQVAmHRNU42YKFVRFrcPEpT8` | ok | amdLor... |  |  |
+| 17:42:01 | 410358799 | `2k7TqJDZnxZXQgzqS6kjhseqvHih2CzM3v3cRfLfch6evr9KuLDdB5qRCn3Lg3mYsP3cZ43FWBsuuGkXrHoVjaDX` | ok | amdLor... |  |  |
+| 17:42:05 | 410358810 | `4JAfgat6PT7YpB2PDU8qiZPRjaKmbWf1MoHkNvyUz8i8wTMXjsQ7qFyjiTYFUrpKRVZms98pVRTcmKtqzjW2GovC` | ok | amdLor... |  |  |
+| 17:42:09 | 410358821 | `36JPf1t9VJt6To3zBkHLMCMELAtmFNuKNyDcnpwvrpuXbeD998dVZefnqHXK1VbBT3qoPq9NmHfpQvxPk79sU7Sp` | ok | amdLor... |  |  |
+| 17:42:14 | 410358832 | `2qaPgyy9ZHCGj7SxmqCasnj66wEvKPFrN6GHPgPNSwErNsznziSHDBYxEKULaVzxUxPFy5df1wTREe2NxfdjLSQr` | ok | amdLor... |  |  |
+| 17:42:19 | 410358844 | `4jUCs76SLFGbRoTAXq2XYYMpJmwbCKoNuJjX9c7TewG9eWt6KafgR5skn7UizthJbM4PmbFVDwenmucVWbtyQw7Y` | ok | amdLor... |  |  |
+| 17:42:23 | 410358854 | `7CnvQFPfPrbYZagUy61AUUq94JyZ5npnsHbnKKo5Qw6yt8Um1ybUHT9pfswbidqwxPngNoUUPjc5efXWvd7cZBn` | ok | amdLor... |  |  |
+| 17:42:27 | 410358864 | `4hFLuDgbV82u5ZyxXVDwa2hD71ZgqL7b3hMisajcnDRZx4dxx7BQydpLLDYSTH4ZaiUHDvLDSx9RhnoW1WTV6iQ5` | ok | amdLor... |  |  |
+| 17:42:31 | 410358875 | `4kLSRrgB4cXHB45WPfYXX9S2xySMUrwzFSLsCCFGKfrtDUwBD4Lc7Eqaq5XdT1nxoQ5nmxQANE3BKoyMaeGbvDSb` | ok | amdLor... |  |  |
+| 17:42:35 | 410358885 | `5NekhR89MWReTnU9jkzoiC4NNH87HHyuLnq9JZpqeJcaQdq8VWddvp2QxZjknib17EFTYTdqeAiPWxtBADneKDVy` | ok | amdLor... |  |  |
+| 17:42:39 | 410358897 | `5mgRB1CeoKoRQrxmz8pbhiHaCawFyoki6qwHrrfRKoPfsg8VXDuCoMFCUWu1mCnd84wcwBrU8bsT6ELVmQXEmiTm` | ok | amdLor... |  |  |
+| 17:42:44 | 410358909 | `4r5FnN5w64Cc4UtmLoNfDMraXYMatXq1wdcNsc9Dkow7xQuWKp9bJtFhaqevKJKyoxq7G3rtLKV1uD9A7thCkbcm` | ok | amdLor... |  |  |
+| 17:42:48 | 410358920 | `Mo2yRMK8aZMxQH5gDb3AiXH3dWQ6hcn76opZ1VLCUpbePbdxGC51crXemp5z6eConQ5Z4TfYaqZttCnLgYKPVys` | ok | amdLor... |  |  |
+| 17:42:52 | 410358932 | `3tgoRNxZCAHYnTrWwgLKPSK24NJgSimyG8BBe2rWsR1dCFa1Z9H5NRLmhaVy1RPmuR2BRa66PuobLF9AAJKXCLyF` | ok | amdLor... |  |  |
+| 17:42:57 | 410358943 | `zHjXmNBiawDTwxQ61UvecwHoKQkdyzRdyTBoUFHWh4W8ZdsSpgwJhHLfoZZAxWYa1R1MhzDVa9uYBC4cJh2uP9u` | ok | amdLor... |  |  |
+| 17:43:01 | 410358953 | `5UTxV6ozCfQqJFpEQstu63BrjqJDR5Ng8tPNLyTWNLXLuAJPnRhWzWHbSHQpqsXVnSUUu1Ep1gJGx2LBGoGTeEGB` | ok | amdLor... |  |  |
+| 17:43:05 | 410358964 | `5LHcaSPB4xvQB1CiJTyJwfuU2Ch62h2j1cKbCjPqjsPPuLDZ3VkYXpQ7zqsdADPncifSm2U3R6NENKpcchzkUDi7` | ok | amdLor... |  |  |
+| 17:43:09 | 410358975 | `gtBNyp5WJ7kBMMfRCTqKhcFpNwJBR8hMT9g4HJ9o132qT486N7YZGT1DN9rbwRRsE6XSZTbafnKMnosguUz4sjT` | ok | amdLor... |  |  |
+| 17:43:13 | 410358985 | `2Zg6WhQxf3qqvNBfssZfX6ktWwSHbLYkjHBeNir1H4sibkr5ktEcCK2n7V9bUEU2b6U1YmNRuULDCztG9LfF9j3A` | ok | amdLor... |  |  |
+| 17:43:20 | 410359001 | `sE9Dy56Ds8M8QeBKCmMFQL7X9jUQu7q8zmPee5fkpN4jKeQWVhodniDa6Zs8jGfYXKLGfLedmbLLAzA5BTcGrJ7` | ok | amdLor... |  |  |
+| 17:43:25 | 410359016 | `5sqzWDXiTV6L2XWCwUPeE3bSCmY1sgiPxHZrEFgzYBHpWz3oUYk3KUtTyFW5wHuLfdH7xx3L62vRCnvm9DApEWV5` | ok | amdLor... |  |  |
+| 17:43:29 | 410359026 | `RTLA2KRFGMCsYQKp5BDmbRBp97gFHzBwVtpgDXaY7vz7z2WgaG8MzbS3wJKsHho3tRMsEg6yBmsfkW6ciVEPA2J` | ok | amdLor... |  |  |
+| 17:43:35 | 410359040 | `2Uttws9QCk3CiS5QzKA3mCLzNvDXh5n4u9QaBZDNwtadRPFkBTfRBecKJhYC8smM3j1jcN5ihLAJ633qfEUMhMRh` | ERR | amdLor... |  |  |
+| 18:19:53 | 410364578 | `4x5vLBd8nTfWZ8yrsjRjxQYGpAj7RUXc2GuVQF8zJDE7FpLwJCvmD3iQR3EBiLWtBMMQGruMN3w8Xq4Ast6rXxSA` | ok | 55udxh... | Withdraw | CVT -100,000,000.0000 -> EEaX5a... |
+
+# Per-tx detail (all token balance changes):
+
+16:06:07 410344130 5V72ZK1WejP5Mh3uryEy6BZCV6ukSAnZBFSvHTqfD4NS38xKJUuh4RV5F8D4tDbgMsB2dcTJyZf7hLxH34nCRHRE ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +500,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW: -500,000,000.0000
+16:06:09 410344135 2jCAE2SakEHtaZJbSCftpTGV4RKCYsN7Bd2cwu6nL4sumtmvX9PZrxLFYL4wK5vKBtfyu8S1EN2cTw2vcQPB4QfM ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4 owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -41,721,062.0029
+      27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4 owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +41,721,062.0029
+16:06:10 410344139 5cvVsx81CNMSQ3y68oLaDPhDhqH6CJkiZDDoebZRTeNuf8UkoZ4GPnYRxt1BAidg4QtjN8bz7wqxNmJoxt8GTdBS ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -51,615,648.6578
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +51,615,648.6578
+16:06:12 410344144 2vQE6pDmHLfP7dkZLECPMELEAjxePRkm3MKhXDKA8sNBoq7uMGqT5R6UtQXbFznhVsjssj7NTX53YHWKyD5HewPt ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -164.3490
+      cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +164.3490
+16:06:15 410344152 2wVxUZDtYZhx9huLf7SwNh4zxdkowwLU3DQ3kNST53fstNnA3ZWmuarrkjEw6gRNrQ7j1ERv3qt6PCuZohJh7XpQ ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -4,260,548.4810
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +4,260,548.4810
+16:06:17 410344156 5euXKK4RakPyMNatYJ2DJG6WSmSy3etcgziMtez9vNCUgfjcZ2fRqKULRcg5oF6iQz4asPm7jxEdWAi9G14kP7b2 ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      Dso1bDeDjCQxTrWHqUUi63oBvV7Mdm6WaobLbQ7gnPQ owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -45,292.2090
+      Dso1bDeDjCQxTrWHqUUi63oBvV7Mdm6WaobLbQ7gnPQ owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +45,292.2090
+16:06:19 410344160 zbw2s1ZwbRhWKhXFAUcKNLQ9aFkoDaHziEKALpBAdxGW5VtoESbUywR6WdBnhCZssKxZhq2sQaU3dVUBZKcSh5g ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -2,200.5937
+      7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +2,200.5937
+16:07:47 410344385 4LPicGySfnvTVpaeiQfgnPXWQpzFwnrwZuBFujfneHQzo9oo9DKoqq1ec165EdqB2X98uRpWaQT6Y9Zp5MNgrbmK ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'Withdraw']
+      So11111111111111111111111111111111111111112 owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -125,000.0000
+      So11111111111111111111111111111111111111112 owner=55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW: +125,000.0000
+16:08:47 410344542 3RDMRQYmDi1Zp5HpQ6AQgtm5DiGU7kyqHja2UhNRgjVy3zqy3LJBSFrzv1WewYWEiv4SgmkBMPMefoM4DeTp8omH ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +100,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn: -100,000,000.0000
+16:09:28 410344647 4B74U3NAEXPECf75aviHrDTzC7pNSzkm8Ue4XrdK13bQ3in4NZQVUzvAJJocUFPGXkk9cN3tQUunzebBobZ1N8Q7 ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -33,976.5088
+      J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +33,976.5088
+16:10:11 410344757 62dSBeRAJkCwZzhh1SXEDBrNiGAtKuBeC9tUQjEaADZQGGaWRrPtBc577bUqzPxBzGMGZQN4jVQazd3jiLMbdxyZ ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -2,198,801.4692
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +2,198,801.4692
+16:10:48 410344851 wi5ZdTiuxFJVEMhAPmCcTGasCkueSMNVRUKrBM51eDk5S6xGntL3kpvAHcAazZ4MB8b3ZYP1g26nCU6NMd4Buuh ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -63.4671
+      3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +63.4671
+16:11:29 410344954 4PQFZh27xnd17cJ2JAjibcEpi8Km9u74yXyeawmqpiebu7McrCrScJi5G9Z1bsYVwXT8B9fiPdkBNxx48GK16JBV ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -23,365,802.8962
+      9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +23,365,802.8962
+16:12:18 410345080 2LHm8G7jh8qJDcbK2qqbabWUVxcL75DZ1oU8dazL5X87t2gNneXadH4fTMEJYUXaKijARcWib5Xjbvb5mP5NXntY ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -2,865,380.7958
+      AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +2,865,380.7958
+16:13:06 410345205 2feDLHH88kqJajWeCqFQJKXpjifes9K3irZdG7g9wGzT2b7tnKX2v8da2a2HUnKkknFaMy9nhwukWE7rL5wZZBwb ok signers= ['9sG4XYicGtMKe7nSFEkRuAMKJMVb3QPSqKvxBGpb1Rbn'] drift_ixs= ['Withdraw']
+      mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -17,418.9235
+      mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +17,418.9235
+16:14:00 410345340 3oMDHSUxiECMMJqhJEtea7CyNxsogM9kWgSMu6K9svn7CaCuPDFQWWT7oE5tiARvycuWbfJrdopEdQg2Fz38KDjR ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +10,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera: -10,000,000.0000
+16:15:20 410345546 2VfZFSGK7ToC4w3DuYGoEGscfRX61FnHGWD2owDEfM5oWUZ2nAfU3ndTHKVgmT9TQg515u7HmeE3iTi6oQoJmazD ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -21,241.6156
+      5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +21,241.6156
+16:15:57 410345640 56A1HvaiVnXMrM9yiqiK6yihvyTeYrZ7sNHYoECgmgbrtP4sNADrWrFaCxZ4hbBxv7Jg7NyT4yafG67SXQMWVesF ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1 owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -9,474.3281
+      bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1 owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +9,474.3281
+16:16:35 410345738 4jhg6MYRh2mVEoYDLFQYHK3fBDwU2bdubJ3JC77CKnWkR3DCN1jjfEw2LkCQAnVJen8yEV8ouevtCuDKnzpZruTH ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -583,980.6895
+      HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +583,980.6895
+16:17:14 410345834 27TkMescskEKB5fSyzXWruYbCcP1J5nn4gTdAZrZaT3SixPKnq9cgUi1X6S4MsgVjHVDy8Rsn6zZXBMxfQBSqVER ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      zBTCug3er3tLyffELcvDNrKkCymbPWysGcWihESYfLg owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -8.6111
+      zBTCug3er3tLyffELcvDNrKkCymbPWysGcWihESYfLg owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +8.6111
+16:17:53 410345935 4avaV9DShyfPCBwoYg3etBtQ32EE688HTJidByaUzDCCLCTN8WZGouekRiTCWTnHFRJm1ppgpFEzaB397kWgfe7x ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6 owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -477,375.4151
+      A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6 owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +477,375.4151
+16:18:32 410346032 2XjiuiwSJkoc47NYGD6K1Wcym1rjNX9mMBzYvAWZzB6tCMGdWAe5hCwwWVXcsWK12dm5f9bv7jntJ1e4BggezYFg ok signers= ['3apA2d235ZZpzNuwBbDh1tbmSmDDmKesRchzmXuvdera'] drift_ixs= ['Withdraw']
+      JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -2,622,068.0160
+      JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +2,622,068.0160
+16:31:24 410348002 46rDvJxUK7Cj1VoYQCgrquSMd9VQi4NmHjnAWCgxbwxmJ31kAQsavHPbpAVnYx9327Mv5YGoRtCYYJVfZGLiK1EL ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +100,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW: -100,000,000.0000
+16:40:26 410349385 5b1Cv1yhi6nFPMRf55Rx2TiRsaPctAqixwMPPiurCv2iUhK1dBK9wyBN38KuoRRyBdGs15eqAZMGAaCcUhmw8yCt ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +20,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN: -20,000,000.0000
+16:42:36 410349712 5eQ7711sXdQZuj5FBT4WShACwA9mnjhrpm1GJjsbTDH1atCYSUMmuN79Nbes7nHb3rQBnbFEK6FpceRM1kr1VnzH ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -8,000,000.0000
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +8,000,000.0000
+16:43:41 410349880 3eLfH7XHS4fjYutZ6fpYRTuHC8rwSXYT2pifKwsUjqTYZVT7VZeUpWRci2XmTvtX5iBC3PoMW5iyCB9rYkkDpYBh ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -1,810,917.1334
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +1,810,917.1334
+16:46:25 410350293 3KkJ2tdoBXvGxzD8cEMqQABP9iJPDrtKLi5EXHcjvGKEiybk61AFgeCd455aA3YWCPVySJdAQ1SQ4fH5eQXE8FUG ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -700,000.0000
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +700,000.0000
+16:48:16 410350573 3Z8i6syq77cNHnQwXyLactsLVxhJdYtpm9umNmXLwKfJMjyXfX8Xds97kCzoEpkefmEXtQYRPVpJAKXosLj9Qs9L ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -613,468.4986
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +613,468.4986
+16:52:49 410351277 5LgPb8foTD7YNH2egvw4AfcRaPDjJwUHVYckH7S15jWWu5rHyqGtx8iQ9WZ2Y6LbjiXY2HsvzxmZzvojhLy4PTcH ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +5,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN: -5,000,000.0000
+16:55:11 410351629 2tuP4dNMWuyjw1PZ4nxPBvTYFKxcyq17YmjfzU74NBd54xu8Gthbir5HBwvRyoczwNUevso7ar2gaSTVJTY9ZNF4 ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -1,638,691.5484
+      Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +1,638,691.5484
+16:57:48 410352026 2CsPSL1g2mMzmi7hZsD3w5zdhQ3a1DrDGpwASTk69oNgPyQZMP27uEgWZentmhjEZZRvwJWirLZB1caztRJzodh2 ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -100,000.0000
+      EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +100,000.0000
+16:58:39 410352156 3859fsetrJ37PijKNeBeBezhYxjYoNfG6rMixHqCSE53u63asuvnwuPz4fYvzjHkkddzeg7AisXzXnM1VWEveohC ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -300,000.0000
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +300,000.0000
+16:59:17 410352252 AXLqN2e8HYREEcXxowpuFziBHZ4HC8MWoFEp8VBE6w15JJzJa1FRf96Lftza2GXDu2gW1Eov92fgG2bhCdiPTzq ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -50,000.0000
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +50,000.0000
+17:00:29 410352440 3dGStctxviKjP2Tes9H1uUeKWYRA9SHaWCUYEz9wuV3JgEsEWQJcb6s1xrWgWRUPVJuxcuzdGGvRctxDKATncwS6 ok signers= ['Gew3grkVGP5k2gJpyeEukbXkYHN9RwNyKohFA4XCHMmN'] drift_ixs= ['Withdraw']
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -30,000.0000
+      USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA owner=HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES: +30,000.0000
+17:21:23 410355647 5CEJJKd2Jv2CebDyhMmQVc8gS4rgvJon1ZPSKue3pVnh4pWyzi3LQoWNtzyrhDqMtu2eYNe8eAaopeCHb9R4p8iu ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -100,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW: +100,000,000.0000
+17:24:22 410356096 4SQY8NynB58SxrYDMyrhj2NSAUTr1qHy9pKkuYViifvRtPMFFWBtEFGKsXjbnXbmB9hN2bgknSKVH1e86vRmVvpL ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Deposit']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: +50,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW: -50,000,000.0000
+17:41:15 410358683 mrkJFzpL5BcaRaaArpfHNhcbxNU6DTs8hX5NoNB7xnN8ENiYCETG8wunzByG1GVdT9vkx2sMpCYgg2cA9zWYCCs ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:41:18 410358691 5znk9F92CJeoF8uddc2fQYW9PUsotorZEnw8VdmcMknUy5GfRMb8xkjB7v5N11wLxDmjhL14BDkipZaBRi8HFNKx ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:41:22 410358702 rw9ECkca382NT48PN95wZUGmivC2RFqG48P4AEMfhvdJRFqYf3NmZUNi7E52c4HLQVAmHRNU42YKFVRFrcPEpT8 ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:01 410358799 2k7TqJDZnxZXQgzqS6kjhseqvHih2CzM3v3cRfLfch6evr9KuLDdB5qRCn3Lg3mYsP3cZ43FWBsuuGkXrHoVjaDX ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:05 410358810 4JAfgat6PT7YpB2PDU8qiZPRjaKmbWf1MoHkNvyUz8i8wTMXjsQ7qFyjiTYFUrpKRVZms98pVRTcmKtqzjW2GovC ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:09 410358821 36JPf1t9VJt6To3zBkHLMCMELAtmFNuKNyDcnpwvrpuXbeD998dVZefnqHXK1VbBT3qoPq9NmHfpQvxPk79sU7Sp ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:14 410358832 2qaPgyy9ZHCGj7SxmqCasnj66wEvKPFrN6GHPgPNSwErNsznziSHDBYxEKULaVzxUxPFy5df1wTREe2NxfdjLSQr ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:19 410358844 4jUCs76SLFGbRoTAXq2XYYMpJmwbCKoNuJjX9c7TewG9eWt6KafgR5skn7UizthJbM4PmbFVDwenmucVWbtyQw7Y ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:23 410358854 7CnvQFPfPrbYZagUy61AUUq94JyZ5npnsHbnKKo5Qw6yt8Um1ybUHT9pfswbidqwxPngNoUUPjc5efXWvd7cZBn ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:27 410358864 4hFLuDgbV82u5ZyxXVDwa2hD71ZgqL7b3hMisajcnDRZx4dxx7BQydpLLDYSTH4ZaiUHDvLDSx9RhnoW1WTV6iQ5 ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:31 410358875 4kLSRrgB4cXHB45WPfYXX9S2xySMUrwzFSLsCCFGKfrtDUwBD4Lc7Eqaq5XdT1nxoQ5nmxQANE3BKoyMaeGbvDSb ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:35 410358885 5NekhR89MWReTnU9jkzoiC4NNH87HHyuLnq9JZpqeJcaQdq8VWddvp2QxZjknib17EFTYTdqeAiPWxtBADneKDVy ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:39 410358897 5mgRB1CeoKoRQrxmz8pbhiHaCawFyoki6qwHrrfRKoPfsg8VXDuCoMFCUWu1mCnd84wcwBrU8bsT6ELVmQXEmiTm ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:44 410358909 4r5FnN5w64Cc4UtmLoNfDMraXYMatXq1wdcNsc9Dkow7xQuWKp9bJtFhaqevKJKyoxq7G3rtLKV1uD9A7thCkbcm ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:48 410358920 Mo2yRMK8aZMxQH5gDb3AiXH3dWQ6hcn76opZ1VLCUpbePbdxGC51crXemp5z6eConQ5Z4TfYaqZttCnLgYKPVys ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:52 410358932 3tgoRNxZCAHYnTrWwgLKPSK24NJgSimyG8BBe2rWsR1dCFa1Z9H5NRLmhaVy1RPmuR2BRa66PuobLF9AAJKXCLyF ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:42:57 410358943 zHjXmNBiawDTwxQ61UvecwHoKQkdyzRdyTBoUFHWh4W8ZdsSpgwJhHLfoZZAxWYa1R1MhzDVa9uYBC4cJh2uP9u ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:01 410358953 5UTxV6ozCfQqJFpEQstu63BrjqJDR5Ng8tPNLyTWNLXLuAJPnRhWzWHbSHQpqsXVnSUUu1Ep1gJGx2LBGoGTeEGB ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:05 410358964 5LHcaSPB4xvQB1CiJTyJwfuU2Ch62h2j1cKbCjPqjsPPuLDZ3VkYXpQ7zqsdADPncifSm2U3R6NENKpcchzkUDi7 ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:09 410358975 gtBNyp5WJ7kBMMfRCTqKhcFpNwJBR8hMT9g4HJ9o132qT486N7YZGT1DN9rbwRRsE6XSZTbafnKMnosguUz4sjT ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:13 410358985 2Zg6WhQxf3qqvNBfssZfX6ktWwSHbLYkjHBeNir1H4sibkr5ktEcCK2n7V9bUEU2b6U1YmNRuULDCztG9LfF9j3A ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:20 410359001 sE9Dy56Ds8M8QeBKCmMFQL7X9jUQu7q8zmPee5fkpN4jKeQWVhodniDa6Zs8jGfYXKLGfLedmbLLAzA5BTcGrJ7 ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:25 410359016 5sqzWDXiTV6L2XWCwUPeE3bSCmY1sgiPxHZrEFgzYBHpWz3oUYk3KUtTyFW5wHuLfdH7xx3L62vRCnvm9DApEWV5 ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:29 410359026 RTLA2KRFGMCsYQKp5BDmbRBp97gFHzBwVtpgDXaY7vz7z2WgaG8MzbS3wJKsHho3tRMsEg6yBmsfkW6ciVEPA2J ok signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+17:43:35 410359040 2Uttws9QCk3CiS5QzKA3mCLzNvDXh5n4u9QaBZDNwtadRPFkBTfRBecKJhYC8smM3j1jcN5ihLAJ633qfEUMhMRh ERR signers= ['amdLor8dLQD2sTbedx8SgbKYbxWpCEtAW9iiZoz4kZX'] drift_ixs= ['LiquidateSpot']
+18:19:53 410364578 4x5vLBd8nTfWZ8yrsjRjxQYGpAj7RUXc2GuVQF8zJDE7FpLwJCvmD3iQR3EBiLWtBMMQGruMN3w8Xq4Ast6rXxSA ok signers= ['55udxhScWQxM7cC9d1NPBQoEDC7B38w81EWKPZsM7ZCW'] drift_ixs= ['Withdraw']
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=JCNCMFXo5M5qwUPg2Utu1u6YWp3MbygxqBsBeXXJfrw: -100,000,000.0000
+      G84LEhbNMR1yYbHgHbnNYNSK8mpTKcazh5jcW5yMPQKo owner=EEaX5aVopMn2nnb4dgbmXi3RJH9URLLkpfKMyiWpbinb: +100,000,000.0000
+
+# Early txs by receiving wallet HkGz4K... (16:08-16:24) also saved in tx/drain/:
+16:24:31 410346951 2DSxJeFZwPdzZEvZBwRToxG9VJsKBiz2rJ9p7ifxLiXY2SnN8gwYv4yULTG2VLf1kGKGzd6x6UxwkAscSdFgmDbN ok signers= ['8ubBDCyHu4THeZNh1YsbMRZhAsfs7RctoFSJDdHkM1xw'] drift_ixs= []
+16:08:13 410344452 2JX4sFDdrq2XxbZNrLYcVLcemRzDmkiNwAgHMWeLx2LBDwTZhXM1oc2vJVnLT9skcjj3NjwCuFeDqYrYVWzGpEgp ok signers= ['HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES'] drift_ixs= []
+--
+16:24:21 410346925 3y7WWNTXsnorwBDH7HGmbnbxgsQtHXsFQh2X23xsaMujACLz6NmVYnq2hjg2vT71HNjou8tSmktzS96Xp57z7VFk ERR signers= ['HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES'] drift_ixs= ['GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'SharedAccountsRouteV2', 'Swap', 'Swap']
+--
+16:23:09 410346742 4bk118K5Tn5Vp8VhYD7gG1dH17Y9yVJwKkWfNaEnCJcwpJxaZfK6UQwzmPHMzR1ihNB9wefWgPXMFpmQsryQHwnH ERR signers= ['HkGz4KmoZ7Zmk7HN6ndJ31UJ1qZ2qgwQxgVqQwovpZES'] drift_ixs= ['GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'SharedAccountsRouteV2', 'Swap']
+--
+16:22:00 410346564 5h64ry4qk3KTMAPvhhCfWw8RBEifo22V6dtsY4h6EpzsixQU5riHQ9GkdzcXJQhvCJ7HVknrzFUyitXD7RLKDz1k ok signers= ['8ubBDCyHu4THeZNh1YsbMRZhAsfs7RctoFSJDdHkM1xw'] drift_ixs= []

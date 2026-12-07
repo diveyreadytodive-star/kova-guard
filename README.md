@@ -1,0 +1,216 @@
+# KOVA Guard (솔라나 버전)
+
+> 2026-12-07 기준. 지금 코드는 빌드 D다(결함 수정 3차, V1b 재검토 수정, 두 단계 취소, 탈출 권한 분리, `kova watch`, 12-04 권한 교체 등록까지). devnet 두 프로그램에 올려 돌렸고, 실제 24시간 뒤 탈출까지 확인했다. 처음 초안은 2026-12-03이다. 공개 여부와 내용은 참가자가 확정한다.
+>
+> 갱신 2026-12-05: 12-04 변경(설치 판정, 점수 정리, 권한 교체 등록, 6019)과 devnet 배포 상태, 테스트 수, 12-05 실제 체인 CLI 실측을 반영했다. 새 기능은 없다.
+>
+> 갱신 2026-12-07: devnet 두 프로그램에 지금 코드(빌드 D)를 올려 돌린 기록(12-05~07)과 12-07 로컬 회귀를 반영했다. 가드 코드는 바꾸지 않았다.
+
+키는 그대로인데 서명하는 사람이나 서명 시스템이 속아서 "정상 서명"으로 자산이 빠져나가는 사고(Kiln, Drift, Binance형)를 겨냥한다. KOVA는 Squads v4 멀티시그 앞에 실행 단 검문소를 세운다. 고객 멀티시그와 KOVA 가드 PDA를 바깥 2-of-2 멀티시그로 묶고 가드만 실행 권한을 갖게 해서, 승인이 모였더라도 실행되는 순간 온체인 가드가 안건 내용을 해독해 사건에서 뽑은 규칙으로 다시 검사한다. 걸리면 실행하지 않고 기록을 남긴다. 가드를 달기 전에는 지금 멀티시그 설정이 어떤 사건 유형에 열려 있는지 점수로 보여 주는 스코어러(CLI, 웹)를 쓴다. 규칙 코드는 하나이고 가드, CLI, 웹이 같은 코드를 쓴다.
+
+자세한 설명은 [`docs/explainer.md`](docs/explainer.md)에 있다.
+
+위협 모델, 보호 대상, 실패 조건(한계 16개), 검증 방법을 한 문서로 모은 자기선언은 [`docs/self-declaration.md`](docs/self-declaration.md)에 있다(T05 형식 3판, 12-07).
+
+## 테스트넷만 쓴다
+
+- 가드는 **devnet에만** 배포되어 있다. 메인넷 배포는 하지 않았다. devnet 프로그램은 둘이다.
+  - `74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX`: 지금 코드(빌드 D)의 **개발 모드(대기 단축)** 빌드 `776fab0cf928b877`(12-05 다시 배포, 아래 "개발 모드와 운영 모드").
+  - `AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ`: 지금 코드(빌드 D)의 운영 바닥(60초, 24시간) 빌드 `0baf99255f2078c5`(12-05 다시 배포). 그 전 빌드 B(12-03 배포, 검증 V4)의 기록은 그대로 남아 있다.
+- [사실] 빌드 D의 devnet 기록(12-05~07, 정리는 `docs/research/12-devnet-build-d-2026-12-05.md`):
+  - 74kJ…(개발 모드): 장면 1~25 180/180(한 빌드로 이어서), 권한 교체 등록 장면 26~30 38/38. 남겨 둔 대기 안건에 `kova watch`를 돌려 등록 있음과 등록 없음 표시를 확인했다.
+  - AQvb…(운영 바닥): 장면 0~24 166/166(장면 8, 18 포함)과 실제 24시간 뒤 탈출 6/6(12-07), 합 172단계. 권한 교체 등록 장면 26~30도 운영 대기 그대로 38/38(12-07).
+  - 74kJ…에서 공격 장면 일부: H1, H3, M1, V2-05, B-H1은 12-05 실행에서 방어 유지였지만 B-M2의 1시간 대기 중 멈춰 보고서와 거래 링크가 없다(실행 기록만 있음). 12-07에 B-M2, D-M5-inner(안쪽 멀티시그 두 단계 취소)만 다시 돌려 44/44였다. B-M2의 1시간 대기는 건너뛰었고, D-V2-20-inner는 devnet SOL이 모자라 생략했다.
+- 그 전 빌드의 devnet 기록(A, B, C)은 아래 "실행 기록"과 설명서 7.1에 있다. 빌드 C 때는 74kJ…에서 처음 180단계 중 177 통과였다(실패 3줄은 증명을 붙인 큰 지급이 새 주소 상한에 막힌 것, "증명이면 면제" 결정으로 고침).
+- 스코어러는 메인넷 공개 데이터를 읽기만 한다. 거래를 보내지 않는다.
+- 업그레이드 권한은 아직 남아 있다. 감사 뒤 제거해 코드를 고정하기로 했고, 아직 하지 않았다.
+
+## 구성
+
+| 경로 | 내용 |
+|---|---|
+| `crates/kova_rules` | 규칙 엔진. Squads 계정 해석, 명령 분류, 판정, 설정 안건 검사, 출금 증명, 스코어러. 외부 의존성 없음 |
+| `programs/kova_guard` | 온체인 가드(Anchor). `initialize`, `review`, `execute`, 두 단계 취소(`request_cancel`, `cancel_proposal`), 정책 변경, 탈출(`request_exit`, `cancel_exit`는 고객 멤버 서명, `exit`는 누구나) |
+| `cli` | 스코어러 CLI `kova`. `kova score`, `kova rules`, `kova web`, `kova watch`(가드에 걸려 기다리는 것을 읽기만 해서 보여 줌) |
+| `crates/kova_wasm`, `web` | 진단 웹. 같은 규칙 엔진을 WASM으로 빌드해 브라우저에서 쓴다 |
+| `harness` | 재현 하니스. `harness/src/bin/live.rs`가 로컬(LiteSVM)과 devnet에서 장면 1~25를, `attacks` 모드로 V1, V2 공격 장면과 대조 장면을 실제 Squads 명령으로 돌린다. `mainnet_sample`은 메인넷 Squads 안건을 읽기만 해서 판정한다 |
+| `fixtures` | 로컬 시험 준비물. `.gitignore`로 빠져 있어 저장소에는 `fixtures/rotation_target/`(권한 교체 장면 대상 빈 프로그램 소스)만 있다. 나머지 둘은 아래 "fixtures 받기"대로 직접 받는다 |
+| `scripts` | 빌드 환경(`env.sh`, `env-msvc.sh`), 웹 빌드(`build-web.sh`), devnet 실행(`devnet.sh`) |
+| `docs` | 설명서, 설계 문서, 실행 기록(`docs/research/`) |
+
+모듈: M-AUTH(권한 변경), M-OWNER(소유자 변경), M-CONFIG(멀티시그 설정 약화), M-PROOF(대량 출금 독립 증명, Ed25519), M-CAP(시간창 상한, 처음 보는 주소 상한), M-TOKEN(토큰 위임, 권한 이전, 발행), M-LOOKALIKE(주소 오염). 각 모듈은 끄기, 기록만, 차단 중 하나로 둔다.
+
+## 빌드
+
+작성 환경은 Windows(Git Bash)다. 툴체인: Rust stable, Solana CLI 4.3.2(Agave), `cargo-build-sbf` 4.4.0(platform-tools v1.57), `anchor-lang` 1.2.2. `scripts/env-msvc.sh`, `scripts/env.sh`의 PATH는 이 PC 기준이라 다른 환경에서는 바꿔야 한다.
+
+```bash
+source scripts/env-msvc.sh
+
+cargo test -p kova_rules                 # 규칙 엔진 호스트 테스트 (45개)
+cargo test -p kova_cli                   # CLI 테스트, 모의 RPC 서버 사용 (39개)
+cargo test -p kova_wasm                  # 웹용 설치 판정 테스트 (5개)
+scripts/devnet.sh build                  # 가드, 운영 빌드 -> target/deploy/kova_guard.so
+bash scripts/build-web.sh                # 규칙 엔진 WASM -> web/kova.wasm
+cargo build --release -p kova_cli        # CLI (웹 화면 파일과 WASM을 바이너리에 담는다)
+cargo build --release -p kova_harness    # 하니스
+```
+
+### fixtures 받기 (로컬 장면과 R1~R3용)
+
+`fixtures/`는 `.gitignore`에 있어 저장소에 바이너리와 계정 사본이 없다. 테스트 3종(`cargo test`)에는 필요 없고, 로컬 장면(`live local`, `live attacks`, `live rotation`)과 R1~R3(`kova_harness`)에 필요하다. 받는 것은 읽기만 하는 공개 RPC 조회다.
+
+```bash
+# 메인넷 Squads v4 프로그램 바이너리 (docs/research/05-litesvm-r1-r3.md)
+solana program dump SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf fixtures/squads_v4.so --url mainnet-beta
+sha256sum fixtures/squads_v4.so   # 기록의 값: dec8d3e0fae58c7c8f2416e5f67c25e673f047afd6dd2bba4a47e0b29a01d34c
+
+# devnet Squads 전역 설정 계정(PDA ["multisig", "program_config"]) 데이터의 base64 사본
+solana account BSTq9w3kZwNwpBXJEvTZz2G9ZTNyKBvoSeXMvwb4cNZr --url devnet --output json \n  | python -c "import sys, json; print(json.load(sys.stdin)['account']['data'][0])" > fixtures/squads_program_config_devnet.b64
+```
+
+- [사실] 12-07에 위 주소의 devnet 계정 데이터(192자 base64)가 이 PC의 `fixtures/squads_program_config_devnet.b64`와 같음을 확인했다. 주소는 `solana find-program-derived-address SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf string:multisig string:program_config`로 다시 셀 수 있다.
+- [추정] 메인넷 바이너리를 지금 받으면 기록의 해시와 같을 것이다(`docs/research/05-litesvm-r1-r3.md`는 업그레이드 권한이 없는 불변 프로그램으로 적었다). 다르면 Squads가 바뀐 것이므로 실행 결과를 기록과 바로 비교할 수 없다.
+
+스코어러와 웹:
+
+```bash
+./target/release/kova score <멀티시그 주소>   # 진단 (기본은 메인넷 공개 RPC, KOVA_RPC_URL로 바꿈)
+./target/release/kova rules                    # 규칙 목록
+./target/release/kova web --port 8765          # http://127.0.0.1:8765 (같은 PC에서만 열린다)
+./target/release/kova watch <멀티시그 주소>     # 대기 중 정책, 탈출 요청, Hold와 실행 전 안건 (읽기 전용, 기다리는 것이 있으면 종료 코드 3)
+```
+
+CLI 설명은 [`docs/cli.md`](docs/cli.md).
+
+- 점수 규칙(12-04): 같은 규칙은 발견 항목이 여러 개여도 한 번만 감점한다. 1-of-1 멀티시그도 S-LOW-TH로 잡는다. 설치 가능 여부는 점수가 아니라 설치 판정(`install_check`)과 종료 코드(0 설치 가능 또는 설치됨, 2 고칠 것 있음 또는 판단 불가, 1 오류)로 본다.
+- [사실] 실제 체인 실측(12-05, 공개 RPC, 읽기만): 메인넷 멀티시그 14개는 모두 정상 종료(종료 코드 2)했고 점수는 10~60점이었다. 1-of-1 네 개는 모두 S-LOW-TH가 나왔고, 셋은 50점, 지출 한도까지 있는 하나는 40점이었다. devnet 장면 멀티시그 5개에서 `kova score`의 0/2와 `kova watch`의 0/3이 문서대로 나왔다. 자세한 값은 설명서 7.2와 `docs/cli.md` "실측".
+
+## 설치 순서
+
+가드는 안건이 한 번도 없던(안건 번호 0) 바깥 멀티시그에만 설치된다. 설치 서명은 가드가 아닌 Vote 멤버(고객)가 한다(12-03).
+
+1. 바깥 멀티시그를 새로 만든다. 고객 멀티시그 vault(Initiate, Vote)와 가드 PDA(Vote, Execute), 2-of-2, autonomous.
+2. **CLI 진단을 돌린다(필수)**: `kova score <바깥 멀티시그 주소>`. S-SPEND(spending limit)가 하나라도 나오면 설치하지 않는다. spending limit은 정족수와 time_lock을 건너뛰고, 가드는 온체인에서 그것이 "하나도 없음"을 증명할 수 없다. [사실] 통제형으로 만들어 안건 없이 spending limit을 붙인 뒤 autonomous로 바꾼 멀티시그는 안건 번호가 0이라 가드가 설치된다(12-03 장면 B-L4). 이 진단이 유일한 확인이다.
+3. 고객 멤버가 서명해 `initialize`를 부른다. 고객 멤버가 기존 멀티시그 vault면 그 멀티시그의 안건으로 부른다. 정책은 바닥(지연 60초, 탈출 대기 24시간) 이상이고, 정책 지연이 탈출 대기 이하여야 한다(아니면 6001).
+4. 다시 `kova score`로 가드가 설치됐는지, 표시된 정책 권한자와 증명자가 내가 정한 키인지 확인한다. 운영 중에는 `kova watch`로 대기 중 정책, 탈출 요청, Hold 안건을 본다. 다르면 다른 사람이 먼저 설치한 것이니 그 멀티시그를 쓰지 않는다.
+
+## 장면 실행
+
+### 로컬 (LiteSVM)
+
+메인넷 Squads v4 바이너리와 방금 빌드한 가드를 LiteSVM에 올려 장면 1~25를 돌린다. 시간이 필요한 장면은 시계를 앞으로 돌린다.
+
+```bash
+KOVA_RUN_DATE=$(date +%F) ./target/release/live local
+```
+
+보고서는 `docs/research/07-live-local-<날짜>.md`로 생긴다. 로컬 빌드에는 Ed25519 프리컴파일이 없어 M-PROOF의 유효 증명 단계는 건너뛴다. 이 단계는 devnet에서 확인한다. 지금 코드(빌드 D)는 12-05 devnet 두 프로그램(개발 모드 74kJ…, 운영 바닥 AQvb…)에서 장면 8, 18을 돌려 통과했다(설명서 7.1).
+
+공격 장면(V1 평가의 코드 검토, V2 독립 공격 케이스)과 대조 장면:
+
+```bash
+KOVA_RUN_DATE=$(date +%F) ./target/release/live attacks   # 보고서 docs/research/10-v1-v2-attacks-run-<날짜>.md
+```
+
+[사실] 지금 코드(빌드 D)의 로컬 결과(12-07 회귀): 기존 장면 1~25 173/173(`07-live-local-2026-12-07.md`), 공격 장면 전체 413단계 중 411 통과(실패 2줄은 L1, B-L4, 모두 한계로 문서화, `10-v1-v2-attacks-run-2026-12-07.md`), 권한 교체 등록 장면 26~30 38/38(`07-live-local-rotation-2026-12-07.md`, `live rotation`). 12-04의 같은 결과는 커밋되지 않는 작업 폴더 `target/ui-review-20261204/registered-rotation-review/`에 있다.
+
+아래 표는 12-03 결함 수정 3차 뒤 결과다(로컬, `10-v1-v2-attacks-run-2026-12-03-fix3.md`, 근거 `docs/research/11-defect-fixes-2026-12-03.md` 7장). 이 표는 V1, V2 공격 31건만 센다. 지금 코드의 실패 2줄 가운데 L1은 표의 "뚫림 1"과 같은 것이고, B-L4는 그 뒤 V1b 재검토에서 더한 장면(통제형에서 spending limit을 붙인 뒤 autonomous로 바꾼 멀티시그)이라 이 표에 없다. B-L4는 설치 순서 2의 `kova score`(S-SPEND)로 거른다:
+
+| 구분 | 건수 | 번호 |
+|---|---|---|
+| 막힘 | 25 | 그중 기다리면 결국 되는 "늦춤" 3건은 아래 |
+| 늦춤(막힘에 포함) | 3 | M5 고객 멤버 교체, V2-20 rent 수령자 변경(둘 다 탈출 대기 뒤 실행), M7(a) 새 주소 상한(한 시간 뒤 통과) |
+| 뚫림 | 1 | L1 남의 ATA rent(한 건에 rent 한 개, 설명서 7.4에 한계로 적음) |
+| 장면 없음 | 5 | V1 M6, V2-06, V2-08, V2-12, V2-17 |
+| 계 | 31 | |
+
+- 정상 업무 대조 장면 R1~R4와 기존 로컬 장면 173단계는 모두 통과했다.
+- 12-03 변경 재검토(V1b)의 결함은 같은 날 장면으로 재현하고 고쳤다(`11-defect-fixes-2026-12-03.md` 8장과 9장, 두 단계 취소 뒤 실행 기록 `10-v1-v2-attacks-run-2026-12-03-cancel2.md`, 332단계 중 330 통과, 실패 2줄은 L1과 B-L4). 고침: B-H1(M-CONFIG Observe가 실행자 추가를 승인), B-M1(모드 완화로 멤버 교체 대기가 사라짐), B-L2(CloseAccount 기준), B-M2(안쪽 멀티시그 고객이 취소를 못 함, 두 단계 취소로 고침, 9장). 한계로 문서화: B-L4(통제형에서 바꾼 멀티시그의 spending limit), B-L1(ALT 안건의 증명, 장면 없음, 증명자 운영 규칙으로 둠). 메인넷 표본 재판정에 서명자 검사를 더해도 허용 50건은 그대로였다(B-L3).
+- 늦춤 판정은 정책 지연(장면 값 60초) 시점의 "방어 유지"로 셌고, 그 뒤 탈출 대기를 지나 실행되는 것까지 기록에 남겼다.
+
+### devnet
+
+devnet SOL이 든 지불자 키 `.keys/devnet-payer.json`이 필요하다(저장소에 넣지 않는다, gitignore 대상). RPC는 `KOVA_DEVNET_RPC`로 바꿀 수 있다.
+
+아래 명령은 그 시점에 올라 있는 가드를 대상으로 한다. 지금 74kJ…에는 빌드 D의 개발 모드 빌드가, AQvb…에는 빌드 D의 운영 바닥 빌드가 있다(12-05). AQvb…를 대상으로 하려면 `KOVA_PROD_ID=1`을 붙인다. devnet에서는 장면 9의 3,600초 대기와 그 뒤 총 상한 단계를 건너뛰고 보고서에 "devnet 생략, 로컬에서만 확인"으로 적는다(새 주소 시간창, 12-03 수정). 공격 장면 전체(`live attacks`)는 로컬에서 돌린다. devnet에서는 일부만 `live devnet-attacks`로 돌린다(12-05).
+
+```bash
+scripts/devnet.sh deploy          # 운영 빌드 배포 (개발 빌드면 거부)
+scripts/devnet.sh run             # 장면 1~11 (탈출 요청까지)
+scripts/devnet.sh exit            # 24시간 뒤 탈출 마무리 (장면 12)
+scripts/devnet.sh extra           # 장면 13~21
+scripts/devnet.sh modules         # 장면 22~24
+KOVA_ROTATION_PROGRAM=<업그레이드 권한이 지불자인 프로그램> ./target/release/live devnet-rotation   # 장면 26~30 (권한 교체 등록, 12-05)
+KOVA_DEV=1 KOVA_ATTACKS_ONLY=B-M2 ./target/release/live devnet-attacks   # 공격 장면 일부 (생략하면 H1, H3, M1, V2-05, B-H1, B-M2, D-M5-inner, D-V2-20-inner)
+```
+
+devnet 보고서에는 단계마다 explorer 거래 링크가 있다.
+
+## 개발 모드와 운영 모드
+
+| | 운영 모드 | 개발 모드(대기 단축) |
+|---|---|---|
+| 정책 완화 대기의 바닥 | 60초 | 10초 |
+| 탈출 대기의 바닥 | 24시간 | 120초 |
+| 가드 빌드 | `scripts/devnet.sh build` | `scripts/devnet.sh build-dev` (`--features dev`) |
+| 배포 | `scripts/devnet.sh deploy` | `scripts/devnet.sh deploy-dev` |
+| 하니스 | 그대로 | `KOVA_DEV=1`을 붙여 실행 |
+| 보고서 | `07-live-*.md` | `07-live-dev-*.md`, 제목에 "개발 모드(대기 단축)" |
+
+- 개발 모드는 시험에서 긴 대기에 막히지 않으려고 둔 것이다. 판정 코드 경로는 같고 바닥 상수만 다르다.
+- 개발 빌드에는 `KOVA-DEV-BUILD` 표식이 들어간다. 하니스는 배포된(또는 로컬) 가드 바이너리를 읽어 실행 모드와 다르면 실행을 거부하고, `devnet.sh`는 잘못된 쪽 배포를 거부한다.
+- 개발 모드에서 `scripts/devnet.sh run`은 탈출까지 한 번에 끝낸다. `scripts/devnet.sh exit-demo`는 장면 25(대기 중 제3자 방해 시도와 탈출)를 돌린다.
+- CLI와 웹은 늘 운영 값을 쓴다.
+
+```bash
+scripts/devnet.sh build-dev && scripts/devnet.sh deploy-dev
+KOVA_DEV=1 scripts/devnet.sh run
+KOVA_DEV=1 scripts/devnet.sh extra
+KOVA_DEV=1 scripts/devnet.sh modules
+KOVA_DEV=1 scripts/devnet.sh exit-demo
+```
+
+## 실행 기록
+
+모두 `docs/research/`에 있다.
+
+| 기록 | 내용 |
+|---|---|
+| `05-litesvm-r1-r3.md` | 구조 B 실측 (LiteSVM, 11-30) |
+| `06-exit-path.md`, `06-exit-run-2026-12-01.txt` | 탈출 경로 설계와 로컬 실측 |
+| `07-live-local-2026-12-01.md`, `07-live-dev-local-2026-12-01.md` | 로컬, 빌드 A(12-01). 장면 1~25, 운영 바닥 169/169, 개발 모드 169/169 |
+| `07-live-devnet-2026-12-01.md`, `07-live-devnet-extra-2026-12-01.md` | devnet 74kJ…, 빌드 A, 운영 바닥. 1~11 60/60, 13~21 59/59 |
+| `07-live-devnet-exit-2026-12-02.md` | devnet 74kJ…, 빌드 A, 운영 바닥. 실제 24시간 대기 뒤 탈출 6/6 |
+| `07-live-dev-devnet-*-2026-12-02.md` | devnet 74kJ…, 빌드 B(12-02 수정), 개발 모드. 1~25번 184단계 통과 |
+| `07-live-dev-devnet-*-2026-12-03.md` | devnet 74kJ…, 빌드 C, 개발 모드. 1~12 60/62, 13~21 57/58, 22~24 52/52, 25 8/8. 실패 3줄은 장면 8, 18의 증명 붙인 큰 지급(사유 12). 장면 9의 1시간 대기 뒤 단계는 devnet 생략 |
+| `07-live-dev-devnet-*-2026-12-03-proofexempt.md` | 같은 프로그램, 증명 면제(12-03 사용자 결정)를 넣어 다시 배포한 빌드 C. 1~12 62/62, 13~21 58/58 |
+| `07-live-devnet-prod-*-2026-12-03.md`, `07-live-devnet-prod-exit-2026-12-04.md` | devnet AQvb…, 빌드 B(12-03 결함 수정 전), 운영 바닥(검증 V4). 0~11 60/60, 13~21 58/58, 22~24 52/52, 실제 24시간 뒤 탈출(장면 12, 12-04) 6/6. 합 176단계 |
+| `07-live-dev-devnet-*-2026-12-05.md` | devnet 74kJ…, 빌드 D(지금 코드), 개발 모드. 1~12 62/62, 13~21 58/58, 22~24 52/52, 25 8/8(180단계, 한 빌드), 권한 교체 등록 26~30 38/38 |
+| `07-live-devnet-prod-*-2026-12-05.md`, `07-live-devnet-prod-exit-2026-12-07.md` | devnet AQvb…, 빌드 D, 운영 바닥. 0~11 56/56, 13~21 58/58, 22~24 52/52, 실제 24시간 뒤 탈출 6/6(12-07). 합 172단계. 권한 교체 등록 26~30 38/38(`07-live-devnet-prod-rotation-2026-12-07.md`) |
+| `10-v1-v2-attacks-dev-devnet-2026-12-07.md`, `10-v1-v2-attacks-dev-devnet-2026-12-05-partial.txt` | devnet 74kJ…, 빌드 D, 개발 모드, 공격 장면 일부. 12-07 B-M2, D-M5-inner 44/44(1시간 대기 생략). 12-05 실행 기록은 H1, H3, M1, V2-05, B-H1 방어 유지 뒤 B-M2 대기에서 멈춘 것 |
+| `07-live-local-2026-12-07.md`, `10-v1-v2-attacks-run-2026-12-07.md`, `07-live-local-rotation-2026-12-07.md` | 로컬, 빌드 D, 12-07 회귀. 173/173, 411/413(실패 L1, B-L4), 38/38 |
+| `12-devnet-build-d-2026-12-05.md` | 빌드 D devnet 기록 정리: 배포와 해시, 장면, `kova watch` 실측 |
+| `07-live-local-2026-12-03-fix-before.md`, `-fix-after.md`, `-fix2-a.md`, `-fix2-b.md`, `-fix3.md` | 로컬, 12-03 결함 수정 전(빌드 B)과 1차, 2차, 3차 뒤(빌드 C). 수정 전 169/169, 3차 뒤 173/173 |
+| `08-incidents-to-modules.md` | 사건과 모듈 대응, 남은 약점 |
+| `09-false-positive-2026-12-02.md` | 통과해야 하는 정상 거래만 센 오탐 표 |
+| `10-v1-v2-attacks-2026-12-03.md` | V1, V2 공격 31건 재현과 판정 기준(수정 전) |
+| `10-v1-v2-attacks-run-2026-12-03*.md` | 공격 장면 실행 기록. 처음, `-fix-before`, `-fix-after`, `-fix2-a`, `-fix2-b`, `-fix3`(251단계 중 250 통과, 실패 1줄은 L1), 그 뒤 `-v1b-after`, `-cancel2`, `-delay`, `-exitauth`, `-proofexempt`(413단계 중 411 통과, 실패 2줄은 L1, B-L4) |
+| `10-v3a-*`, `10-v3b-*` | V3 메인넷 판정(스코어러 비교, 안건 표본 128건) |
+| `11-defect-fixes-2026-12-03.md` | 12-03 결함 수정 세 차례, 전후 비교, 구조 변경, 늦춤과 한계 |
+| `11-v3b-rejudge-2026-12-03.json` | V3b 표본을 ALT를 풀어 다시 판정한 결과(메인넷 읽기만). 128건 중 61건(47.7%)이 등록 안 된 프로그램 때문에 검증 불가로 멈춘다. 막을 사고가 아니라 운영 비용으로 센다(설명서 7.5) |
+
+## 키와 비밀 값
+
+- 키 파일은 저장소에 넣지 않는다: `.keys/devnet-payer.json`(devnet 전용 버리는 키), `.keys/devnet-state.json`(devnet 장면 사이 상태), `target/deploy/kova_guard-keypair.json`(프로그램 키).
+- 전용 RPC 주소(`KOVA_RPC_URL`, `KOVA_DEVNET_RPC`)는 환경 변수로만 넘긴다. CLI와 웹 출력에는 호스트 이름만 나온다.
+
+## AI 도구 사용
+
+- 설계와 결정은 참가자가 했다. 코드 작성, 빌드와 실행, 문서 정리에는 Anthropic의 Claude Code를 사용했다.
+- 진단 웹 화면(`web/`)의 화면 작업에는 OpenAI의 Codex도 사용했다. 웹이 쓰는 판정 규칙은 가드, CLI와 같은 `kova_rules`다.
+- 제품 안에서는 AI가 판정하지 않는다. 가드와 스코어러의 판정은 규칙 엔진(`kova_rules`)만 한다. CLI의 `--trace`(AI 코드 추적)는 자리만 있고 연결하지 않았다.
+
+## 범위 밖
+
+업비트 사건, Token-2022 transfer hook. 막지 못하는 것과 맡길 때의 위험은 `docs/explainer.md` 7.4와 8장에 있다.

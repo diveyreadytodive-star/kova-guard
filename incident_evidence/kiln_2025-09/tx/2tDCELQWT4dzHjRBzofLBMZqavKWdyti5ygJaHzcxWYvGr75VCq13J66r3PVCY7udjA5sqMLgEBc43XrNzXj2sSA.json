@@ -1,0 +1,92 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "blockTime": 1757152696,
+  "meta": {
+   "computeUnitsConsumed": 14356,
+   "costUnits": 15686,
+   "err": null,
+   "fee": 5000,
+   "innerInstructions": [],
+   "logMessages": [
+    "Program Stake11111111111111111111111111111111111111 invoke [1]",
+    "Program log: Instruction: AuthorizeChecked",
+    "Program Stake11111111111111111111111111111111111111 consumed 14356 of 200000 compute units",
+    "Program Stake11111111111111111111111111111111111111 success"
+   ],
+   "postBalances": [
+    927691269,
+    25364930992830,
+    1141440,
+    1169280
+   ],
+   "postTokenBalances": [],
+   "preBalances": [
+    927696269,
+    25364930992830,
+    1141440,
+    1169280
+   ],
+   "preTokenBalances": [],
+   "rewards": [],
+   "status": {
+    "Ok": null
+   }
+  },
+  "slot": 365012388,
+  "transaction": {
+   "message": {
+    "accountKeys": [
+     {
+      "pubkey": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+      "signer": true,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "GvyfmShUFnFpgzP63ruVzHb4dVSp4X7SMzznKdUNfYD5",
+      "signer": false,
+      "source": "transaction",
+      "writable": true
+     },
+     {
+      "pubkey": "Stake11111111111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     },
+     {
+      "pubkey": "SysvarC1ock11111111111111111111111111111111",
+      "signer": false,
+      "source": "transaction",
+      "writable": false
+     }
+    ],
+    "instructions": [
+     {
+      "parsed": {
+       "info": {
+        "authority": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+        "authorityType": "Staker",
+        "clockSysvar": "SysvarC1ock11111111111111111111111111111111",
+        "newAuthority": "TYFWG3hvvxWMs2KXEk8cDuJCsXEyKs65eeqpD9P4mK1",
+        "stakeAccount": "GvyfmShUFnFpgzP63ruVzHb4dVSp4X7SMzznKdUNfYD5"
+       },
+       "type": "authorizeChecked"
+      },
+      "program": "stake",
+      "programId": "Stake11111111111111111111111111111111111111",
+      "stackHeight": 1
+     }
+    ],
+    "recentBlockhash": "5umDfprwZgxriK55EjEtGHDJHXXodDbWGGGwW4EqYxFJ"
+   },
+   "signatures": [
+    "2tDCELQWT4dzHjRBzofLBMZqavKWdyti5ygJaHzcxWYvGr75VCq13J66r3PVCY7udjA5sqMLgEBc43XrNzXj2sSA"
+   ]
+  },
+  "transactionIndex": 1002,
+  "version": "legacy"
+ },
+ "id": 1
+}

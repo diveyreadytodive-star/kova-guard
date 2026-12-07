@@ -1,0 +1,271 @@
+# Decoded summary: every tx touching Security Council multisig 2LW6PSEj..., plus all txs of nonce funder FMJnBkVp... (nonce creations)
+# Generated 2026-11-26 from saved getTransaction(jsonParsed) JSON (public RPC). Times UTC. Signature shown truncated; full sigs = JSON filenames / README.
+# Lines: time slot sig.. status signers / top-level ixs / Program log Instruction names and key logs.
+
+2026-03-24 01:12:24 408442574 4ybSKQo2TByPu5GEfqDn.. ok signers= ['FnYXwy7qEtGV4cj1Sf6tht7VDsiytFjJeF9yd4LpAjjx']
+   ix0 system.transfer {"destination": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "lamports": 100000000, "source": "FnYXwy7qEtGV4cj1Sf6tht7VDsiytFjJeF9yd4LpAjjx"}
+2026-03-24 01:16:59 408443280 43GonZECYsSAFVXUJvTu.. ok signers= ['FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF', '41zpDnNbCMJRzUrtBd9oXfaYYDvmovsqQeFXMfC9bhgH']
+   ix0 system.createAccount {"lamports": 1447680, "newAccount": "41zpDnNbCMJRzUrtBd9oXfaYYDvmovsqQeFXMfC9bhgH", "owner": "11111111111111111111111111111111", "source": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "space": 80}
+   ix1 system.initializeNonce {"nonceAccount": "41zpDnNbCMJRzUrtBd9oXfaYYDvmovsqQeFXMfC9bhgH", "nonceAuthority": "45cZ5Fj97Va5Abipr6NN8Zf1BqZqWneSek1hU5cQRvhw", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111", "rentSysvar": "SysvarRent111111111111111111111111111111111"}
+2026-03-24 01:22:06 408444056 LJuBqSWpfW6GSgWi2v64.. ok signers= ['FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF', '7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC']
+   ix0 system.createAccount {"lamports": 1447680, "newAccount": "7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC", "owner": "11111111111111111111111111111111", "source": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "space": 80}
+   ix1 system.initializeNonce {"nonceAccount": "7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC", "nonceAuthority": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111", "rentSysvar": "SysvarRent111111111111111111111111111111111"}
+2026-03-24 04:21:29 408471504 2S2WqzzbbQaPnHHuG6zV.. ok signers= ['FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF', '5yLrZEm1gqGnqGmdYgwFZfecoFe9pgt37vz258NQjgkg']
+   ix0 system.createAccount {"lamports": 1447680, "newAccount": "5yLrZEm1gqGnqGmdYgwFZfecoFe9pgt37vz258NQjgkg", "owner": "11111111111111111111111111111111", "source": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "space": 80}
+   ix1 system.initializeNonce {"nonceAccount": "5yLrZEm1gqGnqGmdYgwFZfecoFe9pgt37vz258NQjgkg", "nonceAuthority": "CZRBcHAvXU6TzzjGuG4rT98UuTR7PBUeSGPZRDW5mfYW", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111", "rentSysvar": "SysvarRent111111111111111111111111111111111"}
+2026-03-24 04:21:59 408471584 2emng4wK82hAhaBHUCGF.. ok signers= ['FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF', '9n2ckqxtnB9JYcUErz9E2bbcxnGVoNjjCYZ6tr6m3RA8']
+   ix0 system.createAccount {"lamports": 1447680, "newAccount": "9n2ckqxtnB9JYcUErz9E2bbcxnGVoNjjCYZ6tr6m3RA8", "owner": "11111111111111111111111111111111", "source": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "space": 80}
+   ix1 system.initializeNonce {"nonceAccount": "9n2ckqxtnB9JYcUErz9E2bbcxnGVoNjjCYZ6tr6m3RA8", "nonceAuthority": "48cV6Mw5Y5afT8ofukvtFaMtrsCohHhsv8MfbdW8agh3", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111", "rentSysvar": "SysvarRent111111111111111111111111111111111"}
+2026-03-25 16:58:31 408806252 3aKRMvoc6JRoZCMrefvi.. ok signers= ['MK6bTjdEsvrBGjbm4s2UmeBKL6yRp1UeiUoXKyAzgf2', 'HZscqyenkixVP2kDEnV3ZdLzHJp93V6Kk42GcFr8JvDG']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['BSTq9w3kZwNwpBXJEvTZz2G9ZTNyKBvoSeXMvwb4cNZr', '5DH2e3cJmFpyi6mk65EGFediunm4ui6BiKNUNrhWtD1b', '2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'HZscqyenkixVP2kDEnV3ZdLzHJp93V6Kk42GcFr8JvDG', 'MK6bTjdEsvrBGjbm4s2UmeBKL6yRp1UeiUoXKyAzgf2', '11111111111111111111111111111111']
+      Program log: Instruction: MultisigCreateV2
+2026-03-26 02:47:40 408896344 5Ca1ZhuBP4Q96yF7s6S1.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'Gg2e5ZatTzpUz49v4cafCPjLdkCMH4EyLkkgAhp59DSV', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'HmaMWWroDLPG27yQytXbpy9M6vMJda7a3ajJddKbAS7D', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'HmaMWWroDLPG27yQytXbpy9M6vMJda7a3ajJddKbAS7D']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 1
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-03-26 02:51:52 408896998 5J8H9DEtXLfokSCGdr7L.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FKbSd9trdFwtU3GozHHbFgiBUH9GpQaW3ifqfxqUsVaC', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FPb6ZodseWG8pQcme2zg4HjW8wLwyFYJwygpbbkb5czG', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'FPb6ZodseWG8pQcme2zg4HjW8wLwyFYJwygpbbkb5czG']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 2
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-03-26 03:16:38 408900789 2Xa43nPA5ZVsxPaS64cJ.. ok signers= ['6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'HmaMWWroDLPG27yQytXbpy9M6vMJda7a3ajJddKbAS7D']
+      Program log: Instruction: ProposalApprove
+2026-03-26 03:17:03 408900854 3PGYeDjeMQfiir73Ei3d.. ok signers= ['6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'HmaMWWroDLPG27yQytXbpy9M6vMJda7a3ajJddKbAS7D', 'Gg2e5ZatTzpUz49v4cafCPjLdkCMH4EyLkkgAhp59DSV', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '6ZSJj24KkdUvfVqK5RMwi8qszi3uDRieEGJJrzW3NQGF', 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH']
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: UpdatePerpMarketStatus
+      Program log: perp_market.status: Initialized -> Active
+2026-03-26 15:29:49 409013534 2eTCoLijYpFgt2ybxc3g.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6HWYoSRnLxGkbgCfKatkj693qgJHFzw4A3x4q2YK3Ayn', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '75hsBqA9B8JHyDk3aKmf6RnZMaR2BmApn2EwKYLUKVaV', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '75hsBqA9B8JHyDk3aKmf6RnZMaR2BmApn2EwKYLUKVaV']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 3
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-03-26 15:33:04 409014038 2Jm7BfX728furJczFF2e.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7VduNYRnLsUxWFPXiD6XJ6uy5aFuVnKfPsXnuTVGCpe5', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FMzd1ijoTRnL7Fpops8Xh83n8eqTidksHBhDZ3bgL9Dz', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'FMzd1ijoTRnL7Fpops8Xh83n8eqTidksHBhDZ3bgL9Dz']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 4
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-03-26 16:05:24 409018972 5Z4E7L1ZDvWbeX5fEqw5.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', '75hsBqA9B8JHyDk3aKmf6RnZMaR2BmApn2EwKYLUKVaV']
+      Program log: Instruction: ProposalApprove
+2026-03-26 16:05:26 409018978 5UqRQwNcHjdEi7yCFrap.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '75hsBqA9B8JHyDk3aKmf6RnZMaR2BmApn2EwKYLUKVaV', '6HWYoSRnLxGkbgCfKatkj693qgJHFzw4A3x4q2YK3Ayn', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '6ZSJj24KkdUvfVqK5RMwi8qszi3uDRieEGJJrzW3NQGF', 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH']
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: UpdatePerpMarketContractTier
+      Program log: perp_market.contract_tier: B -> C
+2026-03-26 16:08:06 409019374 uKaUfAoZwN3HAiLQ11Rn.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'FMzd1ijoTRnL7Fpops8Xh83n8eqTidksHBhDZ3bgL9Dz']
+      Program log: Instruction: ProposalApprove
+2026-03-26 16:08:09 409019380 3CGTNWMRUmh31jjQ4xbz.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FMzd1ijoTRnL7Fpops8Xh83n8eqTidksHBhDZ3bgL9Dz', '7VduNYRnLsUxWFPXiD6XJ6uy5aFuVnKfPsXnuTVGCpe5', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '6ZSJj24KkdUvfVqK5RMwi8qszi3uDRieEGJJrzW3NQGF', 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH']
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: UpdatePerpMarketMaxOpenInterest
+      Program log: perp_market.amm.max_open_interest: 55302393487590142 -> 100000000000000000
+2026-03-26 16:08:55 409019496 3NhAg4XQXTRdSLrPywmQ.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'FPb6ZodseWG8pQcme2zg4HjW8wLwyFYJwygpbbkb5czG']
+      Program log: Instruction: ProposalApprove
+2026-03-26 16:08:57 409019502 5M2fGGsUm9pqGMsL1oE4.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FPb6ZodseWG8pQcme2zg4HjW8wLwyFYJwygpbbkb5czG', 'FKbSd9trdFwtU3GozHHbFgiBUH9GpQaW3ifqfxqUsVaC', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', 'MK6bTjdEsvrBGjbm4s2UmeBKL6yRp1UeiUoXKyAzgf2', '11111111111111111111111111111111']
+      Program log: Instruction: VaultTransactionExecute
+2026-03-31 02:35:49 409999217 59yWWZjnLeu3WP6Dqj4N.. ok signers= ['FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF', 'EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc']
+   ix0 system.createAccount {"lamports": 1447680, "newAccount": "EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc", "owner": "11111111111111111111111111111111", "source": "FMJnBkVpHj5JzN7w4XFysCwY931CYSYk1DsXzqNi7YPF", "space": 80}
+   ix1 system.initializeNonce {"nonceAccount": "EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc", "nonceAuthority": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111", "rentSysvar": "SysvarRent111111111111111111111111111111111"}
+2026-03-31 03:08:55 410004290 5LbiTC8KvwyAUY3FBHpr.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'HHbvkmuSH2FcDd4mi37pMup5Sb9tbJWwWxeWt3d8uA5k', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'GCbr7WZh8GumJgDRZwGUevLiokpK4oAR5ZjsBUSK6kbi', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'GCbr7WZh8GumJgDRZwGUevLiokpK4oAR5ZjsBUSK6kbi']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 5
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-03-31 05:04:11 410021941 26kzskLKyDZf7yeKUxCm.. ok signers= ['6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'GCbr7WZh8GumJgDRZwGUevLiokpK4oAR5ZjsBUSK6kbi']
+      Program log: Instruction: ProposalApprove
+2026-03-31 07:16:19 410042220 2Ca74VizKGBkmvfJ2K8d.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'GCbr7WZh8GumJgDRZwGUevLiokpK4oAR5ZjsBUSK6kbi', 'HHbvkmuSH2FcDd4mi37pMup5Sb9tbJWwWxeWt3d8uA5k', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '2CqkQvYxp9Mq4PqLvAQ1eryYxebUh4Liyn5YMDtXsYci', 'DTQL9x7yxEtpAyuCt8QBGpbNu13GYuSMvFZkjyvi92NY']
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: AdminWithdrawFromInsuranceFundVault
+      Program log: Instruction: Transfer
+2026-03-31 07:17:11 410042354 4gf5tESUrNmivHoDSW3d.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 system.transfer {"destination": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "lamports": 0, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'GCbr7WZh8GumJgDRZwGUevLiokpK4oAR5ZjsBUSK6kbi', 'HHbvkmuSH2FcDd4mi37pMup5Sb9tbJWwWxeWt3d8uA5k', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FMzd1ijoTRnL7Fpops8Xh83n8eqTidksHBhDZ3bgL9Dz', '7VduNYRnLsUxWFPXiD6XJ6uy5aFuVnKfPsXnuTVGCpe5', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix6 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '75hsBqA9B8JHyDk3aKmf6RnZMaR2BmApn2EwKYLUKVaV', '6HWYoSRnLxGkbgCfKatkj693qgJHFzw4A3x4q2YK3Ayn', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix7 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FPb6ZodseWG8pQcme2zg4HjW8wLwyFYJwygpbbkb5czG', 'FKbSd9trdFwtU3GozHHbFgiBUH9GpQaW3ifqfxqUsVaC', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix8 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'HmaMWWroDLPG27yQytXbpy9M6vMJda7a3ajJddKbAS7D', 'Gg2e5ZatTzpUz49v4cafCPjLdkCMH4EyLkkgAhp59DSV', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+      Program log: Instruction: VaultTransactionAccountsClose
+      Program log: Instruction: VaultTransactionAccountsClose
+      Program log: Instruction: VaultTransactionAccountsClose
+      Program log: Instruction: VaultTransactionAccountsClose
+      Program log: Instruction: VaultTransactionAccountsClose
+2026-04-01 15:58:44 410342995 5rvb1uJ3Qz9W78zTUkqx.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'FkZKoXaNj82rGvK4HtauLjmsyFqtG8swkzLKEUmAwkcR', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'Hqzu5TzCiiGQgtYhm5JMWK3dnqzTSKBvxVHmzLdoA6Fs', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'Hqzu5TzCiiGQgtYhm5JMWK3dnqzTSKBvxVHmzLdoA6Fs']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 6
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-04-01 16:03:20 410343701 3rwkPMGwwMcWQZcGitpp.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'Hqzu5TzCiiGQgtYhm5JMWK3dnqzTSKBvxVHmzLdoA6Fs']
+      Program log: Instruction: ProposalApprove
+2026-04-01 16:04:16 410343846 BkUZ8nss1api3b4sFUDZ.. ok signers= ['13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'Hqzu5TzCiiGQgtYhm5JMWK3dnqzTSKBvxVHmzLdoA6Fs', 'FkZKoXaNj82rGvK4HtauLjmsyFqtG8swkzLKEUmAwkcR', '13GXtbGV8mNfNLDNbVKPrTcHTpfZ4CYrXviRCZmyxQvj', 'DZboAojTvNwYbhW5rCARYLnWSKNumnd4khQG63aCxTfR', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '2CqkQvYxp9Mq4PqLvAQ1eryYxebUh4Liyn5YMDtXsYci', 'DTQL9x7yxEtpAyuCt8QBGpbNu13GYuSMvFZkjyvi92NY']
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: AdminWithdrawFromInsuranceFundVault
+      Program log: Instruction: Transfer
+2026-04-01 16:05:18 410344005 2HvMSgDEfKhNryYZKhjo.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 system.advanceNonce {"nonceAccount": "7s7s6saC5LHZoLyBXLM3pCjpWaA7meyQdP8NiH9ktAeC", "nonceAuthority": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111"}
+   ix1 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix2 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '11111111111111111111111111111111']
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 7
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-04-01 16:05:19 410344009 4BKBmAJn6TdsENij7CsV.. ok signers= ['6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924']
+   ix0 system.advanceNonce {"nonceAccount": "EmYEryTDXtuVCxrjNqJXbiwr4hfiJajd4g5P58vvhQnc", "nonceAuthority": "6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924", "recentBlockhashesSysvar": "SysvarRecentB1ockHashes11111111111111111111"}
+   ix1 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8']
+   ix2 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'J1w1U5BB9W4Tnf2NhrcnTmV5t6iZugXSkujYKadwxti8', '2QmMUBZYv2Ssm6ED73Gapt8cgn9u1HQbPaJtfYdDDAwc', '6UJbu9ut5VAsFYQFgPEa5xPfoyF5bB5oi4EknFPvu924', 'AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW', '5zpq7DvB6UdFFvpmBPspGPNfUGoBRRCE2HHg5u3gxcsN', 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH']
+      Program log: Instruction: ProposalApprove
+      Program log: Instruction: VaultTransactionExecute
+      Program log: Instruction: UpdateAdmin
+      Program log: admin: AiLGdNitMjv8n5HMS7HAdV2kaeJZZFd4jdfn5xp1PKrW -> H7PiGqqUaanBovwKgEtreJbKmQe6dbq6VTrw6guy7ZgL
+2026-04-01 16:52:54 410351290 4YMLMRogVXFBGzYKcVNT.. ok signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '8aWQXf6i6SNxXU5qzr6JQfFyWu5LrBENWsNwgZ54meGD', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '6G4SLKDdv9EJy5QHc5SU6MDqaZwbMC51gixNSQS9bLdv', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '6G4SLKDdv9EJy5QHc5SU6MDqaZwbMC51gixNSQS9bLdv']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 8
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-04-01 16:54:24 410351513 4663UcPbUM4hR18jNnRG.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '6G4SLKDdv9EJy5QHc5SU6MDqaZwbMC51gixNSQS9bLdv']
+      Program log: Instruction: ProposalApprove
+2026-04-01 17:02:46 410352793 5W8kczkJjF91Q8J2ELrQ.. ok signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'DgyfEMYYE2e6Yaap93xcXpENnbvYnuSgLADDhEZ5iY4z', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '8NNiS7zHGvTJz36R2LDCzWW99fF91efYHKxceBtn7tn4', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '8NNiS7zHGvTJz36R2LDCzWW99fF91efYHKxceBtn7tn4']
+      Program log: Instruction: VaultTransactionCreate
+      Program log: transaction index: 9
+      Program log: Instruction: ProposalCreate
+      Program log: Instruction: ProposalApprove
+2026-04-01 17:07:59 410353593 33buvnY7UPsXFkqxnKJe.. ok signers= ['39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '39JyWrdbVdRqjzw9yyEjxNtTbTKcTPLdtdCgbz7C7Aq8', '8NNiS7zHGvTJz36R2LDCzWW99fF91efYHKxceBtn7tn4']
+      Program log: Instruction: ProposalApprove
+2026-04-01 20:03:01 410380361 4U4BaAu986dgSLG2pUBq.. ERR={'InstructionError': [3, {'Custom': 6020}]} signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7jNjAGLAgWHNSeedQkjqHsTvRn82RtjnbCEy1vdsHGY6', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq']
+      Program log: Instruction: ConfigTransactionCreate
+2026-04-01 20:03:21 410380413 uWMewCkjti6RZK9PT3mV.. ERR={'InstructionError': [3, {'Custom': 6020}]} signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7jNjAGLAgWHNSeedQkjqHsTvRn82RtjnbCEy1vdsHGY6', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq']
+      Program log: Instruction: ConfigTransactionCreate
+2026-04-01 20:05:00 410380666 25BkmgEMLFM8EAuXh3Ex.. ERR={'InstructionError': [3, {'Custom': 6020}]} signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7jNjAGLAgWHNSeedQkjqHsTvRn82RtjnbCEy1vdsHGY6', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq']
+      Program log: Instruction: ConfigTransactionCreate
+2026-04-01 20:06:09 410380841 5XvqRGeqv1KYrRueRgm5.. ERR={'InstructionError': [3, {'Custom': 6020}]} signers= ['7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh']
+   ix0 ComputeBudget111111111111111111111111111111 accts=[]
+   ix1 ComputeBudget111111111111111111111111111111 accts=[]
+   ix2 system.transfer {"destination": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "lamports": 100000, "source": "7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh"}
+   ix3 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7jNjAGLAgWHNSeedQkjqHsTvRn82RtjnbCEy1vdsHGY6', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix4 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', '11111111111111111111111111111111']
+   ix5 SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf accts=['2LW6PSEjp81xSEttWwXDB6Etb1eKdhYPbFEojYbyhx88', '7TxYEAKSHRuCs1QpxssoeuaewqdQzHf93EKQP7bNYYxh', 'A8VELDb6ZJ4RXUUQoQbuyNDPhwuZibHiASRJKT53Wonq']
+      Program log: Instruction: ConfigTransactionCreate

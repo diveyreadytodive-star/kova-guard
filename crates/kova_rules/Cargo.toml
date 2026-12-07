@@ -1,0 +1,13 @@
+[package]
+name = "kova_rules"
+version = "0.2.0"
+edition = "2021"
+description = "KOVA guard decision rules: Squads v4 account parsing, instruction classification, verdicts, install checks, scorer. No dependencies so it builds for host tests and for SBF."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
