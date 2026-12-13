@@ -196,7 +196,6 @@ summary .small { font-size: 14px; }
 .scope li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
 .scope li div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink-2); }
 .scope b { color: var(--ink); font-size: 15px; font-weight: 750; }
-.grade { flex: none; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font: 700 13px/1 var(--f-ui); border: 1.5px solid var(--ink); color: var(--ink); }
 .g1 { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .g2, .g3 { border-color: var(--accent); color: var(--accent); }
 .g5 { border-style: dashed; }
