@@ -521,6 +521,9 @@ footer {padding:48px 0}
 .install-acts .btn {background:transparent;border:1px solid var(--line);border-radius:5px;color:var(--ink-2);padding:9px 16px;font:400 14px/1.4 var(--f-mono);text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 .install-acts .btn:hover {border-color:var(--line-2);background:var(--surface)}
 .install-acts svg {width:16px;height:16px;color:var(--accent)}
+.install-acts .btn.primary {background:var(--accent);border-color:var(--accent);color:#140A06;font-weight:500}
+.install-acts .btn.primary:hover {background:#FF845E;border-color:#FF845E}
+.install-acts .btn.primary svg {color:#140A06}
 .install-note {margin:10px 0 0;color:var(--muted);font-size:15px}
 @media(max-width:640px){
   .paths {grid-template-columns:1fr;gap:8px;margin-bottom:20px}
@@ -661,17 +664,18 @@ footer {padding:48px 0}
         <div class="install-entry">
           <p class="install-what"><b>가드 설치</b>설치 웹에서 정책을 정하고 지갑으로 서명합니다. 주소 입력은 필요 없습니다.</p>
           <div class="install-acts">
-            <button type="button" class="btn" id="install" aria-expanded="false" aria-controls="install-guide"><svg aria-hidden="true"><use href="#i-arrow"/></svg>설치 안내 보기</button>
-            <a class="btn" id="install-open" href="http://localhost:5174" hidden>설치 웹 열기<svg aria-hidden="true"><use href="#i-ext"/></svg></a>
+            <a class="btn primary" id="install-open" href="/install/">설치 웹 열기<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <button type="button" class="btn ghost" id="install" aria-expanded="false" aria-controls="install-guide">설치 안내</button>
           </div>
         </div>
         <div id="install-guide" hidden tabindex="-1">
           <h3>설치 웹 여는 방법</h3>
           <p class="install-note">설치 웹은 devnet 전용입니다. 그 화면에서 지갑을 연결하고 거래마다 서명합니다. 이 진단 화면은 서명하지 않습니다.</p>
           <ol>
-            <li>KOVA 저장소에서 실행<code>node web-install/serve.mjs</code></li>
-            <li>브라우저에서 열기<code>http://localhost:5174</code></li>
+            <li>설치 웹 열기<code>kova-guard.vercel.app/install/</code></li>
+            <li>devnet 지갑을 연결하고 단계마다 서명</li>
           </ol>
+          <p class="install-note">직접 띄우려면 저장소에서 <code>node web-install/serve.mjs</code>를 실행하고 <code>http://localhost:5174</code>를 엽니다.</p>
           <p class="install-note">이미 쓰는 Squads 멀티시그로 시작해도, 설치 웹은 가드가 실행 권한을 갖는 바깥 금고를 새로 만듭니다. 기존 멀티시그는 그 바깥 금고의 승인 주체가 됩니다. 조회한 금고에 바로 붙는 것이 아닙니다.</p>
         </div>
       </div>

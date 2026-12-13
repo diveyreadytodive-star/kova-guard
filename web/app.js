@@ -177,9 +177,8 @@ $("install").addEventListener("click", () => {
   $("install-guide").hidden = true;
   $("install").setAttribute("aria-expanded", "false");
 });
-// 설치 웹은 각자 PC에서 띄우는 화면이다. 이 진단 화면도 로컬(kova web)로 열었을 때만 바로 여는 링크를 보인다.
-// 배포판에서 방문자 PC의 localhost로 보내지 않는다.
-if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) $("install-open").hidden = false;
+// 배포판은 같은 사이트의 /install/ 로 연다. 로컬(kova web)에는 /install/ 이 없어서 각자 띄운 설치 웹(5174)으로 보낸다.
+if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) $("install-open").href = "http://localhost:5174";
 document.querySelector('a[href="#install-guide"]').addEventListener("click", showInstallGuide);
 if (location.hash === "#install-guide") showInstallGuide();
 

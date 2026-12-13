@@ -103,10 +103,16 @@ function setCurrent(pk) {
   if (S.index && !S.installed) refreshVotes();
 }
 
+// 공개 사이트에서는 같은 사이트의 진단 화면(/)으로 돌아간다. 각자 띄운 로컬 설치 웹에는 진단 화면이 없어서 숨긴다.
+{
+  const back = document.getElementById("toDiag");
+  if (back && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) back.hidden = true;
+}
+
 async function connect() {
   provider = findProvider();
   if (!provider) {
-    out(1, "브라우저 지갑을 찾지 못했어요. 지갑 확장을 켜고, 이 페이지를 <code>http://localhost</code> 로 열었는지 확인하세요 (file:// 로 열면 지갑이 들어오지 않아요).", "err");
+    out(1, "브라우저 지갑을 찾지 못했어요. 지갑 확장을 켜고, 이 페이지를 https 주소나 <code>http://localhost</code> 로 열었는지 확인하세요 (file:// 로 열면 지갑이 들어오지 않아요).", "err");
     return;
   }
   try {
