@@ -1,0 +1,23 @@
+{
+  "name": "kova-web-install",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KOVA Guard 지갑 서명 장착 화면 (devnet 시연용)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs",
+    "verify:bytes": "node verify/bytes.mjs",
+    "verify:local": "node verify/local-flow.mjs",
+    "verify:devnet": "node verify/devnet-sim.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.0",
+    "@sqds/multisig": "2.1.4",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "litesvm": "^1.6.4"
+  }
+}

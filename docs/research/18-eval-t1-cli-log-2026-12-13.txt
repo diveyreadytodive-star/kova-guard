@@ -1,0 +1,158 @@
+# T1 kova install (2026-12-13, AQvb, 고객 CXES…2mQA)
+클러스터     devnet (api.devnet.solana.com)
+가드 프로그램 AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ
+바깥 멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp (새로 만듦, 2-of-2, autonomous, time_lock 0. 주소는 실행할 때마다 새로 정해져요)
+  time_lock 0 인 이유: 가드의 탈출(exit)은 승인과 실행을 한 명령에서 해요. time_lock 이 0보다 크면 탈출이 실패해요. 대기는 가드 정책(지연, Hold)이 맡아요. 나중에도 time_lock 을 올리지 마세요.
+  금고(vault 0) ALeJdqfkFyNhM8tCNyLjwgwkox82qmaDWwoQugDdhstt
+  멤버 고객      CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA (Initiate, Vote)
+  멤버 가드 PDA  EYEjxNm434x89kqWFRKCfh1U4xSVw6DKXp9wKUTRiwSs (Vote, Execute)
+가드 설정     9P89QLUwRmZdjtBcxMvE1LomcsLoGh2xzK6AwtbBXs18
+정책 권한자   CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA (고객과 같음)
+  주의: 정책 권한자가 고객 키와 같아요. 이 키가 털리면 정책 지연 60초 뒤 가드 모듈을 전부 끈 정책을 적용할 수 있어요.
+  다른 키(예: 안쪽 멀티시그 vault)를 --policy-authority 로 주거나, --delay 로 지연을 길게 두세요(바닥 60초).
+증명자       hZG4a2LU3Sw7yvemzvK3p8FayPQUvF8f7nAMtzQtimk
+정책         지연 60초, 탈출 대기 86400초, 증명 기준 0.100000 SOL, 상한 0.500000 SOL / 3600초, 새 주소 상한 0.150000 SOL, M-AUTH 거부
+수수료 지불자 CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA
+금고에 넣을 돈 0.130000 SOL (지불자 → 금고)
+거래         1) Squads multisig_create_v2 + 금고 입금  2) 가드 initialize
+
+보내는 중…
+  1) 멀티시그 생성: 성공
+    거래 https://explorer.solana.com/tx/RfbSANrtPoDz5jecKxtWfYVXLTWLYJyeJNZaE46F3fxhQaZh2mmj85N22JQfBLWUFsHwVU1bXRzPVy4cQARD6mZ?cluster=devnet
+    CU 21646, 수수료 0.000010 SOL, 새 계정 rent 0.000839 SOL
+  2) 가드 initialize: 성공
+    거래 https://explorer.solana.com/tx/4i9Yum4GT9NGWWBWn1L4AZHQqefXAQXjnF8DhbWQbqQLA1GwtBjGfVdNxy2oJ3jbQhYHfE48mw96kYKkeQVvDzzo?cluster=devnet
+    CU 31887, 수수료 0.000005 SOL, 새 계정 rent 0.012321 SOL
+
+설치했어요. 고객 키 하나로는 이제 금고에서 아무것도 실행되지 않고, 가드 검토를 거쳐야 해요.
+
+api.devnet.solana.com 에서 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp 읽는 중…
+
+멀티시그  G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp
+구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous
+안건 번호  0
+가드      설치됨
+  정책 권한자  CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA  (이 멀티시그 멤버)
+  증명자       hZG4a2LU3Sw7yvemzvK3p8FayPQUvF8f7nAMtzQtimk  (멤버 아님)
+  독립 증명자: 증명자가 이 멀티시그 멤버가 아니에요.
+  설치한 쪽이 정한 키예요. 내가 정한 키와 다르면 다른 사람이 먼저 설치한 것이니 이 멀티시그를 쓰지 마세요.
+
+멤버
+  CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA  제안·투표      단일 키
+  EYEjxNm434x89kqWFRKCfh1U4xSVw6DKXp9wKUTRiwSs  투표·실행      PDA(다른 프로그램)  ← KOVA 가드
+vault
+  #0  ALeJdqfkFyNhM8tCNyLjwgwkox82qmaDWwoQugDdhstt  0.1300 SOL
+
+점수 100/100  등급 A 양호 (확인 못 한 항목 3개 → 실제 점수는 이보다 낮을 수 있음)
+  계산: 기본 100점에서 규칙마다 한 번 감점 (치명 40, 높음 20, 중간 10). 치명이 하나라도 있으면 최대 39점
+  확인 못 한 규칙이 모두 걸리면 50점이에요.
+가드 설치 설치돼 있음
+  확인한 범위에서 발견된 항목 없음
+
+규칙별 근거
+  [통과] S-CTRL           설정 변경 권한 키 없음(autonomous), 멤버 투표로만 변경
+  [통과] S-SPEND          지출 한도(spending limit) 0개
+  [가드가 막음] S-TL0            승인 후 대기 0초, 실행은 가드만 하고 가드 검토와 대기를 거침
+  [통과] S-NOGUARD        KOVA 가드 설치됨, 가드 표 필수이고 실행은 가드만
+  [가드가 막음] S-NONCE-EXT      nonce는 조회하지 않음. 미리 받은 표만으로는 실행되지 않음(가드 표 필요)
+  [가드가 막음] S-NONCE-MEM      nonce는 조회하지 않음. 미리 받은 표만으로는 실행되지 않음(가드 표 필요)
+  [통과] S-STAKE-KEY      금고 밖 단일 키가 출금 권한을 가진 stake 계정 0개
+  [확인 못 함] S-ADMIN-KEY      프로토콜 admin 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-UPG-KEY        업그레이드 권한이 단일 키인 프로그램 없음
+  [해당 없음] S-HOT-NOPROOF    핫월렛 출금 증명 해당 없음
+  [확인 못 함] S-TOKEN-DELEGATE 토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-TOKEN-CLOSE    토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-LOW-TH         정족수 2/2
+
+확인 범위
+  [확인] 가드             가드 멤버와 설정 계정 확인 (9P89QLUwRmZdjtBcxMvE1LomcsLoGh2xzK6AwtbBXs18)
+  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)
+  [확인] spending limit 0개
+  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개
+  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program
+  [확인] 업그레이드 권한       관련 프로그램 0개
+  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계
+  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상
+  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)
+
+범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.
+
+# T1 propose, crank, watch (B 줄은 고객 키 잔액, lamports)
+B1 56824175
+### #1 propose 0.01
+클러스터 devnet (api.devnet.solana.com)
+멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 새 안건 #1
+내용     vault 0 (ALeJdqfkFyNhM8tCNyLjwgwkox82qmaDWwoQugDdhstt) → 4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T, 0.010000 SOL
+고객     CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA (만들고 승인)
+  #1 안건 생성과 고객 승인: 성공
+    거래 https://explorer.solana.com/tx/476QHgUTJoVtvGWH2HWa86cyN46oCx6eCnujQmvVboxiQewDkWApFJ3362omdWUSByenKEhCRwy72mU3AzqN9kpB?cluster=devnet
+    CU 43424, 수수료 0.000005 SOL, 새 계정 rent 0.001903 SOL
+
+다음: 가드 검토와 실행은 누구나 부를 수 있어요. kova crank G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp --guard-program <가드 ID> --keypair <수수료 낼 키 파일>
+B2 54916250
+### crank
+클러스터 devnet (api.devnet.solana.com), 멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 안건 1개
+  #1 review: 성공
+    거래 https://explorer.solana.com/tx/FodK7opyVmiWW4gzXMNmha4qDKvULfnXwDegYqz3vSP89b3NdjS3kNY3U96gcweB9UdcBaPdyfCcLmTaHxVMbLt?cluster=devnet
+    CU 44219, 수수료 0.000005 SOL, 새 계정 rent 0.000778 SOL
+    판정 Allow 사유 0 None
+  #1 execute: 성공
+    거래 https://explorer.solana.com/tx/rWsxhQazEqStx5iZDbpJYJWv52YcWFNqZ985qRXe3Zmd53doyKC5pRRyL4W5QSwqh4fTCyHJDGWTgAaGgQmTWj8?cluster=devnet
+    CU 79939, 수수료 0.000005 SOL, 새 계정 rent 0.000000 SOL
+B3 54128600
+### #2 add-member ive
+클러스터 devnet (api.devnet.solana.com)
+멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 새 안건 #2
+내용     설정 변경: 멤버 추가 4F33UQMEx6Dqx8rLbUNzPknGmiHrF5tdJep2b81iLBL8 (권한 7)
+고객     CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA (만들고 승인)
+  #2 안건 생성과 고객 승인: 성공
+    거래 https://explorer.solana.com/tx/3hvhytZ6UytmPp7TrLrLEWZBaebGXiQiwVtiXzTaEkVEu3v5aj1Z4E5whEf1pNKczdujf4r6cMTax23YEXyJEnf2?cluster=devnet
+    CU 37996, 수수료 0.000005 SOL, 새 계정 rent 0.001640 SOL
+
+다음: 가드 검토와 실행은 누구나 부를 수 있어요. kova crank G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp --guard-program <가드 ID> --keypair <수수료 낼 키 파일>
+클러스터 devnet (api.devnet.solana.com), 멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 안건 2개
+  #2 review: 성공
+    거래 https://explorer.solana.com/tx/DhjHpxTKJ7zX6Rd2LkUZp8sXMnSRTxy1oTvFJSKwBjPaVnNuWGnwLukft8eiETY1fRWmd9k5HQUMZwUhVvkF7Kb?cluster=devnet
+    CU 40489, 수수료 0.000005 SOL, 새 계정 rent 0.000778 SOL
+    판정 Reject 사유 15 ConfigAddsExecutor
+B4 51700675
+### #3 propose 0.12 new
+클러스터 devnet (api.devnet.solana.com)
+멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 새 안건 #3
+내용     vault 0 (ALeJdqfkFyNhM8tCNyLjwgwkox82qmaDWwoQugDdhstt) → 9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin, 0.120000 SOL
+고객     CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA (만들고 승인)
+  #3 안건 생성과 고객 승인: 성공
+    거래 https://explorer.solana.com/tx/UBUkShxiYQ2TzqbvJMAq11ASzUkZGCj6fKSYoBzru5coPht3JGH6963xzRQyyUTzQP5qcQZ9WovczuQFCfuZER5?cluster=devnet
+    CU 46424, 수수료 0.000005 SOL, 새 계정 rent 0.001903 SOL
+
+다음: 가드 검토와 실행은 누구나 부를 수 있어요. kova crank G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp --guard-program <가드 ID> --keypair <수수료 낼 키 파일>
+클러스터 devnet (api.devnet.solana.com), 멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 안건 3개
+  #3 review: 성공
+    거래 https://explorer.solana.com/tx/4HW5VBUSxY5fmvCfKShafgzqjw29SZvAK7ftg5j8hWaZ1djpdf3QbjgxeHb1MNNJV1W2PYvoXHvBePxwadsR6sTN?cluster=devnet
+    CU 41219, 수수료 0.000005 SOL, 새 계정 rent 0.000778 SOL
+    판정 Allow 사유 0 None
+  #3 Approved: 실행하면 가드가 막아요(사유 9 ProofMissing). 보내지 않았어요. 막힌 기록을 체인에 남기려면 --send-blocked, 거두려면 두 단계 취소
+### send-blocked
+클러스터 devnet (api.devnet.solana.com), 멀티시그 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp, 안건 3개
+  #3 execute: 가드가 실행을 막음, 사유 9 ProofMissing
+    거래 https://explorer.solana.com/tx/3NpJ2A1efuN9EZvtDCmtHhQ3MhRk38drG4VgEfpGC9vWMmgsDAL6Qy41ppzLv6EeHXh471t8d34SfvUFJVU6p8cK?cluster=devnet
+    CU 44702, 수수료 0.000005 SOL, 새 계정 rent 0.000000 SOL
+B5 49005100
+### watch
+api.devnet.solana.com 에서 G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp 읽는 중…
+
+멀티시그    G8kvq9gLedMT5RXNB3fbsKcHiyseLRhiVDetz2g6HARp
+가드 설정   9P89QLUwRmZdjtBcxMvE1LomcsLoGh2xzK6AwtbBXs18
+기준 시각   1797098310 (클러스터 블록 시각)
+정책 권한자 CXES22x4qaUqQs3HpBb2YEdbDp7SLpJQQtmcR5yH2mQA
+증명자      hZG4a2LU3Sw7yvemzvK3p8FayPQUvF8f7nAMtzQtimk
+정책        지연 60초, 탈출 대기 86400초, 상한 500000000 lamports / 3600초, 새 주소 상한 150000000 lamports
+대기 중 정책 없음
+탈출 요청   없음
+
+실행 대기 안건 (Squads Approved, 실행 전. Active 는 가드가 Hold 로 검토했고 표가 더 남은 안건)
+  #3  Approved vault Allow(None), 취소 요청 없음, 마지막 실행 막힘: 사유 9 ProofMissing (1797098308)
+가드가 검토한 안건: Executed 1, Rejected 1, Approved 1
+
+읽기만 했어요. 서명하거나 거래를 보내지 않아요.
+watch exit 3

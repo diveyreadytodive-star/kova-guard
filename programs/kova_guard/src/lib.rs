@@ -38,7 +38,28 @@ pub const SEED_GUARD: &[u8] = b"guard";
 pub const SEED_SIGNER: &[u8] = b"signer";
 pub const SEED_REVIEW: &[u8] = b"review";
 pub const SEED_ROTATION: &[u8] = b"rotation";
-pub const MAX_PROTOCOLS: usize = 4;
+/// F7 (12-12): the execute-time book (known destinations, look-alike memory, outflow log)
+pub const SEED_BOOK: &[u8] = b"book";
+/// registered protocol entries (F2, 12-12: 4 -> 16, added after install with a wait)
+pub const MAX_PROTOCOLS: usize = 16;
+pub const TOKEN_CAP_LEN: usize = decide::TOKEN_CAP_LEN;
+pub const LOG_LEN: usize = decide::LOG_LEN;
+/// Identity of this guard and of its account layout (D5, 12-12). Logged by `initialize`, so
+/// the binary carries it and `kova install` can check a program id before using it.
+pub const GUARD_MARKER: &str = "KOVA-GUARD layout 3 (12-12)";
+/// `propose_change` kinds (F2)
+pub const CHANGE_AUTHORITY: u8 = 0;
+pub const CHANGE_ATTESTER: u8 = 1;
+pub const CHANGE_ADD_PROTOCOL: u8 = 2;
+/// Address book (12-13): register one withdrawal destination. It waits like the other
+/// changes and then becomes a known SOL destination in the book. With a new-destination cap
+/// of 0 the vault pays only destinations it registered (or paid before).
+pub const CHANGE_ADD_DEST: u8 = 3;
+/// A waiting destination uses the single `pending_protocol` slot (no new field, the account
+/// keeps its 2,129 bytes): `program` = the address, `disc` = PENDING_DEST_DISC,
+/// `class` = PENDING_DEST_CLASS (not a protocol class, so a real entry never looks like it).
+pub const PENDING_DEST_DISC: [u8; 8] = *b"KOVADEST";
+pub const PENDING_DEST_CLASS: u8 = 255;
 pub const SEEN_LEN: usize = 16;
 /// destinations pushed out of `seen` whose wallet fingerprint is still kept (V1 M7(b), 12-03)
 pub const GONE_LEN: usize = 48;
@@ -87,10 +108,12 @@ pub mod kova_guard {
         // multisig had no config transaction to add one. The CLI check (S-SPEND) stays a
         // required install step for the rest (e.g. a limit added while it was controlled).
         require!(ms.transaction_index == 0, GuardError::NotFresh);
-        let policy = args.policy.to_rules();
+        // F4 (12-12): `exit` approves and executes in one instruction, which Squads refuses
+        // while time_lock > 0. A guard installed on such a multisig could never be left.
+        require!(ms.time_lock == 0, GuardError::TimeLockNotZero);
+        msg!(GUARD_MARKER);
         log_build_mode();
-        require!(decide::AuthResponse::wire_valid(args.policy.auth_response), GuardError::PolicyValueInvalid);
-        require!(decide::policy_within(&policy, &FLOORS), GuardError::BelowFloor);
+        check_policy_data(&args.policy)?;
         require!(args.protocols.len() <= MAX_PROTOCOLS, GuardError::TooManyProtocols);
 
         let c = &mut ctx.accounts.config;
@@ -101,14 +124,9 @@ pub mod kova_guard {
         c.signer_bump = ctx.bumps.guard_signer;
         c.policy = args.policy;
         c.pending = None;
-        c.cap = CapData::default();
-        c.seen = [Pubkey::default(); SEEN_LEN];
-        c.seen_fp = [[0u8; 8]; SEEN_LEN];
-        c.seen_kind = [0u8; SEEN_LEN];
-        c.seen_sol_at = [0i64; SEEN_LEN];
-        c.gone = [[0u8; 12]; GONE_LEN];
-        c.gone_next = 0;
-        c.seen_next = 0;
+        c.book_bump = ctx.bumps.book;
+        // the book starts zeroed (no destination seen, empty log)
+        ctx.accounts.book.load_init()?;
         c.protocols = [ProtocolEntry::default(); MAX_PROTOCOLS];
         for (i, p) in args.protocols.iter().enumerate() {
             c.protocols[i] = *p;
@@ -117,6 +135,12 @@ pub mod kova_guard {
         c.record_seq = 0;
         c.record_hash = [0; 32];
         c.exit_ready_at = 0;
+        c.exit_expires_at = 0;
+        c.pending_authority = None;
+        c.pending_attester = None;
+        c.pending_protocol = None;
+        c.payer = ctx.accounts.payer.key();
+        c.exited = false;
         Ok(())
     }
 
@@ -186,6 +210,9 @@ pub mod kova_guard {
         r.hold_until = hold_until;
         r.bump = ctx.bumps.record;
         r.cancel_requested = false;
+        r.payer = ctx.accounts.payer.key();
+        r.last_block_reason = 0;
+        r.last_block_at = 0;
         let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 0, &verdict)?;
         emit!(GuardVerdict {
             multisig: ms_key, tx_index, stage: 0, verdict: verdict.code(), reason: verdict.reason() as u8,
@@ -206,7 +233,11 @@ pub mod kova_guard {
         require!(vt.index == tx_index && vt.multisig == c.multisig.to_bytes(), GuardError::Mismatch);
         let (vault, _) = Pubkey::find_program_address(&[b"multisig", c.multisig.as_ref(), b"vault", &[vt.vault_index]], &SQUADS_ID);
         let (program_data, _) = Pubkey::find_program_address(&[program.as_ref()], &LOADER_V3_ID);
-        require!(expires_at > Clock::get()?.unix_timestamp && current_authority == vault &&
+        let now = Clock::get()?.unix_timestamp;
+        // F3 (12-12): a receipt lives at most the hold plus one exit delay, like other waiting changes
+        let longest = now.saturating_add(p.delay_secs).saturating_add(decide::pending_life(&p, &FLOORS));
+        require!(expires_at <= longest, GuardError::RotationTooLong);
+        require!(expires_at > now && current_authority == vault &&
             kova_rules::rotation::matches_order(&vt.message, &LOADER_V3_ID.to_bytes(), &program_data.to_bytes(),
                 &current_authority.to_bytes(), &successor.to_bytes()), GuardError::RotationOrderMismatch);
         let receipt = &mut ctx.accounts.approval;
@@ -241,7 +272,10 @@ pub mod kova_guard {
         let ms = read_multisig(&ctx.accounts.multisig)?;
         let prop = read_proposal(&ctx.accounts.proposal)?;
         require!(prop.transaction_index == tx_index && prop.multisig == ms_key.to_bytes(), GuardError::Mismatch);
-        require!(matches!(prop.status, squads::ProposalStatus::Approved(_)), GuardError::NotApproved);
+        let approved_at = match prop.status {
+            squads::ProposalStatus::Approved(t) => t,
+            _ => return err!(GuardError::NotApproved),
+        };
 
         let policy = ctx.accounts.config.policy.to_rules();
         let data = ctx.accounts.transaction.try_borrow_data()?;
@@ -255,6 +289,10 @@ pub mod kova_guard {
         let mut block: Option<decide::Reason> = None;
         if rec.kind != kind || rec.msg_hash != msg_hash || rec.alt_hash != ev.alt_hash {
             block = Some(decide::Reason::ContentChanged);
+        } else if rec.cancel_requested {
+            // F5 (12-12): a customer member asked to cancel it (step 1). Until the cancel votes
+            // land (step 2) the proposal is still Approved; it must not run in between.
+            block = Some(decide::Reason::CancelRequested);
         } else if kind == KIND_VAULT && tx_index <= ms.stale_transaction_index {
             // V2-07 (12-03): Squads still executes a vault proposal approved before a config
             // change (member, threshold, time lock); the guard does not. Re-propose it.
@@ -262,11 +300,17 @@ pub mod kova_guard {
         } else if !verdict.approves() {
             block = Some(verdict.reason());
         } else {
-            let hold = match verdict {
-                decide::Verdict::Hold { delay, .. } => rec.reviewed_at.saturating_add(delay),
+            // F6 (12-12): the wait counts from the later of the guard's review and the Squads
+            // approval. A review cast before the customer side approved used to start the
+            // clock early, leaving no time to watch the approved proposal.
+            let base = rec.reviewed_at.max(approved_at);
+            let at_review = rec.hold_until.saturating_sub(rec.reviewed_at).max(0);
+            let now_delay = match verdict {
+                decide::Verdict::Hold { delay, .. } => delay,
                 _ => 0,
             };
-            if now < rec.hold_until.max(hold) {
+            let wait = at_review.max(now_delay);
+            if wait > 0 && now < base.saturating_add(wait).max(rec.hold_until) {
                 block = Some(decide::Reason::HoldNotElapsed);
             }
         }
@@ -288,6 +332,7 @@ pub mod kova_guard {
                 receipt.as_ref().map(|r| (&r.msg_hash, r.expires_at)), now).err();
         }
         let mut new_cap: Option<decide::CapState> = None;
+        let all_accounts = ctx.remaining_accounts;
         let mut paid: Vec<([u8; 32], u8)> = vec![];
         if let (None, Some(d)) = (block, ev.decision) {
             let proof_ok = match &proof_args {
@@ -298,41 +343,65 @@ pub mod kova_guard {
                         && find_proof(&ctx.accounts.instructions, &ctx.accounts.config, ms_key, tx_index, &msg_hash, pa)?,
                 ),
             };
-            let c = &ctx.accounts.config;
+            let c = ctx.accounts.book.load()?;
             // one list, each entry tagged with what was paid to it: SOL (wallet) or tokens
             // (token account). A SOL payment must not make X a known token destination (V1 H3).
             let seen_as = |k: &[u8; 32], kind: u8| (0..SEEN_LEN).any(|i| c.seen[i].to_bytes() == *k && c.seen_kind[i] & kind != 0);
             // V1 M7(a), user decision 12-03: a SOL destination becomes "known" only once the
             // new-destination window (cap_window_secs) has passed since its first SOL payment.
             // This delays taming (pay X a little, then much more); it does not stop it.
+            // 12-12 (F9): the vault itself is never a new destination (a registered protocol
+            // withdrawal back to the vault still counts against the caps)
+            let vault = ev.vault;
             let seen_sol = |k: &[u8; 32]| {
-                (0..SEEN_LEN).any(|i| c.seen[i].to_bytes() == *k && c.seen_kind[i] & SEEN_SOL != 0 && now.saturating_sub(c.seen_sol_at[i]) >= policy.cap_window_secs)
+                *k == vault || (0..SEEN_LEN).any(|i| c.seen[i].to_bytes() == *k && c.seen_kind[i] & SEEN_SOL != 0 && now.saturating_sub(c.seen_sol_at[i]) >= policy.cap_window_secs)
             };
-            let seen_token = |k: &[u8; 32]| seen_as(k, SEEN_TOKEN);
+            let seen_token = |k: &[u8; 32]| *k == vault || seen_as(k, SEEN_TOKEN);
             // M-LOOKALIKE: an unseen destination showing the same first/last 4 characters as
             // a different address paid before (only computed when the module is on: base58 costs CU)
             let filled = (0..SEEN_LEN).filter(|i| c.seen[*i] != Pubkey::default()).collect::<Vec<_>>();
             // Destinations pushed out of the 16 slots keep their fingerprint plus 4 bytes of the
             // key (V1 M7(b), 12-03): pushing a partner out no longer hides its look-alike, and
             // paying the partner itself again is not mistaken for a look-alike.
+            // F13 (12-12): "looks alike" = 6 of the 8 shown characters in place (classify::fp_similar)
             let looks = |k: &[u8; 32]| {
                 policy.m_lookalike != decide::Mode::Off && {
                     let f = classify::fingerprint(k);
-                    filled.iter().any(|i| c.seen_fp[*i] == f && c.seen[*i].to_bytes() != *k)
-                        || c.gone.iter().any(|g| g[..8] == f && g[8..12] != k[16..20])
+                    filled.iter().any(|i| classify::fp_similar(&c.seen_fp[*i], &f) && c.seen[*i].to_bytes() != *k)
+                        || c.gone.iter().any(|g| g[..8] != [0u8; 8] && classify::fp_similar(g[..8].try_into().unwrap(), &f) && g[8..12] != k[16..20])
                 }
             };
-            let cap = decide::CapState { window_start: c.cap.window_start, spent: c.cap.spent, spent_new_dest: c.cap.spent_new_dest };
-            match decide::check_execute_split(&d, &policy, now, cap, &seen_sol, &seen_token, &looks, proof_ok, &mut observed) {
+            // F8 (12-12): the mint of a plain Transfer is read from its source token account,
+            // which the caller forwards to Squads anyway (owner must be a token program)
+            let mint_of = |k: &[u8; 32]| -> Option<[u8; 32]> {
+                let acc = all_accounts.iter().find(|a| a.key.to_bytes() == *k)?;
+                if acc.owner != &TOKEN_ID && acc.owner != &TOKEN_2022_ID {
+                    return None;
+                }
+                let d = acc.try_borrow_data().ok()?;
+                // a token account is 165 bytes; a Token-2022 account longer than that says so at byte 165
+                if d.len() < 165 || (d.len() > 165 && d[165] != 2) {
+                    return None;
+                }
+                d[..32].try_into().ok()
+            };
+            let cap = decide::CapState { log: c.log.iter().map(|e| e.to_rules()).collect() };
+            let env = decide::ExecEnv { seen_sol: &seen_sol, seen_token: &seen_token, looks_like_seen: &looks, mint_of: &mint_of, proof_ok };
+            match decide::check_execute_env(&d, &policy, now, cap, &env, &mut observed) {
                 Ok(cs) => {
                     new_cap = Some(cs);
                     paid = d.outflows.iter().map(|(k, _)| (*k, SEEN_SOL)).chain(d.token_outflows.iter().map(|(k, _)| (*k, SEEN_TOKEN))).collect();
                 }
                 Err(r) => block = Some(r),
             }
+            drop(c);
         }
 
         if let Some(r) = block {
+            // F15 (12-12): the reason is kept on the review record too (logs can be cut short)
+            let rec = &mut ctx.accounts.record;
+            rec.last_block_reason = r as u8;
+            rec.last_block_at = now;
             let v = decide::Verdict::Reject(r);
             let (seq, h) = chain(&mut ctx.accounts.config, tx_index, 1, &v)?;
             emit!(GuardVerdict {
@@ -345,9 +414,11 @@ pub mod kova_guard {
 
         // commit state before the CPI (no reentrancy into this program is possible anyway)
         {
-            let c = &mut ctx.accounts.config;
+            let mut c = ctx.accounts.book.load_mut()?;
             if let Some(cs) = new_cap {
-                c.cap = CapData { window_start: cs.window_start, spent: cs.spent, spent_new_dest: cs.spent_new_dest };
+                for (slot, e) in c.log.iter_mut().zip(cs.log.iter()) {
+                    *slot = LogEntryData::from_rules(e);
+                }
             }
             for (k, kind) in paid {
                 let pk = Pubkey::new_from_array(k);
@@ -357,20 +428,11 @@ pub mod kova_guard {
                     }
                     c.seen_kind[i] |= kind;
                 } else {
-                    let i = c.seen_next as usize % SEEN_LEN;
-                    if c.seen[i] != Pubkey::default() {
-                        let mut g = [0u8; 12];
-                        g[..8].copy_from_slice(&c.seen_fp[i]);
-                        g[8..].copy_from_slice(&c.seen[i].to_bytes()[16..20]);
-                        let j = c.gone_next as usize % GONE_LEN;
-                        c.gone[j] = g;
-                        c.gone_next = ((j + 1) % GONE_LEN) as u8;
-                    }
+                    let i = book_take_slot(&mut c);
                     c.seen[i] = pk;
                     c.seen_fp[i] = classify::fingerprint(&k);
                     c.seen_kind[i] = kind;
                     c.seen_sol_at[i] = if kind & SEEN_SOL != 0 { now } else { 0 };
-                    c.seen_next = ((i + 1) % SEEN_LEN) as u8;
                 }
             }
         }
@@ -392,16 +454,17 @@ pub mod kova_guard {
             infos = vec![a.multisig.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.guard_signer.to_account_info()];
         } else {
             disc = squads::IX_CONFIG_TX_EXECUTE;
+            // F16 (12-12): adding a member grows the multisig account; Squads then needs a rent
+            // payer and the System program. The caller of `execute` pays (it signs this call).
             metas = vec![
                 AccountMeta::new(a.multisig.key(), false),
                 AccountMeta::new_readonly(a.guard_signer.key(), true),
                 AccountMeta::new(a.proposal.key(), false),
                 AccountMeta::new_readonly(a.transaction.key(), false),
-                // Optional accounts absent: Anchor sentinel = the callee program id
-                AccountMeta::new_readonly(SQUADS_ID, false),
-                AccountMeta::new_readonly(SQUADS_ID, false),
+                AccountMeta::new(a.payer.key(), true),
+                AccountMeta::new_readonly(a.system_program.key(), false),
             ];
-            infos = vec![a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.squads_program.to_account_info()];
+            infos = vec![a.multisig.to_account_info(), a.guard_signer.to_account_info(), a.proposal.to_account_info(), a.transaction.to_account_info(), a.payer.to_account_info(), a.system_program.to_account_info()];
         }
         for acc in forward {
             // never forward a signer flag: Squads signs the vault and ephemeral signer PDAs
@@ -420,7 +483,10 @@ pub mod kova_guard {
 
     /// Policy changes come from the customer's inner multisig vault (the human side).
     /// They cannot ride through `execute` (reentrancy), so they have their own path:
-    /// tightening applies at once; loosening waits `delay_secs` and stays cancellable.
+    /// tightening applies at once; loosening waits and stays cancellable.
+    /// F1 (12-12): a loosening waits `decide::loosen_wait` = max(policy delay, exit delay,
+    /// exit floor) of the current policy, so switching modules off is never faster than
+    /// leaving. F3: it can be applied only within `decide::pending_life` after that.
     /// Any exit delay change waits like a loosening (V1 H2).
     /// Hard floors (`FLOORS`: rules::decide::FLOORS, or DEV_FLOORS in a dev build) can never be crossed.
     pub fn set_policy(ctx: Context<PolicyAuth>, new_policy: PolicyData) -> Result<()> {
@@ -428,18 +494,18 @@ pub mod kova_guard {
         let c = &mut ctx.accounts.config;
         let cur = c.policy.to_rules();
         let new = new_policy.to_rules();
-        require!(decide::AuthResponse::wire_valid(new_policy.auth_response), GuardError::PolicyValueInvalid);
-        require!(decide::policy_within(&new, &FLOORS), GuardError::BelowFloor);
+        check_policy_data(&new_policy)?;
         if cur.is_tightening_to(&new) {
             c.policy = new_policy;
             c.pending = None;
             // tightening is announced too (V1 H2): it applies at once, so monitoring sees it
             emit!(PolicyTightened { config: c.key(), policy: new_policy });
         } else {
-            let eta = now.saturating_add(cur.delay_secs);
-            c.pending = Some(PendingPolicy { policy: new_policy, eta });
-            // loosening is announced on-chain so monitoring can react during the delay
-            emit!(PolicyLoosenPending { config: c.key(), eta });
+            let eta = now.saturating_add(decide::loosen_wait(&cur, &FLOORS));
+            let expires_at = eta.saturating_add(decide::pending_life(&cur, &FLOORS));
+            c.pending = Some(PendingPolicy { policy: new_policy, eta, expires_at });
+            // loosening is announced on-chain so monitoring can react during the wait
+            emit!(PolicyLoosenPending { config: c.key(), eta, expires_at });
         }
         Ok(())
     }
@@ -449,7 +515,140 @@ pub mod kova_guard {
         let c = &mut ctx.accounts.config;
         let p = c.pending.take().ok_or(error!(GuardError::NoPending))?;
         require!(now >= p.eta, GuardError::HoldNotElapsed);
+        // F3 (12-12): a forgotten loosening does not stay ready to apply for ever
+        require!(now < p.expires_at, GuardError::PendingExpired);
         c.policy = p.policy;
+        Ok(())
+    }
+
+    /// F2 (12-12): replace the policy authority or the attester, or register one more
+    /// protocol. All three loosen the guard, so they wait like a policy loosening
+    /// (`decide::loosen_wait`), are announced, stay cancellable, and expire (F3).
+    /// A new proposal of the same kind replaces the waiting one.
+    pub fn propose_change(ctx: Context<PolicyAuth>, change: ChangeArgs) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.config;
+        let cur = c.policy.to_rules();
+        let eta = now.saturating_add(decide::loosen_wait(&cur, &FLOORS));
+        let expires_at = eta.saturating_add(decide::pending_life(&cur, &FLOORS));
+        let mut protocol = change.protocol;
+        match change.kind {
+            CHANGE_AUTHORITY => c.pending_authority = Some(PendingKey { key: change.key, eta, expires_at }),
+            CHANGE_ATTESTER => c.pending_attester = Some(PendingKey { key: change.key, eta, expires_at }),
+            CHANGE_ADD_PROTOCOL => {
+                let e = change.protocol;
+                require!(!is_dest_entry(&e), GuardError::PolicyValueInvalid);
+                // 12-13: the slot is shared with a waiting destination; cancel that one first
+                require!(!c.pending_protocol.is_some_and(|p| is_dest_entry(&p.entry)), GuardError::PendingSlotBusy);
+                require!((c.protocol_count as usize) < MAX_PROTOCOLS, GuardError::TooManyProtocols);
+                require!(!c.protocols[..c.protocol_count as usize].iter().any(|p| p.program == e.program && p.disc == e.disc), GuardError::ProtocolExists);
+                c.pending_protocol = Some(PendingProtocol { entry: e, eta, expires_at });
+            }
+            CHANGE_ADD_DEST => {
+                require!(change.key != Pubkey::default(), GuardError::PolicyValueInvalid);
+                require!(!c.pending_protocol.is_some_and(|p| !is_dest_entry(&p.entry)), GuardError::PendingSlotBusy);
+                protocol = dest_entry(change.key);
+                c.pending_protocol = Some(PendingProtocol { entry: protocol, eta, expires_at });
+            }
+            _ => return err!(GuardError::PolicyValueInvalid),
+        }
+        emit!(ChangeProposed { config: c.key(), kind: change.kind, key: change.key, protocol, eta, expires_at });
+        Ok(())
+    }
+
+    /// Anyone applies a waiting change once its wait is over and before it expires.
+    /// CHANGE_ADD_DEST (12-13) also takes the book `["book", multisig]` (writable) as the
+    /// first remaining account; the other kinds keep their one-account list.
+    pub fn apply_change<'info>(ctx: Context<'info, ApplyPolicy<'info>>, kind: u8) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let c = &mut ctx.accounts.config;
+        let (eta, expires_at) = match kind {
+            CHANGE_AUTHORITY => c.pending_authority.map(|p| (p.eta, p.expires_at)),
+            CHANGE_ATTESTER => c.pending_attester.map(|p| (p.eta, p.expires_at)),
+            CHANGE_ADD_PROTOCOL => c.pending_protocol.filter(|p| !is_dest_entry(&p.entry)).map(|p| (p.eta, p.expires_at)),
+            CHANGE_ADD_DEST => c.pending_protocol.filter(|p| is_dest_entry(&p.entry)).map(|p| (p.eta, p.expires_at)),
+            _ => None,
+        }
+        .ok_or(error!(GuardError::NoPending))?;
+        require!(now >= eta, GuardError::HoldNotElapsed);
+        require!(now < expires_at, GuardError::PendingExpired);
+        let mut key = Pubkey::default();
+        let mut protocol = ProtocolEntry::default();
+        match kind {
+            CHANGE_AUTHORITY => {
+                key = c.pending_authority.take().unwrap().key;
+                c.policy_authority = key;
+            }
+            CHANGE_ATTESTER => {
+                key = c.pending_attester.take().unwrap().key;
+                c.attester = key;
+            }
+            CHANGE_ADD_DEST => {
+                protocol = c.pending_protocol.take().unwrap().entry;
+                key = protocol.program;
+                let acc = ctx.remaining_accounts.first().ok_or(error!(GuardError::BookMismatch))?;
+                let want = Pubkey::create_program_address(&[SEED_BOOK, c.multisig.as_ref(), &[c.book_bump]], &crate::ID).map_err(|_| error!(GuardError::BookMismatch))?;
+                require_keys_eq!(*acc.key, want, GuardError::BookMismatch);
+                let loader = AccountLoader::<GuardBook>::try_from(acc)?;
+                let mut b = loader.load_mut()?;
+                // known at once: the M7(a) window counts from seen_sol_at, so 0 = long ago
+                match b.seen.iter().position(|s| *s == key) {
+                    Some(i) => {
+                        b.seen_kind[i] |= SEEN_SOL;
+                        b.seen_sol_at[i] = 0;
+                    }
+                    None => {
+                        let i = book_take_slot(&mut b);
+                        b.seen[i] = key;
+                        b.seen_fp[i] = classify::fingerprint(&key.to_bytes());
+                        b.seen_kind[i] = SEEN_SOL;
+                        b.seen_sol_at[i] = 0;
+                    }
+                }
+            }
+            _ => {
+                protocol = c.pending_protocol.take().unwrap().entry;
+                let n = c.protocol_count as usize;
+                require!(n < MAX_PROTOCOLS, GuardError::TooManyProtocols);
+                require!(!c.protocols[..n].iter().any(|p| p.program == protocol.program && p.disc == protocol.disc), GuardError::ProtocolExists);
+                c.protocols[n] = protocol;
+                c.protocol_count += 1;
+            }
+        }
+        emit!(ChangeApplied { config: c.key(), kind, key, protocol });
+        Ok(())
+    }
+
+    pub fn cancel_change(ctx: Context<PolicyAuth>, kind: u8) -> Result<()> {
+        let c = &mut ctx.accounts.config;
+        match kind {
+            CHANGE_AUTHORITY => c.pending_authority = None,
+            CHANGE_ATTESTER => c.pending_attester = None,
+            // 12-13: the shared slot is cleared only by its own kind
+            CHANGE_ADD_PROTOCOL | CHANGE_ADD_DEST => {
+                if let Some(p) = c.pending_protocol {
+                    require!(is_dest_entry(&p.entry) == (kind == CHANGE_ADD_DEST), GuardError::NoPending);
+                }
+                c.pending_protocol = None;
+            }
+            _ => return err!(GuardError::PolicyValueInvalid),
+        }
+        emit!(ChangeCancelled { config: c.key(), kind });
+        Ok(())
+    }
+
+    /// F2 (12-12): removing a registered protocol tightens the guard (its calls become
+    /// unknown again and are refused), so it applies at once.
+    pub fn remove_protocol(ctx: Context<PolicyAuth>, program: Pubkey, disc: [u8; 8]) -> Result<()> {
+        let c = &mut ctx.accounts.config;
+        let n = c.protocol_count as usize;
+        let i = c.protocols[..n].iter().position(|p| p.program == program && p.disc == disc).ok_or(error!(GuardError::ProtocolNotFound))?;
+        for j in i..n - 1 {
+            c.protocols[j] = c.protocols[j + 1];
+        }
+        c.protocols[n - 1] = ProtocolEntry::default();
+        c.protocol_count -= 1;
+        emit!(ProtocolRemoved { config: c.key(), program, disc });
         Ok(())
     }
 
@@ -524,11 +723,15 @@ pub mod kova_guard {
         check_customer(&ctx.accounts.multisig, &ctx.accounts.config, &ctx.accounts.customer)?;
         let now = Clock::get()?.unix_timestamp;
         let c = &mut ctx.accounts.config;
-        require!(c.exit_ready_at == 0, GuardError::ExitAlreadyRequested);
+        require!(!c.exited, GuardError::ExitInvalid);
+        // F3 (12-12): an expired request may be made again (a fresh wait)
+        require!(c.exit_ready_at == 0 || now >= c.exit_expires_at, GuardError::ExitAlreadyRequested);
         log_build_mode();
-        let delay = c.policy.exit_delay_secs.max(FLOORS.exit_delay_secs);
+        let p = c.policy.to_rules();
+        let delay = p.exit_delay_secs.max(FLOORS.exit_delay_secs);
         c.exit_ready_at = now.saturating_add(delay);
-        emit!(ExitRequested { config: c.key(), ready_at: c.exit_ready_at });
+        c.exit_expires_at = c.exit_ready_at.saturating_add(decide::pending_life(&p, &FLOORS));
+        emit!(ExitRequested { config: c.key(), ready_at: c.exit_ready_at, expires_at: c.exit_expires_at });
         Ok(())
     }
 
@@ -537,6 +740,7 @@ pub mod kova_guard {
         check_customer(&ctx.accounts.multisig, &ctx.accounts.config, &ctx.accounts.customer)?;
         let c = &mut ctx.accounts.config;
         c.exit_ready_at = 0;
+        c.exit_expires_at = 0;
         emit!(ExitCancelled { config: c.key() });
         Ok(())
     }
@@ -550,6 +754,8 @@ pub mod kova_guard {
         let a = &ctx.accounts;
         let ready = a.config.exit_ready_at;
         require!(ready != 0 && now >= ready, GuardError::ExitNotReady);
+        // F3 (12-12): a request left unused past its window must be made again
+        require!(now < a.config.exit_expires_at, GuardError::PendingExpired);
         let ms_key = a.multisig.key();
         require!(a.config.multisig == ms_key, GuardError::Mismatch);
         let ms = read_multisig(&a.multisig)?;
@@ -604,11 +810,50 @@ pub mod kova_guard {
 
         let c = &mut ctx.accounts.config;
         c.exit_ready_at = 0;
+        c.exit_expires_at = 0;
+        c.exited = true;
         let (seq, h) = chain(c, tx_index, 2, &decide::Verdict::Allow)?;
         emit!(GuardExited { multisig: ms_key, tx_index, record_seq: seq, record_hash: h });
         msg!("kova: guard exited");
         Ok(())
     }
+
+    /// F14 (12-12): anyone closes a review record once its proposal is finished (Executed,
+    /// Rejected, Cancelled, or the Squads accounts closed) or the guard has left. The rent
+    /// goes back to whoever paid for the review.
+    pub fn close_record(ctx: Context<CloseRecord>, tx_index: u64) -> Result<()> {
+        let a = &ctx.accounts;
+        let cfg = &a.config;
+        let gone = cfg.data_is_empty() || cfg.owner != &crate::ID || {
+            let bytes = cfg.try_borrow_data()?;
+            GuardConfig::try_deserialize(&mut &bytes[..]).map(|c| c.exited).unwrap_or(false)
+        };
+        let finished = gone || a.proposal.owner != &SQUADS_ID || a.proposal.data_is_empty() || {
+            let p = read_proposal(&a.proposal)?;
+            matches!(p.status, squads::ProposalStatus::Executed(_) | squads::ProposalStatus::Rejected(_) | squads::ProposalStatus::Cancelled(_))
+        };
+        require!(finished, GuardError::ProposalNotFinished);
+        emit!(RecordClosed { config: cfg.key(), tx_index, payer: a.payer.key() });
+        Ok(())
+    }
+
+    /// F14 (12-12): after the guard has left, anyone closes its config account; the rent goes
+    /// back to whoever paid for the install. The last hash chain values are announced first.
+    /// The same multisig cannot get a guard again (initialize needs transaction_index 0).
+    pub fn close_config(ctx: Context<CloseConfig>) -> Result<()> {
+        let c = &ctx.accounts.config;
+        require!(c.exited, GuardError::NotExited);
+        emit!(ConfigClosed { multisig: c.multisig, record_seq: c.record_seq, record_hash: c.record_hash, payer: c.payer });
+        Ok(())
+    }
+}
+
+/// Policy values a stored policy may carry (initialize and set_policy).
+fn check_policy_data(p: &PolicyData) -> Result<()> {
+    require!(decide::AuthResponse::wire_valid(p.auth_response), GuardError::PolicyValueInvalid);
+    require!((p.token_cap_count as usize) <= TOKEN_CAP_LEN && p.unlisted_token_proof <= 1, GuardError::PolicyValueInvalid);
+    require!(decide::policy_within(&p.to_rules(), &FLOORS), GuardError::BelowFloor);
+    Ok(())
 }
 
 pub const KIND_VAULT: u8 = 0;
@@ -637,6 +882,31 @@ fn read_proposal(acc: &AccountInfo) -> Result<squads::Proposal> {
     squads::Proposal::parse(&acc.try_borrow_data()?).map_err(|_| error!(GuardError::Unparseable))
 }
 
+/// 12-13: a waiting destination in the shared `pending_protocol` slot
+fn is_dest_entry(e: &ProtocolEntry) -> bool {
+    e.class == PENDING_DEST_CLASS && e.disc == PENDING_DEST_DISC
+}
+
+fn dest_entry(key: Pubkey) -> ProtocolEntry {
+    ProtocolEntry { program: key, disc: PENDING_DEST_DISC, class: PENDING_DEST_CLASS, ..ProtocolEntry::default() }
+}
+
+/// The next `seen` slot (ring of SEEN_LEN). The destination it held keeps its fingerprint
+/// in `gone` (V1 M7(b)); it is no longer known and is a new destination again.
+fn book_take_slot(c: &mut GuardBook) -> usize {
+    let i = c.seen_next as usize % SEEN_LEN;
+    if c.seen[i] != Pubkey::default() {
+        let mut g = [0u8; 12];
+        g[..8].copy_from_slice(&c.seen_fp[i]);
+        g[8..].copy_from_slice(&c.seen[i].to_bytes()[16..20]);
+        let j = c.gone_next as usize % GONE_LEN;
+        c.gone[j] = g;
+        c.gone_next = ((j + 1) % GONE_LEN) as u8;
+    }
+    c.seen_next = ((i + 1) % SEEN_LEN) as u8;
+    i
+}
+
 fn known(c: &GuardConfig) -> classify::Known {
     classify::Known {
         system: anchor_lang::solana_program::system_program::ID.to_bytes(),
@@ -657,7 +927,16 @@ fn known(c: &GuardConfig) -> classify::Known {
                     0 => classify::ProtocolClass::AdminChange,
                     1 => classify::ProtocolClass::ParamChange,
                     2 => classify::ProtocolClass::Benign,
-                    3 => classify::ProtocolClass::Withdraw { amount_off: if p.amount_off == 255 { None } else { Some(p.amount_off) }, dest_idx: p.dest_idx },
+                    3 => classify::ProtocolClass::Withdraw {
+                        amount_off: if p.amount_off == 255 { None } else { Some(p.amount_off) },
+                        dest_idx: p.dest_idx,
+                        // F9 (12-12): what the amount counts in (unknown: proof every time)
+                        unit: match p.unit {
+                            UNIT_LAMPORTS => classify::Unit::Lamports,
+                            UNIT_MINT => classify::Unit::Mint(p.mint.to_bytes()),
+                            _ => classify::Unit::Unknown,
+                        },
+                    },
                     // unknown class value: strictest interpretation
                     _ => classify::ProtocolClass::AdminChange,
                 },
@@ -676,6 +955,8 @@ struct Evaluated {
     verdict: decide::Verdict,
     observed: Vec<decide::Reason>,
     decision: Option<decide::Decision>,
+    /// the vault the transaction spends from (zero for config transactions)
+    vault: [u8; 32],
 }
 
 /// Parse the Squads transaction account (vault or config), check it belongs to this
@@ -723,7 +1004,7 @@ fn evaluate(
             d.verdict
         };
         let observed = d.observed.clone();
-        Ok(Evaluated { kind: KIND_VAULT, msg_hash: h, alt_hash, verdict, observed, decision: Some(d) })
+        Ok(Evaluated { kind: KIND_VAULT, msg_hash: h, alt_hash, verdict, observed, decision: Some(d), vault })
     } else if data.get(0..8) == Some(&squads::DISC_CONFIG_TX[..]) {
         let h = solana_sha256_hasher::hashv(&[data]).to_bytes();
         let (verdict, observed) = match squads::ConfigTransaction::parse(data) {
@@ -735,10 +1016,10 @@ fn evaluate(
             }
             Err(_) => (decide::Verdict::Unverifiable(decide::Reason::ConfigUnparseable), vec![]),
         };
-        Ok(Evaluated { kind: KIND_CONFIG, msg_hash: h, alt_hash: [0; 32], verdict, observed, decision: None })
+        Ok(Evaluated { kind: KIND_CONFIG, msg_hash: h, alt_hash: [0; 32], verdict, observed, decision: None, vault: [0; 32] })
     } else {
         // batch transactions etc.: not interpreted in MVP → fail-closed
-        Ok(Evaluated { kind: u8::MAX, msg_hash: [0; 32], alt_hash: [0; 32], verdict: decide::Verdict::Unverifiable(decide::Reason::UnknownInstruction), observed: vec![], decision: None })
+        Ok(Evaluated { kind: u8::MAX, msg_hash: [0; 32], alt_hash: [0; 32], verdict: decide::Verdict::Unverifiable(decide::Reason::UnknownInstruction), observed: vec![], decision: None, vault: [0; 32] })
     }
 }
 
@@ -833,6 +1114,18 @@ pub struct PolicyData {
     pub new_dest_cap_lamports: u64,
     pub m_token: u8,
     pub m_lookalike: u8,
+    /// F8 (12-12): per-token caps; the first `token_cap_count` entries are used
+    pub token_caps: [TokenCapData; TOKEN_CAP_LEN],
+    pub token_cap_count: u8,
+    /// F8 option: 1 = a token without a cap entry needs the attester proof (default 0, off)
+    pub unlisted_token_proof: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Default, Debug)]
+pub struct TokenCapData {
+    pub mint: Pubkey,
+    pub cap: u64,
+    pub proof_threshold: u64,
 }
 
 impl PolicyData {
@@ -853,6 +1146,11 @@ impl PolicyData {
             new_dest_cap_lamports: self.new_dest_cap_lamports,
             m_token: decide::Mode::from_u8(self.m_token),
             m_lookalike: decide::Mode::from_u8(self.m_lookalike),
+            token_caps: self.token_caps[..(self.token_cap_count as usize).min(TOKEN_CAP_LEN)]
+                .iter()
+                .map(|t| decide::TokenCap { mint: t.mint.to_bytes(), cap: t.cap, proof_threshold: t.proof_threshold })
+                .collect(),
+            unlisted_token_proof: self.unlisted_token_proof != 0,
         }
     }
 }
@@ -861,14 +1159,60 @@ impl PolicyData {
 pub struct PendingPolicy {
     pub policy: PolicyData,
     pub eta: i64,
+    /// F3 (12-12): no longer applicable from this time
+    pub expires_at: i64,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Default, Debug)]
-pub struct CapData {
-    pub window_start: i64,
-    pub spent: u64,
-    pub spent_new_dest: u64,
+/// F2 (12-12): a waiting replacement of the policy authority or the attester
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub struct PendingKey {
+    pub key: Pubkey,
+    pub eta: i64,
+    pub expires_at: i64,
 }
+
+/// F2 (12-12): a waiting protocol registration
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub struct PendingProtocol {
+    pub entry: ProtocolEntry,
+    pub eta: i64,
+    pub expires_at: i64,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ChangeArgs {
+    /// CHANGE_AUTHORITY, CHANGE_ATTESTER, CHANGE_ADD_PROTOCOL or CHANGE_ADD_DEST (12-13)
+    pub kind: u8,
+    /// new policy authority, attester, or destination to register (unused for a protocol)
+    pub key: Pubkey,
+    /// the protocol to register (unused otherwise)
+    pub protocol: ProtocolEntry,
+}
+
+/// F7 (12-12): one executed outflow (decide::LogEntry)
+#[zero_copy]
+#[derive(Default, Debug, PartialEq, Eq)]
+pub struct LogEntryData {
+    pub at: i64,
+    /// ASSET_SOL (zeros) or the first 8 bytes of a token mint
+    pub asset: [u8; 8],
+    pub amount: u64,
+    pub new_dest: u64,
+}
+
+impl LogEntryData {
+    fn to_rules(self) -> decide::LogEntry {
+        decide::LogEntry { at: self.at, asset: self.asset, amount: self.amount, new_dest: self.new_dest }
+    }
+    fn from_rules(e: &decide::LogEntry) -> Self {
+        LogEntryData { at: e.at, asset: e.asset, amount: e.amount, new_dest: e.new_dest }
+    }
+}
+
+/// `ProtocolEntry::unit` (F9, 12-12)
+pub const UNIT_UNKNOWN: u8 = 0;
+pub const UNIT_LAMPORTS: u8 = 1;
+pub const UNIT_MINT: u8 = 2;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Default, Debug)]
 pub struct ProtocolEntry {
@@ -880,6 +1224,10 @@ pub struct ProtocolEntry {
     pub amount_off: u8,
     /// Withdraw: instruction account index that receives the funds
     pub dest_idx: u8,
+    /// Withdraw (F9, 12-12): unit of the amount. UNIT_LAMPORTS joins the SOL caps,
+    /// UNIT_MINT joins the cap of `mint`, UNIT_UNKNOWN (0) needs the attester proof every time
+    pub unit: u8,
+    pub mint: Pubkey,
 }
 
 #[account]
@@ -892,24 +1240,46 @@ pub struct GuardConfig {
     pub signer_bump: u8,
     pub policy: PolicyData,
     pub pending: Option<PendingPolicy>,
-    pub cap: CapData,
-    pub seen: [Pubkey; SEEN_LEN],
-    pub seen_next: u8,
-    /// wallet-visible fingerprint (first/last 4 base58 chars) of each seen destination
-    pub seen_fp: [[u8; 8]; SEEN_LEN],
-    /// SEEN_SOL / SEEN_TOKEN bits per seen destination
-    pub seen_kind: [u8; SEEN_LEN],
-    /// unix time of the first SOL payment to each seen destination (V1 M7a)
-    pub seen_sol_at: [i64; SEEN_LEN],
-    /// destinations pushed out of `seen`: fingerprint (8 bytes) + key bytes 16..20 (V1 M7b)
-    pub gone: [[u8; 12]; GONE_LEN],
-    pub gone_next: u8,
+    /// bump of the GuardBook PDA (12-12: execute-time state moved there)
+    pub book_bump: u8,
     pub protocols: [ProtocolEntry; MAX_PROTOCOLS],
     pub protocol_count: u8,
     pub record_seq: u64,
     pub record_hash: [u8; 32],
     /// 0 = no exit requested; otherwise unix time from which `exit` may run
     pub exit_ready_at: i64,
+    /// F3 (12-12): `exit` may run until this time; afterwards the request must be made again
+    pub exit_expires_at: i64,
+    /// F2 (12-12): waiting replacements and protocol registration
+    pub pending_authority: Option<PendingKey>,
+    pub pending_attester: Option<PendingKey>,
+    pub pending_protocol: Option<PendingProtocol>,
+    /// F14 (12-12): who paid for the install (gets the rent back after exit)
+    pub payer: Pubkey,
+    /// F14: the guard has left this multisig (`exit` ran)
+    pub exited: bool,
+}
+
+/// Execute-time state (12-12): what was paid before and the outflow log. Kept apart from
+/// GuardConfig and zero-copy, so neither account has to be copied onto the 4 KB SBF stack.
+/// Seeds `["book", multisig]`. Layout (repr C, after the 8-byte discriminator): log,
+/// seen_sol_at, seen, seen_fp, gone, seen_kind, seen_next, gone_next, 6 bytes padding.
+#[account(zero_copy)]
+pub struct GuardBook {
+    /// F7 (12-12): the last outflows (exact moving cap window)
+    pub log: [LogEntryData; LOG_LEN],
+    /// unix time of the first SOL payment to each seen destination (V1 M7a)
+    pub seen_sol_at: [i64; SEEN_LEN],
+    pub seen: [Pubkey; SEEN_LEN],
+    /// wallet-visible fingerprint (first/last 4 base58 chars) of each seen destination
+    pub seen_fp: [[u8; 8]; SEEN_LEN],
+    /// destinations pushed out of `seen`: fingerprint (8 bytes) + key bytes 16..20 (V1 M7b)
+    pub gone: [[u8; 12]; GONE_LEN],
+    /// SEEN_SOL / SEEN_TOKEN bits per seen destination
+    pub seen_kind: [u8; SEEN_LEN],
+    pub seen_next: u8,
+    pub gone_next: u8,
+    pub _pad: [u8; 6],
 }
 
 impl GuardConfig {
@@ -937,6 +1307,11 @@ pub struct ReviewRecord {
     pub bump: u8,
     /// a customer member asked to cancel this proposal (`request_cancel`, V1b B-M2)
     pub cancel_requested: bool,
+    /// F14 (12-12): who paid for the review (gets the rent back, `close_record`)
+    pub payer: Pubkey,
+    /// F15 (12-12): reason of the last blocked `execute` (0 = none) and when
+    pub last_block_reason: u8,
+    pub last_block_at: i64,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -967,6 +1342,9 @@ pub struct Initialize<'info> {
     #[account(seeds = [SEED_SIGNER, multisig.key().as_ref()], bump)]
     pub guard_signer: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
+    /// 12-12: execute-time state, created with the config
+    #[account(init, payer = payer, space = 8 + core::mem::size_of::<GuardBook>(), seeds = [SEED_BOOK, multisig.key().as_ref()], bump)]
+    pub book: AccountLoader<'info, GuardBook>,
 }
 
 #[derive(Accounts)]
@@ -1009,7 +1387,8 @@ pub struct Execute<'info> {
     /// CHECK: owner pinned, layout parsed, hash compared with review record
     #[account(owner = SQUADS_ID)]
     pub transaction: UncheckedAccount<'info>,
-    #[account(seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump, has_one = config)]
+    /// writable since F15 (12-12): a block is written on it
+    #[account(mut, seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump, has_one = config)]
     pub record: Account<'info, ReviewRecord>,
     /// CHECK: PDA signer
     #[account(seeds = [SEED_SIGNER, multisig.key().as_ref()], bump = config.signer_bump)]
@@ -1020,6 +1399,42 @@ pub struct Execute<'info> {
     /// CHECK: the real instructions sysvar (fake-sysvar pitfall, Wormhole 2022)
     #[account(address = IX_SYSVAR_ID)]
     pub instructions: UncheckedAccount<'info>,
+    /// F16 (12-12): whoever calls execute; pays the rent when a config proposal grows the multisig
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub system_program: Program<'info, System>,
+    #[account(mut, seeds = [SEED_BOOK, multisig.key().as_ref()], bump = config.book_bump)]
+    pub book: AccountLoader<'info, GuardBook>,
+}
+
+#[derive(Accounts)]
+#[instruction(tx_index: u64)]
+pub struct CloseRecord<'info> {
+    /// CHECK: this guard's config PDA for `multisig`; may already be closed (after exit)
+    #[account(seeds = [SEED_GUARD, multisig.key().as_ref()], bump)]
+    pub config: UncheckedAccount<'info>,
+    /// CHECK: only its key is used (seeds)
+    pub multisig: UncheckedAccount<'info>,
+    /// CHECK: the Squads proposal PDA of this index; read when it still exists
+    #[account(seeds = [b"multisig", multisig.key().as_ref(), b"transaction", &tx_index.to_le_bytes(), b"proposal"], bump, seeds::program = SQUADS_ID)]
+    pub proposal: UncheckedAccount<'info>,
+    #[account(mut, close = payer, seeds = [SEED_REVIEW, config.key().as_ref(), &tx_index.to_le_bytes()], bump = record.bump,
+              constraint = record.config == config.key() @ GuardError::Mismatch)]
+    pub record: Account<'info, ReviewRecord>,
+    /// CHECK: receives the rent; must be the payer stored in the record
+    #[account(mut, address = record.payer @ GuardError::Mismatch)]
+    pub payer: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseConfig<'info> {
+    #[account(mut, close = payer, seeds = [SEED_GUARD, config.multisig.as_ref()], bump = config.bump)]
+    pub config: Box<Account<'info, GuardConfig>>,
+    #[account(mut, close = payer, seeds = [SEED_BOOK, config.multisig.as_ref()], bump = config.book_bump)]
+    pub book: AccountLoader<'info, GuardBook>,
+    /// CHECK: receives the rent; must be the install payer stored in the config
+    #[account(mut, address = config.payer @ GuardError::Mismatch)]
+    pub payer: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1154,6 +1569,56 @@ pub struct GuardVerdict {
 pub struct PolicyLoosenPending {
     pub config: Pubkey,
     pub eta: i64,
+    pub expires_at: i64,
+}
+
+/// F2 (12-12): a replacement or protocol registration waits (announced like a loosening)
+#[event]
+pub struct ChangeProposed {
+    pub config: Pubkey,
+    pub kind: u8,
+    pub key: Pubkey,
+    pub protocol: ProtocolEntry,
+    pub eta: i64,
+    pub expires_at: i64,
+}
+
+#[event]
+pub struct ChangeApplied {
+    pub config: Pubkey,
+    pub kind: u8,
+    pub key: Pubkey,
+    pub protocol: ProtocolEntry,
+}
+
+#[event]
+pub struct ChangeCancelled {
+    pub config: Pubkey,
+    pub kind: u8,
+}
+
+#[event]
+pub struct ProtocolRemoved {
+    pub config: Pubkey,
+    pub program: Pubkey,
+    pub disc: [u8; 8],
+}
+
+/// F14 (12-12)
+#[event]
+pub struct RecordClosed {
+    pub config: Pubkey,
+    pub tx_index: u64,
+    pub payer: Pubkey,
+}
+
+/// F14 (12-12): the last hash chain values, announced as the config closes
+#[event]
+pub struct ConfigClosed {
+    pub multisig: Pubkey,
+    pub record_seq: u64,
+    pub record_hash: [u8; 32],
+    pub payer: Pubkey,
 }
 
 #[event]
@@ -1166,6 +1631,7 @@ pub struct PolicyTightened {
 pub struct ExitRequested {
     pub config: Pubkey,
     pub ready_at: i64,
+    pub expires_at: i64,
 }
 
 #[event]
@@ -1261,4 +1727,68 @@ pub enum GuardError {
     RotationOrderMismatch,
     #[msg("policy value out of range (auth_response must be 0, 1 or 2)")]
     PolicyValueInvalid,
+    #[msg("install needs time_lock 0 on the outer multisig (the exit path approves and executes at once)")]
+    TimeLockNotZero,
+    #[msg("waiting change expired: make it again")]
+    PendingExpired,
+    #[msg("protocol entry already registered")]
+    ProtocolExists,
+    #[msg("protocol entry not registered")]
+    ProtocolNotFound,
+    #[msg("proposal not finished (Executed, Rejected, Cancelled or closed)")]
+    ProposalNotFinished,
+    #[msg("the guard has not exited this multisig")]
+    NotExited,
+    #[msg("rotation receipt would live longer than the hold plus one exit delay")]
+    RotationTooLong,
+    #[msg("a protocol registration or a destination registration is already waiting: cancel it first")]
+    PendingSlotBusy,
+    #[msg("apply_change(destination) needs the book account [\"book\", multisig] of this guard")]
+    BookMismatch,
+}
+
+#[cfg(test)]
+mod layout_sizes {
+    //! The off-chain readers and encoders (kova_rules::guard_state, guard_ix) must match this
+    //! program's layout byte for byte (12-12, layout 3).
+    use super::*;
+    use kova_rules::{guard_ix, guard_state};
+
+    #[test]
+    fn sizes_match_the_readers() {
+        assert_eq!(8 + GuardConfig::INIT_SPACE, guard_state::GUARD_CONFIG_LEN);
+        assert_eq!(8 + core::mem::size_of::<GuardBook>(), guard_state::GUARD_BOOK_LEN);
+        assert_eq!(8 + ReviewRecord::INIT_SPACE, guard_state::REVIEW_RECORD_LEN);
+        assert_eq!(ProtocolEntry::INIT_SPACE, 76);
+        assert_eq!(MAX_PROTOCOLS, guard_state::MAX_PROTOCOLS);
+    }
+
+    #[test]
+    fn encoder_matches_anchor_borsh() {
+        let mut p = decide::Policy::demo();
+        p.token_caps = vec![decide::TokenCap { mint: [7; 32], cap: 5, proof_threshold: 3 }];
+        p.unlisted_token_proof = true;
+        let mut caps = [TokenCapData::default(); TOKEN_CAP_LEN];
+        caps[0] = TokenCapData { mint: Pubkey::new_from_array([7; 32]), cap: 5, proof_threshold: 3 };
+        let pd = PolicyData {
+            m_auth: 2, auth_response: 0, m_owner: 2, m_config: 2, m_proof: 2, m_cap: 2, delay_secs: p.delay_secs, exit_delay_secs: p.exit_delay_secs,
+            min_time_lock: p.min_time_lock, proof_threshold: p.proof_threshold, cap_window_secs: p.cap_window_secs, cap_lamports: p.cap_lamports,
+            new_dest_cap_lamports: p.new_dest_cap_lamports, m_token: 2, m_lookalike: 2, token_caps: caps, token_cap_count: 1, unlisted_token_proof: 1,
+        };
+        assert_eq!(pd.to_rules(), p);
+        let proto = ProtocolEntry { program: Pubkey::new_from_array([9; 32]), disc: [1; 8], class: 3, amount_off: 8, dest_idx: 1, unit: UNIT_MINT, mint: Pubkey::new_from_array([7; 32]) };
+        let args = InitArgs { policy: pd, policy_authority: Pubkey::new_from_array([2; 32]), attester: Pubkey::new_from_array([3; 32]), protocols: vec![proto] };
+        let mut anchor_bytes = guard_ix::IX_INITIALIZE.to_vec();
+        args.serialize(&mut anchor_bytes).unwrap();
+        let wire = guard_ix::ProtocolWire { program: [9; 32], disc: [1; 8], class: 3, amount_off: 8, dest_idx: 1, unit: guard_ix::UNIT_MINT, mint: [7; 32] };
+        assert_eq!(guard_ix::initialize_data(&p, &[2; 32], &[3; 32], &[wire]), anchor_bytes);
+        let change = ChangeArgs { kind: CHANGE_ADD_PROTOCOL, key: Pubkey::new_from_array([4; 32]), protocol: proto };
+        let mut cb = guard_ix::IX_PROPOSE_CHANGE.to_vec();
+        change.serialize(&mut cb).unwrap();
+        assert_eq!(guard_ix::propose_change_data(guard_ix::CHANGE_ADD_PROTOCOL, &[4; 32], &wire), cb);
+        assert_eq!(&guard_ix::IX_INITIALIZE[..], &<instruction::Initialize as anchor_lang::Discriminator>::DISCRIMINATOR[..]);
+        assert_eq!(&guard_ix::IX_EXECUTE[..], &<instruction::Execute as anchor_lang::Discriminator>::DISCRIMINATOR[..]);
+        assert_eq!(&guard_ix::IX_CLOSE_RECORD[..], &<instruction::CloseRecord as anchor_lang::Discriminator>::DISCRIMINATOR[..]);
+        assert_eq!(&guard_state::DISC_GUARD_BOOK[..], &<GuardBook as anchor_lang::Discriminator>::DISCRIMINATOR[..]);
+    }
 }

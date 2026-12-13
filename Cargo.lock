@@ -1825,10 +1825,17 @@ name = "kova_cli"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "bincode",
  "kova_rules",
  "serde_json",
  "sha2 0.10.9",
  "solana-address 2.7.0",
+ "solana-hash",
+ "solana-instruction 3.5.1",
+ "solana-keypair",
+ "solana-message",
+ "solana-signer",
+ "solana-transaction",
  "tiny_http",
  "ureq",
 ]
@@ -1838,6 +1845,7 @@ name = "kova_guard"
 version = "0.2.0"
 dependencies = [
  "anchor-lang",
+ "bytemuck",
  "kova_rules",
  "solana-sha256-hasher",
 ]

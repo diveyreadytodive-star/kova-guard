@@ -140,9 +140,14 @@ pub fn decide_config(ms: &Multisig, actions: &[ConfigAction], guard: &Key, p: &P
                 }
                 threshold = *t;
             }
+            // F4 (12-12): the exit path approves and executes in one instruction, which Squads
+            // refuses while time_lock > 0. So the outer multisig keeps time_lock 0 (initialize
+            // requires it) and a proposal raising it is refused in every mode: it would lock
+            // the customer in. Lowering (an older install) waits like a weaker setting.
+            // `min_time_lock` no longer applies (kept in the policy layout).
             ConfigAction::SetTimeLock(t) => {
-                if *t < p.min_time_lock {
-                    hard.get_or_insert(Reason::ConfigTimeLockTooLow);
+                if *t > ms.time_lock {
+                    hard.get_or_insert(Reason::TimeLockRaise);
                 } else if *t < ms.time_lock {
                     needs_hold = true;
                 }
@@ -191,7 +196,11 @@ pub fn decide_config(ms: &Multisig, actions: &[ConfigAction], guard: &Key, p: &P
     // In every mode (V1b B-H1, 12-03): never approve a change that removes the guard's own
     // requirement or adds another executor. Either would let executions skip the guard and
     // silently disable every other module. Observe used to approve them (weaker than Off).
-    if matches!(v, Verdict::Reject(Reason::ConfigRemovesGuardRequirement) | Verdict::Reject(Reason::ConfigAddsExecutor)) {
+    // F4 (12-12): nor one that raises time_lock (it would break the exit path for good).
+    // F16 (12-12): nor a spending limit. It lets a key spend without any proposal, so it
+    // skips the guard like another executor. Before F16 the guard's config CPI had no rent
+    // payer, so Squads could not create the limit account and Observe was safe by accident.
+    if matches!(v, Verdict::Reject(Reason::ConfigRemovesGuardRequirement) | Verdict::Reject(Reason::ConfigAddsExecutor) | Verdict::Reject(Reason::TimeLockRaise) | Verdict::Reject(Reason::ConfigSpendingLimit)) {
         return (v, observed);
     }
     // In every mode (V1b B-M1): handing the multisig or its rent to other keys waits the exit

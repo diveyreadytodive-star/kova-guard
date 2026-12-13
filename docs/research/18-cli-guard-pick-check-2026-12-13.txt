@@ -1,0 +1,220 @@
+$ kova score 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp --rpc devnet
+api.devnet.solana.com 에서 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp 읽는 중…
+
+멀티시그  2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp
+구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous
+안건 번호  0
+가드      설치됨
+  가드 프로그램  AQvb…skSQ (운영 설정, 자동 확인)
+  정책 권한자  Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe  (이 멀티시그 멤버)
+  증명자       4iVx1eGVcfHbcA8ur6jdKFkF7Hxo9CPCE7uPf1XU2ki8  (멤버 아님)
+  독립 증명자: 증명자가 이 멀티시그 멤버가 아니에요.
+  설치한 쪽이 정한 키예요. 내가 정한 키와 다르면 다른 사람이 먼저 설치한 것이니 이 멀티시그를 쓰지 마세요.
+
+멤버
+  Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe  제안·투표      PDA(다른 프로그램)
+  E9YWRzQ9bSeUZTsrX2SrAQ76isjaE3ksK5cXQTp1Svjz  투표·실행      PDA(다른 프로그램)  ← KOVA 가드
+vault
+  #0  AoFG4FsEw7y53mgB8nhHx22bh9zecJBk4bNfCSwYajZJ  0 SOL (계정 없음)
+
+점수 100/100  등급 A 양호 (확인 못 한 항목 3개 → 실제 점수는 이보다 낮을 수 있음)
+  계산: 기본 100점에서 규칙마다 한 번 감점 (치명 40, 높음 20, 중간 10). 치명이 하나라도 있으면 최대 39점
+  확인 못 한 규칙이 모두 걸리면 50점이에요.
+가드 설치 설치돼 있음
+  확인한 범위에서 발견된 항목 없음
+
+규칙별 근거
+  [통과] S-CTRL           설정 변경 권한 키 없음(autonomous), 멤버 투표로만 변경
+  [통과] S-SPEND          지출 한도(spending limit) 0개
+  [가드가 막음] S-TL0            승인 후 대기 0초, 실행은 가드만 하고 가드 검토와 대기를 거침
+  [통과] S-NOGUARD        KOVA 가드 설치됨, 가드 표 필수이고 실행은 가드만
+  [가드가 막음] S-NONCE-EXT      nonce는 조회하지 않음. 미리 받은 표만으로는 실행되지 않음(가드 표 필요)
+  [가드가 막음] S-NONCE-MEM      nonce는 조회하지 않음. 미리 받은 표만으로는 실행되지 않음(가드 표 필요)
+  [통과] S-STAKE-KEY      금고 밖 단일 키가 출금 권한을 가진 stake 계정 0개
+  [확인 못 함] S-ADMIN-KEY      프로토콜 admin 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-UPG-KEY        업그레이드 권한이 단일 키인 프로그램 없음
+  [해당 없음] S-HOT-NOPROOF    핫월렛 출금 증명 해당 없음
+  [확인 못 함] S-TOKEN-DELEGATE 토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-TOKEN-CLOSE    토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-LOW-TH         정족수 2/2
+
+확인 범위
+  [확인] 가드             가드 멤버와 설정 계정 확인 (F24BukyF3uZiJRCJ3MsYxeB2NAn4DZN8GWJuxDzFVx5c)
+  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)
+  [확인] spending limit 0개
+  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개
+  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program
+  [확인] 업그레이드 권한       관련 프로그램 0개
+  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계
+  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상
+  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)
+
+범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.
+[종료 코드 0]
+
+$ kova score ChRwf63tHmYkkK4bCEno2FNmDapTHJ6mxEvW8x9Q49cG --rpc devnet
+api.devnet.solana.com 에서 ChRwf63tHmYkkK4bCEno2FNmDapTHJ6mxEvW8x9Q49cG 읽는 중…
+
+멀티시그  ChRwf63tHmYkkK4bCEno2FNmDapTHJ6mxEvW8x9Q49cG
+구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous
+안건 번호  8
+가드      이전 버전 가드예요(빌드 D). 보호 범위를 확인할 수 없어요
+  가드 프로그램  74kJ…KvoX (개발 모드, 대기 단축, 자동 확인)
+
+멤버
+  3FMAQieSEqV7LzsFRZKfYybwvqg9MUbgjdE1RRPvJ3eG  투표·실행      PDA(다른 프로그램)  ← KOVA 가드
+  H9iJpgDZaGuwm8mAfRvNGHqMQTVYp7xWwGCQCUHqmMQB  제안·투표      단일 키
+vault
+  #0  2EZ2HmojSVjF9CSrPzxACWkdXp7ZRspwxXX1BEMK7DDy  0.2800 SOL
+
+점수 60/100  등급 C 주의 (확인 못 한 항목 4개 → 실제 점수는 이보다 낮을 수 있음)
+  계산: 기본 100점에서 규칙마다 한 번 감점 (치명 40, 높음 20, 중간 10). 치명이 하나라도 있으면 최대 39점
+  확인 못 한 규칙이 모두 걸리면 0점이에요.
+  가드를 확인하지 못해 S-NOGUARD 감점을 그대로 두었어요. 가드가 설치돼 있으면 실제 점수는 더 높아요.
+가드 설치 판단 불가: 필수 조회가 실패했어요
+  - 가드 설정 계정을 읽지 못해 가드 설치 여부를 확인하지 못했어요.
+
+[높음] S-TL0  사전 서명 + 즉시 실행
+  근거   승인 후 대기 0초(time_lock)
+  위험   승인과 실행 사이에 멈출 시간이 없어 잘못된 승인이 바로 실행됩니다.
+  사건   Drift 2026-04 (03-25 time_lock 0)
+  막는 법 구조 B(가드 실행) + M-CONFIG
+
+[높음] S-NOGUARD  사전 서명 + 숨긴 명령
+  근거   KOVA 가드 없음, 실행 직전 검사 없음
+  위험   승인만 모이면 안건에 숨은 명령까지 그대로 실행됩니다.
+  사건   Drift 2026-04, Kiln 2025-09, Bybit 2025-02, Radiant 2024-10
+  막는 법 구조 B
+
+규칙별 근거
+  [통과] S-CTRL           설정 변경 권한 키 없음(autonomous), 멤버 투표로만 변경
+  [통과] S-SPEND          지출 한도(spending limit) 0개
+  [-20점] S-TL0            승인 후 대기 0초(time_lock)
+  [-20점] S-NOGUARD        KOVA 가드 없음, 실행 직전 검사 없음
+  [확인 못 함] S-NONCE-EXT      durable nonce 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-NONCE-MEM      durable nonce 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-STAKE-KEY      금고 밖 단일 키가 출금 권한을 가진 stake 계정 0개
+  [확인 못 함] S-ADMIN-KEY      프로토콜 admin 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-UPG-KEY        업그레이드 권한이 단일 키인 프로그램 없음
+  [해당 없음] S-HOT-NOPROOF    핫월렛 출금 증명 해당 없음
+  [확인 못 함] S-TOKEN-DELEGATE 토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-TOKEN-CLOSE    토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-LOW-TH         정족수 2/2
+
+확인 범위
+  [못 봄] 가드             빌드 D의 가드예요(설정 1842바이트, 지금 형식은 2129바이트). 보호 범위 확인 불가 (Dg2hRrezVJt3ojWU7ye45uXYAqysG2H7nwzXB3Q5uWSV)
+  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)
+  [확인] spending limit 0개
+  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개
+  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program
+  [확인] 업그레이드 권한       관련 프로그램 0개
+  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계
+  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상
+  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)
+
+범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.
+[종료 코드 2]
+
+$ kova score AsfmmAJsYScL1ZrgQFGoPT3AUCc3LSAbej36Uk7gd68W --rpc devnet
+api.devnet.solana.com 에서 AsfmmAJsYScL1ZrgQFGoPT3AUCc3LSAbej36Uk7gd68W 읽는 중…
+
+멀티시그  AsfmmAJsYScL1ZrgQFGoPT3AUCc3LSAbej36Uk7gd68W
+구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous
+안건 번호  3
+가드      이전 버전 가드예요(빌드 D). 보호 범위를 확인할 수 없어요
+  가드 프로그램  AQvb…skSQ (운영 설정, 자동 확인)
+
+멤버
+  BxsmxVbQsV7zc9DVZKJKP4XzWoFkiF6Pd62YyedqHpV  투표·실행      PDA(다른 프로그램)  ← KOVA 가드
+  4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T  제안·투표      단일 키
+vault
+  #0  8MmkJMdXZXgHYYWuKBJYEAGV4vy66zypY49WfGivDPcj  0.1900 SOL
+업그레이드 권한을 가진 프로그램
+  74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX  권한자 4VG6…aP9T (단일 키)
+  AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ  권한자 4VG6…aP9T (단일 키)
+
+점수 40/100  등급 D 위험 (확인 못 한 항목 4개 → 실제 점수는 이보다 낮을 수 있음)
+  계산: 기본 100점에서 규칙마다 한 번 감점 (치명 40, 높음 20, 중간 10). 치명이 하나라도 있으면 최대 39점
+  확인 못 한 규칙이 모두 걸리면 0점이에요.
+  가드를 확인하지 못해 S-NOGUARD 감점을 그대로 두었어요. 가드가 설치돼 있으면 실제 점수는 더 높아요.
+가드 설치 판단 불가: 필수 조회가 실패했어요
+  - 가드 설정 계정을 읽지 못해 가드 설치 여부를 확인하지 못했어요.
+
+[높음] S-TL0  사전 서명 + 즉시 실행
+  근거   승인 후 대기 0초(time_lock)
+  위험   승인과 실행 사이에 멈출 시간이 없어 잘못된 승인이 바로 실행됩니다.
+  사건   Drift 2026-04 (03-25 time_lock 0)
+  막는 법 구조 B(가드 실행) + M-CONFIG
+
+[높음] S-NOGUARD  사전 서명 + 숨긴 명령
+  근거   KOVA 가드 없음, 실행 직전 검사 없음
+  위험   승인만 모이면 안건에 숨은 명령까지 그대로 실행됩니다.
+  사건   Drift 2026-04, Kiln 2025-09, Bybit 2025-02, Radiant 2024-10
+  막는 법 구조 B
+
+[높음] S-UPG-KEY  업그레이드 권한 탈취
+  근거   업그레이드 권한(upgrade authority)이 단일 키인 프로그램 있음
+  위험   업그레이드 권한 키 하나로 프로그램 코드를 통째로 바꿀 수 있습니다.
+  사건   (관리자 권한보다 넓은 권한, Trail of Bits 키 위험 성숙도 1단계)
+  막는 법 upgrade authority를 바깥 vault로 + M-AUTH
+
+규칙별 근거
+  [통과] S-CTRL           설정 변경 권한 키 없음(autonomous), 멤버 투표로만 변경
+  [통과] S-SPEND          지출 한도(spending limit) 0개
+  [-20점] S-TL0            승인 후 대기 0초(time_lock)
+  [-20점] S-NOGUARD        KOVA 가드 없음, 실행 직전 검사 없음
+  [확인 못 함] S-NONCE-EXT      durable nonce 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-NONCE-MEM      durable nonce 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-STAKE-KEY      금고 밖 단일 키가 출금 권한을 가진 stake 계정 0개
+  [확인 못 함] S-ADMIN-KEY      프로토콜 admin 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [-20점] S-UPG-KEY        업그레이드 권한(upgrade authority)이 단일 키인 프로그램 있음
+  [해당 없음] S-HOT-NOPROOF    핫월렛 출금 증명 해당 없음
+  [확인 못 함] S-TOKEN-DELEGATE 토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [확인 못 함] S-TOKEN-CLOSE    토큰 위임 조회 안 됨, 이 규칙은 점수에 넣지 않았어요
+  [통과] S-LOW-TH         정족수 2/2
+
+확인 범위
+  [못 봄] 가드             빌드 D의 가드예요(설정 1842바이트, 지금 형식은 2129바이트). 보호 범위 확인 불가 (HyHtCqd18o3q6FENPeLdsgTSrxsjDJ37qXGK3dGYtpgE)
+  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)
+  [확인] spending limit 0개
+  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개
+  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program
+  [확인] 업그레이드 권한       관련 프로그램 2개
+  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계
+  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상
+  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)
+
+범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.
+[종료 코드 2]
+
+$ kova watch 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp --rpc devnet
+api.devnet.solana.com 에서 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp 읽는 중…
+가드 프로그램 AQvb…skSQ (운영 설정, 자동 확인)
+
+멀티시그    2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp
+가드 설정   F24BukyF3uZiJRCJ3MsYxeB2NAn4DZN8GWJuxDzFVx5c
+기준 시각   1797099860 (클러스터 블록 시각)
+정책 권한자 Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe
+증명자      4iVx1eGVcfHbcA8ur6jdKFkF7Hxo9CPCE7uPf1XU2ki8
+정책        지연 60초, 탈출 대기 604800초, 상한 500000000 lamports / 3600초, 새 주소 상한 150000000 lamports
+대기 중 정책 없음
+탈출 요청   없음
+
+실행 대기 안건 없음 (Squads에서 Approved로 남은, 가드가 검토한 안건)
+가드가 검토한 안건: 없음
+
+읽기만 했어요. 서명하거나 거래를 보내지 않아요.
+[종료 코드 0]
+
+$ kova watch ChRwf63tHmYkkK4bCEno2FNmDapTHJ6mxEvW8x9Q49cG --rpc devnet
+api.devnet.solana.com 에서 ChRwf63tHmYkkK4bCEno2FNmDapTHJ6mxEvW8x9Q49cG 읽는 중…
+가드 프로그램 74kJ…KvoX (개발 모드, 대기 단축, 자동 확인)
+오류: 가드 설정 계정이 12-12 이전 빌드(빌드 D 이하, 1842바이트)의 레이아웃이에요. 지금 코드(2129바이트)로는 읽지 못해요. 옛 빌드 설치는 탈출 뒤 새 빌드로 다시 설치하세요
+[종료 코드 1]
+
+$ kova watch AsfmmAJsYScL1ZrgQFGoPT3AUCc3LSAbej36Uk7gd68W --rpc devnet
+api.devnet.solana.com 에서 AsfmmAJsYScL1ZrgQFGoPT3AUCc3LSAbej36Uk7gd68W 읽는 중…
+가드 프로그램 AQvb…skSQ (운영 설정, 자동 확인)
+오류: 가드 설정 계정이 12-12 이전 빌드(빌드 D 이하, 1842바이트)의 레이아웃이에요. 지금 코드(2129바이트)로는 읽지 못해요. 옛 빌드 설치는 탈출 뒤 새 빌드로 다시 설치하세요
+[종료 코드 1]
+

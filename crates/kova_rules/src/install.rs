@@ -81,6 +81,9 @@ pub enum InstallReason {
     NotFresh(u64),
     /// no Vote member other than the guard: `initialize` refuses with 6014 NotCustomer
     NoCustomer,
+    /// time_lock above 0 (F4, 12-12): `initialize` refuses with TimeLockNotZero, since the
+    /// guard's exit path cannot run on such a multisig
+    TimeLockNotZero(u32),
     /// the spending limit lookup failed
     SpendingLimitUnknown,
     /// the guard config lookup failed
@@ -94,6 +97,7 @@ impl InstallReason {
             InstallReason::NotStructureB(_) => "not_structure_b",
             InstallReason::NotFresh(_) => "not_fresh",
             InstallReason::NoCustomer => "no_customer",
+            InstallReason::TimeLockNotZero(_) => "time_lock_not_zero",
             InstallReason::SpendingLimitUnknown => "spending_limit_unknown",
             InstallReason::GuardUnknown => "guard_unknown",
         }
@@ -111,6 +115,9 @@ impl InstallReason {
                 "안건 기록이 있어요(transaction_index {n}). 가드 initialize가 6015(NotFresh)로 거부해요. 새 멀티시그를 만들어 자산을 옮긴 뒤 설치하세요."
             ),
             InstallReason::NoCustomer => "가드 말고 투표 권한을 가진 고객 멤버가 없어요. 가드 initialize가 6014(NotCustomer)로 거부해요.".into(),
+            InstallReason::TimeLockNotZero(t) => format!(
+                "time_lock이 {t}초예요. 가드의 탈출은 승인과 실행을 한 명령에서 하므로 time_lock 0이 필요해요. 가드 initialize가 TimeLockNotZero로 거부해요."
+            ),
             InstallReason::SpendingLimitUnknown => {
                 "지출 한도(spending limit)를 확인하지 못해 설치 가능 여부를 판단할 수 없어요. 다시 시도하거나 다른 RPC를 쓰세요.".into()
             }
@@ -145,6 +152,9 @@ pub fn install_check(ms: &Multisig, guard_signer: &Key, report: &Report, guard: 
         let customer = ms.members.iter().any(|m| &m.key != guard_signer && m.mask & PERM_VOTE != 0);
         if !customer {
             blocked.push(InstallReason::NoCustomer);
+        }
+        if ms.time_lock > 0 {
+            blocked.push(InstallReason::TimeLockNotZero(ms.time_lock));
         }
     }
     if spending_limits == Lookup::Failed {

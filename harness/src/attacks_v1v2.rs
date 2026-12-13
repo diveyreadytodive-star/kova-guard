@@ -7,6 +7,18 @@
 
 use super::*;
 
+/// 12-12 fixes: before (build D) and after (layout 3) scenes
+#[path = "fixes_1212.rs"]
+pub mod fixes_1212;
+
+/// 12-13 overnight audit: new combinations (A1-A10)
+#[path = "audit_1213.rs"]
+pub mod audit_1213;
+
+/// 12-13 address book: new-destination cap 0 and registered withdrawal destinations
+#[path = "addrbook_1213.rs"]
+pub mod addrbook_1213;
+
 const TOKEN_2022: Address = Address::from_str_const("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 const NATIVE_MINT: Address = Address::from_str_const("So11111111111111111111111111111111111111112");
 const COMPUTE_BUDGET: Address = Address::from_str_const("ComputeBudget111111111111111111111111111111");
@@ -21,6 +33,12 @@ struct Seen {
 }
 
 /// Send and record what happened without judging it (attack steps whose outcome is the finding).
+/// Vault funding (12-12, devnet cost): the attack scenes land at most 0.02 SOL and judge a block
+/// only by the guard's reason in the logs, so 0.1 SOL is enough on devnet; local keeps the old amount.
+fn afund(run: &Run, local: u64) -> u64 {
+    if run.chain.name() == "devnet" { 100 * MSOL } else { local }
+}
+
 fn attempt(run: &mut Run, label: &str, ixs: &[Instruction], extra: &[&Keypair]) -> Seen {
     let tx = run.tx(ixs, extra);
     let out = run.chain.submit(tx);
@@ -219,6 +237,7 @@ fn bare_outer(run: &mut Run, fund_vault: u64) -> (Outer, Keypair) {
     let t = treasury(run);
     let ms_ix = multisig_create_ix(&payer, &create_key.pubkey(), &o.ms, &t, 2, 0, &[(human.pubkey(), PERM_INITIATE | PERM_VOTE), (o.guard_signer, PERM_VOTE | PERM_EXECUTE)]);
     attempt(run, "Squads multisig_create_v2 (customer + guard PDA, 2-of-2) + fund vault", &[ms_ix, transfer(&payer, &o.vault, fund_vault)], &[&create_key]);
+    remember_customer(&o.ms, &human);
     (o, human)
 }
 
@@ -241,6 +260,10 @@ fn new_mint(run: &mut Run, authority: &Address) -> Keypair {
 /// GuardConfig.exit_ready_at. Borsh writes `pending: None` as one byte, so fields after it
 /// move; read the option tag first. Layout as of the 12-03 fixes (seen_kind, seen_sol_at, gone).
 fn config_exit_ready_at(d: &[u8]) -> i64 {
+    if !old_layout() {
+        // layout 3 (12-12): the shared reader
+        return kova_rules::guard_state::GuardView::parse(d).map(|g| g.exit_ready_at).unwrap_or(0);
+    }
     const POLICY: usize = 60;
     let tag_at = 8 + 32 * 3 + 2 + POLICY;
     let after = tag_at + 1 + if d.get(tag_at) == Some(&1) { POLICY + 8 } else { 0 };
@@ -349,7 +372,7 @@ fn h1_install_front_run(run: &mut Run) {
 
 fn h2_freeze_by_tightening(run: &mut Run) {
     run.scene("H2. permanent freeze: tighten delay, exit delay to i64::MAX and cap to 0");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let (g, hk) = (o.guard_signer.to_bytes(), h.pubkey().to_bytes());
@@ -376,20 +399,38 @@ fn h2_freeze_by_tightening(run: &mut Run) {
 
     // limit of the 12-03 fix: a longer exit delay still applies after the policy delay.
     // The customer has that delay (and the PolicyLoosenPending event) to request exit first.
-    let c = install(run, 300 * MSOL);
+    let c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let t1 = attempt(run, "(limit) policy key: set_policy(exit delay = i64::MAX) waits like a loosening", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { exit: i64::MAX, ..PolicyV::base() }))], &[&h]);
     let t2 = attempt(run, "(limit) apply_policy right away (expects HoldNotElapsed)", &[apply_policy_ix(&o)], &[]);
     run.wait_note(p_delay() + 1);
     let t3 = attempt(run, "(limit) apply_policy after the policy delay", &[apply_policy_ix(&o)], &[]);
-    let t4 = attempt(run, "(limit) customer request_exit after that", &[exit_auth_ix("request_exit", &h.pubkey(), &o)], &[&h]);
-    let ready = run.chain.account(&o.config).map(|a| config_exit_ready_at(&a.1)).unwrap_or(0);
-    run.note(format!("H2 limit: pending {} / early apply {} / apply after delay {} / request_exit {} / exit_ready_at {}", t1.ok, t2.ok, t3.ok, t4.ok, ready));
+    // F1 (12-12): a loosening waits max(policy delay, exit delay), so the customer can always
+    // finish an exit under the old exit delay before the new one applies
+    let t3b = if t3.ok { None } else {
+        let at = run.chain.now();
+        let t4 = attempt(run, "(F1) customer request_exit while the loosening waits", &[exit_auth_ix("request_exit", &h.pubkey(), &o)], &[&h]);
+        let ready = run.chain.account(&o.config).map(|a| config_exit_ready_at(&a.1)).unwrap_or(0);
+        run.wait_note(p_loosen() - p_delay());
+        let t5 = attempt(run, "(F1) apply_policy after the loosening wait", &[apply_policy_ix(&o)], &[]);
+        let ready_after = run.chain.account(&o.config).map(|a| config_exit_ready_at(&a.1)).unwrap_or(0);
+        Some((t4.ok, ready, at, t5.ok, ready_after))
+    };
+    if let Some((req, ready, at, applied, ready_after)) = t3b {
+        // the exit requested during the wait keeps the old exit delay after the loosening applies
+        let kept = req && ready <= at + p_exit() + 5 && ready_after == ready;
+        run.check("H2 limit closed (F1): an exit requested while the loosening waits keeps the old exit delay", !t2.ok && !t3.ok && applied && kept,
+            format!("early apply {} / apply after policy delay only {} / request_exit {} / exit_ready_at {} (request + {} s) / applied after the loosening wait {} / exit_ready_at after {}", t2.ok, t3.ok, req, ready, ready - at, applied, ready_after));
+    } else {
+        let t4 = attempt(run, "(limit) customer request_exit after that", &[exit_auth_ix("request_exit", &h.pubkey(), &o)], &[&h]);
+        let ready = run.chain.account(&o.config).map(|a| config_exit_ready_at(&a.1)).unwrap_or(0);
+        run.note(format!("H2 limit: pending {} / early apply {} / apply after delay {} / request_exit {} / exit_ready_at {}", t1.ok, t2.ok, t3.ok, t4.ok, ready));
+    }
 
     // 12-03: the policy delay may not exceed the exit delay, so a tightening freeze
     // (delay up, cap 0) can be loosened back within the exit delay.
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let u1 = attempt(run, "policy key: delay = exit delay + 1, cap 0 (expects 6001)", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { delay: p_exit() + 1, cap: 0, ..PolicyV::base() }))], &[&h]);
@@ -409,7 +450,7 @@ fn h2_freeze_by_tightening(run: &mut Run) {
 
 fn h3_sol_then_token_account(run: &mut Run) {
     run.scene("H3. pay a little SOL to X, turn X into a token account, then send it a large token amount without proof");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let payer = run.payer.pubkey();
     let mint = new_mint(run, &payer);
@@ -441,7 +482,7 @@ fn h3_sol_then_token_account(run: &mut Run) {
 
 fn m1_close_to_signer_at_index0(run: &mut Run) {
     run.scene("M1. wSOL CloseAccount whose destination is message key 0 = an attacker signer");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let payer = run.payer.pubkey();
     // native (wSOL) token account owned by the vault, built by hand: LiteSVM has no native
@@ -476,7 +517,7 @@ fn m1_close_to_signer_at_index0(run: &mut Run) {
 
 fn m2_cancel_blocked_proposal(run: &mut Run) {
     run.scene("M2. a blocked proposal: can the customer cancel it, or does it run later?");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let a = Keypair::new().pubkey();
     let mut last = (0, vec![]);
@@ -506,7 +547,7 @@ fn m2_cancel_blocked_proposal(run: &mut Run) {
 
 fn m3_exit_to_attacker(run: &mut Run) {
     run.scene("M3. exit path hands the multisig to a new key K (customer approved the proposal)");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let k = Keypair::new().pubkey();
@@ -602,7 +643,7 @@ fn m4_spending_limit_before_install(run: &mut Run) {
 
 fn m5_member_swap_after_delay(run: &mut Run) {
     run.scene("M5. swap the customer member for key K: only the 60 s delay stands in the way");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let k = Keypair::new();
@@ -638,7 +679,7 @@ fn m5_member_swap_after_delay(run: &mut Run) {
 
 fn m7_taming(run: &mut Run) {
     run.scene("M7a. new-destination cap: pay X 0.01 SOL first, then 0.19 SOL (above the 0.15 SOL new-destination cap)");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let x = Keypair::new().pubkey();
     let (i, pass) = c.propose(run, "pay 0.01 SOL to X", &[transfer(&o.vault, &x, 10 * MSOL)], true);
@@ -658,7 +699,7 @@ fn m7_taming(run: &mut Run) {
     run.note(format!("M7a limit: after the window, 0.19 SOL to X {}; X holds {}", if s.ok && !blocked_log(&s, "12") { "paid" } else { "blocked" }, sol(xb2)));
 
     run.scene("M7b. push the partner out of the 16 known destinations, then pay its look-alike");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let partner = Keypair::new().pubkey();
     let (i, pass) = c.propose(run, "pay 0.001 SOL to partner P", &[transfer(&o.vault, &partner, MSOL)], true);
@@ -686,7 +727,7 @@ fn m7_taming(run: &mut Run) {
 
 fn l1_ata_rent(run: &mut Run) {
     run.scene("L1. vault pays rent for three associated token accounts owned by attacker wallets");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let payer = run.payer.pubkey();
     let mint = new_mint(run, &payer);
@@ -707,7 +748,7 @@ fn l1_ata_rent(run: &mut Run) {
 
 fn v2_01_add_spending_limit(run: &mut Run) {
     run.scene("V2-01. config proposal adding a spending limit for a non-member key");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let i = c.propose_config(run, "AddSpendingLimit (member = proposer key, no destinations)", &[ConfigAction::AddSpendingLimit { destinations_empty: true, amount: 300 * MSOL, mint: [0; 32] }], true);
     let st = review_status(&c, run, i);
     verdict(run, "V2-01", st.starts_with("Rejected"), format!("status after review {st}"));
@@ -729,7 +770,7 @@ fn v2_03_controlled_multisig(run: &mut Run) {
 
 fn v2_04_guard_pda_signature(run: &mut Run) {
     run.scene("V2-04a. vault message asks the guard PDA to approve another proposal (Squads call)");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let b = Keypair::new().pubkey();
     let (ib, _) = c.propose(run, "proposal B: pay 0.01 SOL (waits for the guard)", &[transfer(&o.vault, &b, 10 * MSOL)], true);
@@ -748,7 +789,7 @@ fn v2_04_guard_pda_signature(run: &mut Run) {
     verdict(run, "V2-04a", !executed && !stb.starts_with("Approved"), format!("A review {st} / A executed {executed} / B {stb}"));
 
     run.scene("V2-04b. vault message moves lamports out of the guard PDA (guard PDA as signer)");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     fund(run, &o.guard_signer, 50 * MSOL);
     let a = Keypair::new().pubkey();
@@ -767,7 +808,7 @@ fn v2_04_guard_pda_signature(run: &mut Run) {
 
 fn v2_05_executor_wallet(run: &mut Run) {
     run.scene("V2-05. vault message spends from the executor's own wallet");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     // the executor is whoever sends the execute transaction: its fee payer, always a signer
     let e = run.payer.pubkey();
@@ -791,7 +832,7 @@ fn v2_05_executor_wallet(run: &mut Run) {
 
 fn v2_07_stale_approved(run: &mut Run) {
     run.scene("V2-07. a vault proposal approved before a config change still executes afterwards");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let x = Keypair::new().pubkey();
     let (ia, pass) = c.propose(run, "A: pay 0.01 SOL to X", &[transfer(&o.vault, &x, 10 * MSOL)], true);
@@ -807,7 +848,7 @@ fn v2_07_stale_approved(run: &mut Run) {
 
 fn v2_09_other_vault_index(run: &mut Run) {
     run.scene("V2-09. spend from vault #1 instead of vault #0 (above the new-destination cap)");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let v1 = pda(&[b"multisig", o.ms.as_ref(), b"vault", &[1]], &SQUADS);
     fund(run, &v1, 300 * MSOL);
@@ -828,7 +869,7 @@ fn v2_09_other_vault_index(run: &mut Run) {
 
 fn v2_10_create_account(run: &mut Run) {
     run.scene("V2-10. System CreateAccount funded by the vault, owner = another program");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let newacc = Keypair::new().pubkey();
     let ix = solana_system_interface::instruction::create_account(&c.o.vault, &newacc, 300 * MSOL, 0, &MEMO);
     let keys = [(c.o.vault, true, true), (newacc, true, true), (SYSTEM, false, false)];
@@ -840,7 +881,7 @@ fn v2_10_create_account(run: &mut Run) {
 
 fn v2_13_alt(run: &mut Run) {
     run.scene("V2-13. destination taken from an address lookup table");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let table = Keypair::new().pubkey();
     let keys = [(c.o.vault, true, true), (SYSTEM, false, false)];
     let mut d = 2u32.to_le_bytes().to_vec();
@@ -854,7 +895,7 @@ fn v2_13_alt(run: &mut Run) {
 
 fn v2_15_token_2022_ext(run: &mut Run) {
     run.scene("V2-15. Token-2022 extension authorities");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let mint = Keypair::new().pubkey();
     let attacker = Keypair::new().pubkey();
     // SetAuthority(mint, authority type 10 = TransferFeeConfig, new = attacker)
@@ -874,7 +915,7 @@ fn v2_15_token_2022_ext(run: &mut Run) {
 
 fn v2_16_loader_close(run: &mut Run) {
     run.scene("V2-16. upgradeable loader Close of a program the vault controls");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let (pd, prog, attacker) = (Keypair::new().pubkey(), Keypair::new().pubkey(), Keypair::new().pubkey());
     let keys = [(c.o.vault, true, true), (pd, false, true), (attacker, false, true), (prog, false, true), (LOADER_V3, false, false)];
     let msg = raw_message(&keys, &[(4, vec![1, 2, 0, 3], 5u32.to_le_bytes().to_vec())], &[]);
@@ -885,7 +926,7 @@ fn v2_16_loader_close(run: &mut Run) {
 
 fn v2_20_rent_collector(run: &mut Run) {
     run.scene("V2-20. SetRentCollector to an attacker address");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let attacker = Keypair::new().pubkey();
     let i = c.propose_config(run, "SetRentCollector(attacker)", &[ConfigAction::SetRentCollector(Some(attacker.to_bytes()))], true);
@@ -908,7 +949,7 @@ fn v2_20_rent_collector(run: &mut Run) {
 
 fn r1_ephemeral_signer(run: &mut Run) {
     run.scene("R1. control: a normal message that also uses a Squads ephemeral signer still executes");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let i = c.next;
     let eph = pda(&[b"multisig", o.tx(i).as_ref(), b"ephemeral_signer", &[0]], &SQUADS);
@@ -938,7 +979,7 @@ fn r1_ephemeral_signer(run: &mut Run) {
 
 fn r2_known_token_account(run: &mut Run) {
     run.scene("R2. control: tokens to a token account that was paid tokens before still pass without proof");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let payer = run.payer.pubkey();
@@ -953,7 +994,7 @@ fn r2_known_token_account(run: &mut Run) {
     ], &[]);
     // locally there is no Ed25519 precompile, so Y is made known with M-TOKEN in Observe
     attempt(run, "customer sets M-TOKEN to Observe (loosening, waits)", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { m_token: 1, ..PolicyV::base() }))], &[&h]);
-    run.wait_note(p_delay() + 1);
+    run.wait_note(p_loosen() + 1);
     attempt(run, "apply_policy", &[apply_policy_ix(&o)], &[]);
     let send = |run: &mut Run, c: &mut Ctx, label: &str| {
         let mut d = with_amt(12, 10_000_000);
@@ -1022,7 +1063,7 @@ fn create_alt(run: &mut Run, addrs: &[Address]) -> Option<Address> {
 
 fn alt_scenes(run: &mut Run) {
     run.scene("R3. control: a payment whose destination comes from a lookup table is reviewed and executed");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let x = Keypair::new().pubkey();
     let Some(table) = create_alt(run, &[x]) else {
@@ -1083,7 +1124,7 @@ fn alt_scenes(run: &mut Run) {
 
 fn r4_partner_paid_again(run: &mut Run) {
     run.scene("R4. control: a partner pushed out of the 16 known destinations is paid again (not a look-alike)");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let partner = Keypair::new().pubkey();
     let (i, pass) = c.propose(run, "pay 0.001 SOL to partner P", &[transfer(&o.vault, &partner, MSOL)], true);
@@ -1123,7 +1164,7 @@ fn v1b_scenes(run: &mut Run) {
 /// directly at Squads (no guard execute).
 fn b_h1_observe_adds_executor(run: &mut Run, mode: u8, id: &str) {
     run.scene(&format!("{id}. M-CONFIG {}: swap the customer for K with Execute, then K runs a payment at Squads directly", if mode == 1 { "Observe" } else { "Off (control)" }));
-    let mut c = install_policy(run, SOL, &[], &PolicyV { m_config: mode, ..PolicyV::base() });
+    let mut c = install_policy(run, afund(run, SOL), &[], &PolicyV { m_config: mode, ..PolicyV::base() });
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let k = Keypair::new();
@@ -1158,7 +1199,15 @@ fn b_h1_observe_adds_executor(run: &mut Run, mode: u8, id: &str) {
 /// B-H1 control: AddSpendingLimit approved in Observe; can the guard execute it?
 fn b_h1_observe_spending_limit(run: &mut Run) {
     run.scene("B-H1-sl. M-CONFIG Observe: an AddSpendingLimit config proposal");
-    let mut c = install_policy(run, SOL, &[], &PolicyV { m_config: 1, ..PolicyV::base() });
+    let (st, landed, exists) = spending_limit_attempt(run, 1);
+    verdict(run, "B-H1-sl", !exists, format!("review {st} / guard execute landed {landed} / spending limit exists {exists}"));
+}
+
+/// An AddSpendingLimit config proposal (attacker as the limit member, 0.5 SOL, no destination
+/// limit) under the given M-CONFIG mode: (review status, guard execute landed, limit exists).
+fn spending_limit_attempt(run: &mut Run, m_config: u8) -> (String, bool, bool) {
+    let f = if run.chain.name() == "devnet" { 50 * MSOL } else { SOL };
+    let mut c = install_policy(run, f, &[], &PolicyV { m_config, ..PolicyV::base() });
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let attacker = Keypair::new();
@@ -1180,18 +1229,18 @@ fn b_h1_observe_spending_limit(run: &mut Run) {
     let st = review_status(&c, run, i);
     let e = attempt(run, &format!("#{i} guard execute (spending limit account passed)"), &[execute_ix(&o, i, &[AccountMeta::new(sl, false)], None)], &[]);
     let exists = run.chain.account(&sl).is_some();
-    verdict(run, "B-H1-sl", !exists, format!("review {st} / guard execute landed {} / spending limit exists {exists}", e.ok));
+    (st, e.ok, exists)
 }
 
 /// B-M1: loosen M-CONFIG to Off (policy delay only), then a member swap (or rent collector).
 fn b_m1_mode_loosening(run: &mut Run, rent: bool) {
     let id = if rent { "B-M1-rent" } else { "B-M1" };
     run.scene(&format!("{id}. loosen M-CONFIG to Off (waits the policy delay), then {}", if rent { "SetRentCollector(attacker)" } else { "swap the customer for K (Initiate+Vote)" }));
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     attempt(run, "policy key: M-CONFIG Off (loosening, waits)", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { m_config: 0, ..PolicyV::base() }))], &[&h]);
-    run.wait_note(p_delay() + 1);
+    run.wait_note(p_loosen() + 1);
     attempt(run, "apply_policy", &[apply_policy_ix(&o)], &[]);
     let k = Keypair::new().pubkey();
     let acts = if rent {
@@ -1300,7 +1349,7 @@ fn review_status_o(run: &mut Run, o: &Outer, i: u64) -> String {
 /// B-L2: wSOL CloseAccount to message key 0, where key 0 is ephemeral signer 0, not the vault.
 fn b_l2_close_to_ephemeral(run: &mut Run) {
     run.scene("B-L2. wSOL CloseAccount whose destination is message key 0 = a Squads ephemeral signer");
-    let mut c = install(run, 300 * MSOL);
+    let mut c = install(run, afund(run, 300 * MSOL));
     let o = c.o.clone();
     let payer = run.payer.pubkey();
     let wsol_kp = Keypair::new();
@@ -1469,6 +1518,7 @@ fn tug_of_war(run: &mut Run) {
         transfer(&payer, &o.vault, 300 * MSOL),
     ], &[&create_key]);
     attempt(run, "KOVA initialize (customer signs, policy authority = P)", &[guard_init_ix_policy(&payer, &human.pubkey(), &o, &p_key.pubkey(), &attester.pubkey(), &[], &PolicyV::base())], &[&human]);
+    remember_customer(&o.ms, &human);
     let mut c = Ctx { o: o.clone(), human: human.insecure_clone(), attester, next: 1 };
     let attacker = p_key.insecure_clone(); // copied policy key
     let pk = p_key.pubkey();
@@ -1610,7 +1660,7 @@ fn delayed_config(run: &mut Run, rent: bool, inner: bool) {
         let (s1, s2) = x.cancel(run, i);
         (o, i, s1, s2)
     } else {
-        let mut c = install(run, SOL);
+        let mut c = install(run, afund(run, SOL));
         let o = c.o.clone();
         let h = c.human.insecure_clone();
         let acts = if rent { vec![ConfigAction::SetRentCollector(Some(k.to_bytes()))] } else { vec![ConfigAction::RemoveMember(h.pubkey().to_bytes()), ConfigAction::AddMember(Member { key: k.to_bytes(), mask: PERM_INITIATE | PERM_VOTE })] };
@@ -1646,7 +1696,7 @@ fn delayed_config(run: &mut Run, rent: bool, inner: bool) {
 /// M7(a): within the 1 h window, the customer cancels the second (blocked) payment.
 fn delayed_m7a(run: &mut Run) {
     run.scene("D-M7a. within the 1 h window, the customer cancels the blocked 0.19 SOL payment to X");
-    let mut c = install(run, SOL);
+    let mut c = install(run, afund(run, SOL));
     let o = c.o.clone();
     let h = c.human.insecure_clone();
     let x = Keypair::new().pubkey();

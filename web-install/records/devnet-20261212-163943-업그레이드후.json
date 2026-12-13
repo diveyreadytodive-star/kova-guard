@@ -1,0 +1,239 @@
+{
+  "rpc": "https://api.devnet.solana.com",
+  "label": "업그레이드후",
+  "stamp": "20261212-163943",
+  "guard": {
+    "program": "AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ",
+    "programData": "EVDmBFW3Qo8mCWoq9c1Agsh8JXUR4vtex2EeAPhX3NeB",
+    "deploySlot": "532183556",
+    "elfSha256": "437c0541b626e88c3259a9acc25cb88491fab91e2c556d26285678826ff20121",
+    "elfBytes": 480945
+  },
+  "payer": "4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T",
+  "A": "3pqwYxr49ytLSue9JXDhNACrQEsE617CL1n68Xyb4Byf",
+  "B": "4iVx1eGVcfHbcA8ur6jdKFkF7Hxo9CPCE7uPf1XU2ki8",
+  "keysDir": "verify/.cache/devnet-runs/20261212-114212-업그레이드전/",
+  "council": "AuWvzrRZctxfDSuSzLdHUEArZs9ewtbXofFmNJEr99UN",
+  "councilVault": "Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe",
+  "outer": "2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp",
+  "outerVault": "AoFG4FsEw7y53mgB8nhHx22bh9zecJBk4bNfCSwYajZJ",
+  "guardSigner": "E9YWRzQ9bSeUZTsrX2SrAQ76isjaE3ksK5cXQTp1Svjz",
+  "config": "F24BukyF3uZiJRCJ3MsYxeB2NAn4DZN8GWJuxDzFVx5c",
+  "book": "6FmeofpSEcmj89MSLonQRNXreekoeqfnL8vGDQvLYVEP",
+  "index": "1",
+  "score": {
+    "code": 0,
+    "out": "\n멀티시그  2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp\n구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous\n안건 번호  0\n가드      설치됨\n  정책 권한자  Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe  (이 멀티시그 멤버)\n  증명자       4iVx1eGVcfHbcA8ur6jdKFkF7Hxo9CPCE7uPf1XU2ki8  (멤버 아님)\n  독립 증명자: 증명자가 이 멀티시그 멤버가 아니에요.\n  설치한 쪽이 정한 키예요. 내가 정한 키와 다르면 다른 사람이 먼저 설치한 것이니 이 멀티시그를 쓰지 마세요.\n\n멤버\n  Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe  제안·투표      PDA(다른 프로그램)\n  E9YWRzQ9bSeUZTsrX2SrAQ76isjaE3ksK5cXQTp1Svjz  투표·실행      PDA(다른 프로그램)  ← KOVA 가드\nvault\n  #0  AoFG4FsEw7y53mgB8nhHx22bh9zecJBk4bNfCSwYajZJ  0 SOL (계정 없음)\n\n점수 100/100 (확인 못 한 항목 3개 → 실제 점수는 이보다 낮을 수 있음)\n가드 설치 설치돼 있음\n  확인한 범위에서 발견된 항목 없음\n\n확인 범위\n  [확인] 가드             가드 멤버와 설정 계정 확인 (F24BukyF3uZiJRCJ3MsYxeB2NAn4DZN8GWJuxDzFVx5c)\n  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)\n  [확인] spending limit 0개\n  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개\n  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program\n  [확인] 업그레이드 권한       관련 프로그램 0개\n  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계\n  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상\n  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)\n\n범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.\napi.devnet.solana.com 에서 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp 읽는 중…\n",
+    "cmd": "kova score 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp --guard-program AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ --rpc https://api.devnet.solana.com"
+  },
+  "single": {
+    "outer": "FFNsfBAZFRSV953RhKP8PngJ4dXrnDS3EHpnQMdf7fiQ",
+    "config": "HhpGgeTVeZNGZ2cdEzsAKy1cTjqnXeEB86r2Gcc5AYeW"
+  },
+  "singleScore": {
+    "code": 0,
+    "out": "\n멀티시그  FFNsfBAZFRSV953RhKP8PngJ4dXrnDS3EHpnQMdf7fiQ\n구성      2-of-2 (투표 멤버 2명), time_lock 0초, autonomous\n안건 번호  0\n가드      설치됨\n  정책 권한자  3pqwYxr49ytLSue9JXDhNACrQEsE617CL1n68Xyb4Byf  (이 멀티시그 멤버)\n  증명자       3pqwYxr49ytLSue9JXDhNACrQEsE617CL1n68Xyb4Byf  (이 멀티시그 멤버)\n  독립 증명자 아님: 같은 쪽이 승인과 증명을 함께 쥐어요.\n  설치한 쪽이 정한 키예요. 내가 정한 키와 다르면 다른 사람이 먼저 설치한 것이니 이 멀티시그를 쓰지 마세요.\n\n멤버\n  5AokfPWLQr17jXYu497UAESet1zmbvXBuUmi3CYHhzz  투표·실행      PDA(다른 프로그램)  ← KOVA 가드\n  3pqwYxr49ytLSue9JXDhNACrQEsE617CL1n68Xyb4Byf  제안·투표      단일 키\nvault\n  #0  9HAjA6wxQC7dHzH495VV4QwpDUcaqtMEiEMuDBsy6p4N  0 SOL (계정 없음)\n\n점수 100/100 (확인 못 한 항목 3개 → 실제 점수는 이보다 낮을 수 있음)\n가드 설치 설치돼 있음\n  확인한 범위에서 발견된 항목 없음\n\n확인 범위\n  [확인] 가드             가드 멤버와 설정 계정 확인 (HhpGgeTVeZNGZ2cdEzsAKy1cTjqnXeEB86r2Gcc5AYeW)\n  [확인] vault 범위       지정한 vault #0만 조회함. 다른 vault의 잔액, stake, 토큰, 업그레이드 권한은 이 결과에 없음 (--vaults 0,1 처럼 지정)\n  [확인] spending limit 0개\n  [확인] stake 권한       단일 키 withdrawer 0개, vault withdrawer 0개\n  [실패] 토큰 위임          RPC 오류: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA excluded from account secondary indexes; this RPC method unavailable for key. If you're trying to query the Token Program, please refer to: https://docs.triton.one/chains/solana/token-program\n  [확인] 업그레이드 권한       관련 프로그램 0개\n  [못 봄] durable nonce  System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음. 멤버 거래 기록 분석은 다음 단계\n  [못 봄] 프로토콜 admin     프로토콜마다 admin 위치가 달라 규칙만으로는 못 찾음 → --trace(AI 코드 추적) 대상\n  [해당 없음] 핫월렛 출금 증명      멀티시그 입력에는 해당 없음 (단일 키 지갑 진단은 다음 단계)\n\n범위: 권한과 설정 위험만 봐요. 프로그램 코드 버그, 오프체인 키 관리는 진단하지 않아요.\napi.devnet.solana.com 에서 FFNsfBAZFRSV953RhKP8PngJ4dXrnDS3EHpnQMdf7fiQ 읽는 중…\n",
+    "cmd": "kova score FFNsfBAZFRSV953RhKP8PngJ4dXrnDS3EHpnQMdf7fiQ --guard-program AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ --rpc https://api.devnet.solana.com"
+  },
+  "cost": "0.035275 SOL",
+  "left": {
+    "A": "0.264735 SOL",
+    "B": "0.29999 SOL"
+  },
+  "steps": [
+    {
+      "no": "0",
+      "who": "지불자",
+      "what": "임원 A, B 를 0.3 SOL 까지 채움",
+      "sig": "VqBJKMK9rAkigq8jdVnBgSvNEv8QRkU7D29m2BHdtCABXaqJpUSWTrBH4buRQH8ZujNhXfsLcjtHNDzQeE2or5b",
+      "note": "",
+      "at": "16:39:47"
+    },
+    {
+      "no": "1",
+      "who": "임원 A",
+      "what": "지갑 연결 (시험 키 A, 화면의 지갑 팝업 자리)",
+      "sig": null,
+      "note": "",
+      "at": "16:39:47"
+    },
+    {
+      "no": "2",
+      "who": "임원 A",
+      "what": "임원회 2-of-2 멀티시그 생성 (멤버 A, B)",
+      "sig": "5JFGZwX83wfsEAToYUV6MrqdyocL6uCGtmLrCRcwJd4JQRStpfr9B8QvGwFn6uGajrVysj27wu7WmQTLAyewi97a",
+      "note": "임원회 AuWvzrRZctxfDSuSzLdHUEArZs9ewtbXofFmNJEr99UN, vault Bn1jQUJ5Qg3iDV48PDSpFpsztjadpZzcaTvPrTgb6gAe",
+      "at": "16:39:49"
+    },
+    {
+      "no": "3",
+      "who": "임원 A",
+      "what": "바깥 autonomous 2-of-2 생성 (임원회 vault: Initiate Vote, 가드 PDA: Vote Execute)",
+      "sig": "4eHvbdHKDBxwym9Fs5sZvnUM1kZN5YuL2zcYSHvxPfzMmfZjHqqghBRGuD9PqAVbDGcZF8sASHoRR2mV5XpSDqE7",
+      "note": "바깥 멀티시그 2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp",
+      "at": "16:39:51"
+    },
+    {
+      "no": "4",
+      "who": "임원 A",
+      "what": "임원회 안건 #1 \"KOVA 장착\" (내용: 가드 initialize) 생성과 첫 승인",
+      "sig": "2kR3Dy7fSdK8W1Jz3QyyJZvek8s1Jb56KT9RzD3WzwHh68Et8vmoWapM4fu7uuRyD5zTNSynxLu8YHNQ2ZdgDr98",
+      "note": "임원회 vault 에 0.017321 SOL 채움 (설정 계정 임대료)",
+      "at": "16:40:01"
+    },
+    {
+      "no": "5",
+      "who": "임원 B",
+      "what": "안건 #1 승인 (2/2)",
+      "sig": "2Ex8LigA4m5rFkmE9r8h9Md6MPjRvcgPQNBUe6mKkJ3gWVue3kC9Vg2Q5WcyvGZdRSg7vZp9VQnAWCHokokrzdcs",
+      "note": "",
+      "at": "16:40:06"
+    },
+    {
+      "no": "6",
+      "who": "임원 B",
+      "what": "안건 #1 실행 (임원회 vault 가 가드 initialize 에 서명)",
+      "sig": "5p4YbDFVSPtxXeYFiUByFNPFN1rZy6roLb96tESW1iSkq96LcEsh8vKQtenni8WfASds3rSoDprevM11Q2RRquTK",
+      "note": "",
+      "at": "16:40:09"
+    },
+    {
+      "no": "7",
+      "who": "누구나",
+      "what": "결과 읽기: 가드 설정 계정, 정책",
+      "sig": null,
+      "note": "설정 계정 F24BukyF3uZiJRCJ3MsYxeB2NAn4DZN8GWJuxDzFVx5c",
+      "at": "16:40:10"
+    },
+    {
+      "no": "3s",
+      "who": "고객 지갑 (A)",
+      "what": "단일 지갑 경로: 바깥 2-of-2 생성 (고객 지갑: Initiate Vote, 가드 PDA: Vote Execute)",
+      "sig": "5m89mAy9qK5jERizLPob8h8GfdyMe9rbfitxj77rVYxSHG7ZYnfraKyF58o6GuowPghnBxFZyhepREzdpDDNEeBx",
+      "note": "바깥 멀티시그 FFNsfBAZFRSV953RhKP8PngJ4dXrnDS3EHpnQMdf7fiQ",
+      "at": "16:40:18"
+    },
+    {
+      "no": "4s",
+      "who": "고객 지갑 (A)",
+      "what": "단일 지갑 경로: 가드 initialize 에 바로 서명",
+      "sig": "25zwNp9jSsdH2UhhHnsVHzzAbKFmpCGk3ZJhf7pHuPhuQWKZj5z2si1iN8GSLYi4Ai2yzz1mfdNMxHe39xeGYn1F",
+      "note": "",
+      "at": "16:40:22"
+    },
+    {
+      "no": "회수",
+      "who": "임원 A",
+      "what": "남은 0.26473 SOL 를 4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T 로 돌려줌",
+      "sig": "2FyQnQsRT5skH4vNEeTJbzyiamMGizrV6NyLePoybkLck8qxVRNSSaLMgUL38Zb2D1GVZ4yzkDqNr44qyQNX6eBB",
+      "note": "",
+      "at": "16:40:28"
+    },
+    {
+      "no": "회수",
+      "who": "임원 B",
+      "what": "남은 0.299985 SOL 를 4VG6wXfgJLJFFgxrLPSZzRfZqTqAgSzGcCSJwehUaP9T 로 돌려줌",
+      "sig": "3AasaSbzvigWdxFzVWhT3NnTwud3SR6deWjdmFbUcTWUiFin239CywsaNhgL3Vu6n5iUsP31r4Xcmo1yu1DGgHAx",
+      "note": "",
+      "at": "16:40:30"
+    }
+  ],
+  "checks": [
+    {
+      "name": "2. 임원회: 정족수 2, autonomous, 멤버 A B",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "3. 계획 단계 구조 B 검사 통과",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "3. 바깥: 정족수 2, autonomous, 안건 0",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "3. 장착 전: 설정 계정 없음",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "4. 안건 Active, 승인 1/2",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "4~5 사이: 승인 1/2 에서 실행하면 보내기 전에 막힘",
+      "ok": true,
+      "note": "안건이 아직 Approved 가 아니에요 (지금 Active, 승인 1/2)."
+    },
+    {
+      "name": "5. A 가 다시 승인하면 보내기 전에 막힘",
+      "ok": true,
+      "note": "이 계정은 이미 승인했어요. 지갑에서 다른 임원 계정으로 바꿔 주세요."
+    },
+    {
+      "name": "5. 안건 Approved, 승인 2/2",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "6. 실행 로그에 가드 initialize 성공",
+      "ok": true,
+      "note": "Program AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ consumed 34887 of 375572 compute units"
+    },
+    {
+      "name": "7. 장착됨: 설정 계정 소유자 가드, 멀티시그 일치",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "7. 정책 권한자 = 임원회 vault",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "7. 증명자 = 임원 B",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "7. 정책 값 그대로 (지연 60, 탈출 604800, 한도창 3600, 증명 0.2, 한도 0.5, 새 주소 0.15 SOL)",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "7. 구조 B 유지",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "7. 장부 계정: 소유자 가드, 2,400 바이트, 구분자 일치 (설정 계정 2,129 바이트)",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "장착 후 같은 멀티시그에 다시 장착하면 막힘",
+      "ok": true,
+      "note": "바깥 멀티시그가 장착할 수 있는 상태가 아니에요. / 이미 장착돼 있어요 (가드 설정 계정이 있어요)"
+    },
+    {
+      "name": "kova score: 가드 설치됨",
+      "ok": true,
+      "note": "종료 코드 0"
+    },
+    {
+      "name": "단일 지갑: 장착됨, 정책 권한자 = 지갑",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "name": "단일 지갑: kova score 가드 설치됨",
+      "ok": true,
+      "note": "종료 코드 0"
+    }
+  ],
+  "failed": null
+}

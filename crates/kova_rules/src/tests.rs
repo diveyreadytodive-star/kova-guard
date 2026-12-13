@@ -40,9 +40,9 @@ fn known() -> Known {
         protocols: vec![
             ProtocolIx { program: k(DRIFT), disc: UPDATE_ADMIN, class: ProtocolClass::AdminChange },
             // Raydium WithdrawPnl shape: no amount in the data, funds go to account 3
-            ProtocolIx { program: k(RAYDIUM), disc: WITHDRAW_PNL, class: ProtocolClass::Withdraw { amount_off: None, dest_idx: 3 } },
+            ProtocolIx { program: k(RAYDIUM), disc: WITHDRAW_PNL, class: ProtocolClass::Withdraw { amount_off: None, dest_idx: 3, unit: Unit::Unknown } },
             // Pump.fun withdraw shape: u64 amount right after the discriminator, funds to account 1
-            ProtocolIx { program: k(PUMP), disc: PUMP_WITHDRAW, class: ProtocolClass::Withdraw { amount_off: Some(8), dest_idx: 1 } },
+            ProtocolIx { program: k(PUMP), disc: PUMP_WITHDRAW, class: ProtocolClass::Withdraw { amount_off: Some(8), dest_idx: 1, unit: Unit::Lamports } },
         ],
     }
 }
@@ -207,7 +207,7 @@ fn cap_window_resets() {
     let d = run(&msg(&[], &[(k(SYS), vec![k(1), k(92)], tag_amt(2, 900_000_000_000))]), &p);
     let mut obs = vec![];
     let c = check_execute(&d, &p, 1000, CapState::default(), &|_| true, Some(true), &mut obs).unwrap();
-    assert!(check_execute(&d, &p, 1500, c, &|_| true, Some(true), &mut obs).is_err());
+    assert!(check_execute(&d, &p, 1500, c.clone(), &|_| true, Some(true), &mut obs).is_err());
     assert!(check_execute(&d, &p, 1000 + p.cap_window_secs, c, &|_| true, Some(true), &mut obs).is_ok());
 }
 
@@ -242,7 +242,8 @@ fn alt_unknown_program_guard_and_squads_calls_fail_closed() {
 // ---------- structure B install checks ----------
 fn ms(threshold: u16, members: Vec<Member>, controlled: bool) -> Multisig {
     Multisig {
-        create_key: k(3), config_authority: if controlled { k(4) } else { [0; 32] }, threshold, time_lock: 60,
+        // F4 (12-12): a guarded outer multisig keeps time_lock 0
+        create_key: k(3), config_authority: if controlled { k(4) } else { [0; 32] }, threshold, time_lock: 0,
         transaction_index: 0, stale_transaction_index: 0, rent_collector: None, bump: 255, members,
     }
 }
@@ -277,7 +278,9 @@ fn config_decisions() {
     let outer = ms(2, vec![inner_m(), guard_m()], false);
     let dec = |a: Vec<ConfigAction>| decide_config(&outer, &a, &g, &p).0;
     assert_eq!(dec(vec![ConfigAction::AddSpendingLimit { destinations_empty: true, amount: 1, mint: [0; 32] }]), Verdict::Reject(Reason::ConfigSpendingLimit));
-    assert_eq!(dec(vec![ConfigAction::SetTimeLock(0)]), Verdict::Reject(Reason::ConfigTimeLockTooLow)); // Drift 03-25
+    // F4 (12-12): time_lock stays 0 (the exit path needs it); raising it is refused
+    assert_eq!(dec(vec![ConfigAction::SetTimeLock(0)]), Verdict::Allow);
+    assert_eq!(dec(vec![ConfigAction::SetTimeLock(60)]), Verdict::Reject(Reason::TimeLockRaise));
     assert_eq!(dec(vec![ConfigAction::ChangeThreshold(1)]), Verdict::Reject(Reason::ConfigRemovesGuardRequirement));
     assert_eq!(dec(vec![ConfigAction::AddMember(Member { key: k(30), mask: PERM_VOTE | PERM_EXECUTE })]), Verdict::Reject(Reason::ConfigAddsExecutor));
     assert_eq!(dec(vec![ConfigAction::RemoveMember(g)]), Verdict::Hold { delay: p.exit_delay_secs, reason: Reason::ConfigRemovesGuardRequirement });
@@ -288,7 +291,11 @@ fn config_decisions() {
     // rent collector to some key → exit delay (V2-20); back to none → allowed
     assert_eq!(dec(vec![ConfigAction::SetRentCollector(Some(k(40)))]), Verdict::Hold { delay: p.exit_delay_secs, reason: Reason::AuthChange });
     assert_eq!(dec(vec![ConfigAction::SetRentCollector(None)]), Verdict::Allow);
-    assert_eq!(dec(vec![ConfigAction::SetTimeLock(3600)]), Verdict::Allow);
+    assert_eq!(dec(vec![ConfigAction::SetTimeLock(3600)]), Verdict::Reject(Reason::TimeLockRaise));
+    // an older install with time_lock 60 may still lower it (waits like a weaker setting)
+    let mut old = outer.clone();
+    old.time_lock = 60;
+    assert_eq!(decide_config(&old, &[ConfigAction::SetTimeLock(0)], &g, &p).0, Verdict::Hold { delay: p.delay_secs, reason: Reason::AuthChange });
     // M-CONFIG off still refuses to drop the guard requirement
     let mut off = p.clone(); off.m_config = Mode::Off;
     assert_eq!(decide_config(&outer, &[ConfigAction::ChangeThreshold(1)], &g, &off).0, Verdict::Reject(Reason::ConfigRemovesGuardRequirement));
@@ -305,6 +312,15 @@ fn config_decisions() {
         assert_eq!(decide_config(&outer, &[ConfigAction::SetRentCollector(Some(k(40)))], &g, q).0, held);
         // ordinary changes are still not enforced in these modes
         assert_eq!(decide_config(&outer, &[ConfigAction::SetTimeLock(0)], &g, q).0, Verdict::Allow);
+        // F4: raising time_lock is refused in every mode (it would lock the customer in)
+        assert_eq!(decide_config(&outer, &[ConfigAction::SetTimeLock(60)], &g, q).0, Verdict::Reject(Reason::TimeLockRaise));
+        // F19 (12-12): a spending limit is a spending path around the guard, refused in every mode
+        let sl = ConfigAction::AddSpendingLimit { destinations_empty: true, amount: 1, mint: [0; 32] };
+        assert_eq!(decide_config(&outer, &[sl.clone()], &g, q).0, Verdict::Reject(Reason::ConfigSpendingLimit));
+        let sl_dest = ConfigAction::AddSpendingLimit { destinations_empty: false, amount: 1, mint: [7; 32] };
+        assert_eq!(decide_config(&outer, &[sl_dest], &g, q).0, Verdict::Reject(Reason::ConfigSpendingLimit));
+        // mixed with an allowed change it still refuses the whole proposal
+        assert_eq!(decide_config(&outer, &[ConfigAction::SetTimeLock(0), sl], &g, q).0, Verdict::Reject(Reason::ConfigSpendingLimit));
     }
 }
 
@@ -431,13 +447,17 @@ fn scorer_drift_like_setup_flags_and_guarded_setup_is_clean() {
     }
     assert!(r.installable);
     assert!(r.score < 50);
+    // score v2 (12-13): 100 - S-TL0 20 - S-NOGUARD 20 - S-NONCE-EXT 20 - S-LOW-TH 10
+    assert_eq!((r.score, r.grade), (30, scorer::Grade::F));
 
-    let guarded = scorer::Snapshot { multisig: Some(ms(2, vec![inner_m(), guard_m()], false)), guard: Some(k(GUARD)), ..Default::default() };
+    let on = scorer::GuardProtection { m_auth: 2, m_config: 2, m_proof: 2, m_cap: 2, exit_ready_at: 0, exited: false };
+    let guarded = scorer::Snapshot { multisig: Some(ms(2, vec![inner_m(), guard_m()], false)), guard: Some(k(GUARD)), guard_protection: Some(on), ..Default::default() };
     let r = scorer::score(&guarded);
     assert!(r.findings.is_empty(), "{:?}", r.findings.iter().map(|f| f.rule.id).collect::<Vec<_>>());
     assert_eq!(r.score, 100);
+    assert_eq!((r.grade, r.partial, r.floor), (scorer::Grade::A, false, 100));
 
-    let ctrl = scorer::Snapshot { multisig: Some(ms(2, vec![inner_m(), guard_m()], true)), guard: Some(k(GUARD)), ..Default::default() };
+    let ctrl =scorer::Snapshot { multisig: Some(ms(2, vec![inner_m(), guard_m()], true)), guard: Some(k(GUARD)), ..Default::default() };
     assert!(!scorer::score(&ctrl).installable);
 }
 
@@ -731,32 +751,56 @@ fn close_account_judged_against_the_real_vault() {
 #[test]
 fn guard_views_parse_and_refuse_other_layouts() {
     use crate::guard_state::*;
+    // layout 3 (12-12): the policy is written by the shared encoder (guard_ix)
     let pol = |w: &mut Writer, delay: i64, exit: i64| {
-        w.u8(2).u8(0).u8(2).u8(2).u8(2).u8(2).i64(delay).i64(exit).u32(0).u64(1).i64(3600).u64(2).u64(3).u8(2).u8(2);
+        let mut p = Policy::demo();
+        p.delay_secs = delay;
+        p.exit_delay_secs = exit;
+        p.token_caps = vec![TokenCap { mint: k(50), cap: 10, proof_threshold: 4 }];
+        crate::guard_ix::write_policy(w, &p);
     };
     let mut w = Writer::default();
     w.bytes(&DISC_GUARD_CONFIG).bytes(&k(1)).bytes(&k(2)).bytes(&k(3)).u8(255).u8(254);
     pol(&mut w, 60, 86_400);
     w.u8(1);
     pol(&mut w, 60, 864_000);
-    w.i64(1_000);
-    w.i64(5).u64(6).u64(7);
-    w.bytes(&[0u8; 32 * 16]).u8(0).bytes(&[0u8; 8 * 16]).bytes(&[0u8; 16]).bytes(&[0u8; 8 * 16]).bytes(&[0u8; 12 * 48]).u8(0);
-    w.bytes(&[0u8; 43 * 4]).u8(0).u64(9).bytes(&[7u8; 32]).i64(2_000);
+    w.i64(1_000).i64(90_000); // eta, expires_at
+    w.u8(253); // book bump
+    let proto = crate::guard_ix::ProtocolWire { program: k(60), disc: [1; 8], class: 3, amount_off: 8, dest_idx: 1, unit: 1, mint: [0; 32] };
+    proto.write(&mut w);
+    w.bytes(&[0u8; 76 * 15]).u8(1).u64(9).bytes(&[7u8; 32]).i64(2_000).i64(3_000);
+    w.u8(1).bytes(&k(8)).i64(4_000).i64(5_000); // pending authority
+    w.u8(0); // no pending attester
+    w.u8(0); // no pending protocol
+    w.bytes(&k(9)).u8(1); // payer, exited
     let mut d = w.0.clone();
+    assert!(d.len() <= GUARD_CONFIG_LEN);
     d.resize(GUARD_CONFIG_LEN, 0);
     let g = GuardView::parse(&d).unwrap();
     assert_eq!((g.multisig, g.policy_authority, g.attester), (k(1), k(2), k(3)));
-    assert_eq!((g.policy.delay_secs, g.policy.exit_delay_secs), (60, 86_400));
-    assert_eq!(g.pending.as_ref().map(|(p, eta)| (p.exit_delay_secs, *eta)), Some((864_000, 1_000)));
-    assert_eq!((g.cap_window_start, g.cap_spent, g.cap_spent_new_dest, g.record_seq, g.exit_ready_at), (5, 6, 7, 9, 2_000));
-    // a config of another build (another size) is reported, not misread
-    assert_eq!(GuardView::parse(&d[..1265]), Err(ViewError::OtherLayout { len: 1265 }));
+    assert_eq!((g.policy.delay_secs, g.policy.exit_delay_secs, g.policy.token_caps.clone()), (60, 86_400, vec![(k(50), 10, 4)]));
+    assert_eq!(g.pending.as_ref().map(|(p, eta, exp)| (p.exit_delay_secs, *eta, *exp)), Some((864_000, 1_000, 90_000)));
+    assert_eq!((g.protocols.len(), g.protocols[0].program, g.protocols[0].unit), (1, k(60), 1));
+    assert_eq!((g.record_seq, g.exit_ready_at, g.exit_expires_at), (9, 2_000, 3_000));
+    assert_eq!(g.pending_authority.as_ref().map(|c| (c.key, c.eta, c.expires_at)), Some((k(8), 4_000, 5_000)));
+    assert_eq!((g.pending_attester.is_none(), g.pending_protocol.is_none(), g.payer, g.exited), (true, true, k(9), true));
+    // a config of another build (another size, e.g. build D's 1842 bytes) is reported, not misread
+    assert_eq!(GuardView::parse(&d[..GUARD_CONFIG_LEN_BUILD_D]), Err(ViewError::OtherLayout { len: GUARD_CONFIG_LEN_BUILD_D }));
     let mut r = Writer::default();
     r.bytes(&DISC_REVIEW_RECORD).bytes(&k(4)).u64(12).u8(1).bytes(&[0u8; 64]).i64(100).u8(1).u8(1).i64(86_500).u8(250).u8(1);
+    r.bytes(&k(5)).u8(31).i64(86_600);
     let rv = ReviewView::parse(&r.0).unwrap();
     assert_eq!((rv.tx_index, rv.kind, rv.verdict, rv.reason, rv.hold_until, rv.cancel_requested), (12, 1, 1, 1, 86_500, true));
-    assert_eq!(ReviewView::parse(&r.0[..132]), Err(ViewError::OtherLayout { len: 132 }));
+    assert_eq!((rv.payer, rv.last_block_reason, rv.last_block_at), (k(5), 31, 86_600));
+    assert_eq!(ReviewView::parse(&r.0[..REVIEW_RECORD_LEN_BUILD_D]), Err(ViewError::OtherLayout { len: REVIEW_RECORD_LEN_BUILD_D }));
+    // the book: one SOL entry in the log, two destinations known
+    let mut b = Writer::default();
+    b.bytes(&DISC_GUARD_BOOK).i64(100).bytes(&[0; 8]).u64(70).u64(20);
+    b.bytes(&[0u8; 32 * 31]).bytes(&[0u8; 8 * 16]).bytes(&k(1)).bytes(&k(2)).bytes(&[0u8; 32 * 14]);
+    let mut bd = b.0.clone();
+    bd.resize(GUARD_BOOK_LEN, 0);
+    let bv = BookView::parse(&bd).unwrap();
+    assert_eq!((bv.seen_count, bv.spent(150, 3600, &[0; 8]), bv.spent(3700, 3600, &[0; 8])), (2, (70, 20), (0, 0)));
     assert_eq!((verdict_name(1), reason_name(28)), ("Hold", "StaleProposal"));
 }
 
@@ -771,20 +815,60 @@ fn proven_payment_to_a_new_destination_skips_the_new_dest_cap() {
     let pay = |amt: u64| decide_vault(Some(&[Action::Outflow { kind: OutflowKind::SystemTransfer, to: k(70), lamports: amt }]), &p);
     let unseen = |_: &Key| false;
     let none = |_: &Key| false;
-    let cap0 = CapState { window_start: 0, spent: 0, spent_new_dest: 0 };
+    let cap0 = CapState::default();
     let run = |amt: u64, proof: Option<bool>| {
         let mut obs = vec![];
-        check_execute_split(&pay(amt), &p, 10, cap0, &unseen, &unseen, &none, proof, &mut obs)
+        check_execute_split(&pay(amt), &p, 10, cap0.clone(), &unseen, &unseen, &none, proof, &mut obs)
     };
     // above the proof threshold, valid proof: no reason 12, and the amount is not counted as new-destination spend
     let c = run(150, Some(true)).unwrap();
-    assert_eq!((c.spent, c.spent_new_dest), (150, 0));
+    assert_eq!(c.spent(10, 3600, &ASSET_SOL), (150, 0));
     // the same without a proof stops at the proof rule
     assert_eq!(run(150, None), Err(Reason::ProofMissing));
     // below the proof threshold a valid proof exempts nothing: M7(a) stays closed
     assert_eq!(run(80, Some(true)), Err(Reason::NewDestCapExceeded));
     // the hourly total cap still applies to proven payments
     assert_eq!(run(1_500, Some(true)), Err(Reason::CapExceeded));
+}
+
+// ---------- address book: a new-destination cap of 0 (user decision 12-13) ----------
+#[test]
+fn new_dest_cap_zero_blocks_every_new_destination_even_with_a_proof() {
+    let mut p = Policy::demo();
+    p.proof_threshold = 100;
+    p.new_dest_cap_lamports = 0;
+    p.cap_lamports = 1_000;
+    p.cap_window_secs = 3600;
+    let pay = |to: Key, amt: u64| decide_vault(Some(&[Action::Outflow { kind: OutflowKind::SystemTransfer, to, lamports: amt }]), &p);
+    let known = |x: &Key| *x == k(71);
+    let none = |_: &Key| false;
+    let run = |to: Key, amt: u64, proof: Option<bool>| {
+        let mut obs = vec![];
+        check_execute_split(&pay(to, amt), &p, 10, CapState::default(), &known, &known, &none, proof, &mut obs)
+    };
+    // Binance pattern: above the proof threshold, the attester signed (was fooled): still blocked
+    assert_eq!(run(k(70), 150, Some(true)), Err(Reason::NewDestCapExceeded));
+    // without the proof the proof rule speaks first
+    assert_eq!(run(k(70), 150, None), Err(Reason::ProofMissing));
+    // a small amount to an unregistered address: blocked, 1 lamport too
+    assert_eq!(run(k(70), 1, None), Err(Reason::NewDestCapExceeded));
+    // a registered (known) address: small without proof, large with proof
+    assert!(run(k(71), 80, None).is_ok());
+    assert!(run(k(71), 150, Some(true)).is_ok());
+    // the total cap still holds for the registered address
+    assert_eq!(run(k(71), 1_500, Some(true)), Err(Reason::CapExceeded));
+    // Observe mode only records the cap reason
+    let mut q = p.clone();
+    q.m_cap = Mode::Observe;
+    let mut obs = vec![];
+    let d = decide_vault(Some(&[Action::Outflow { kind: OutflowKind::SystemTransfer, to: k(70), lamports: 150 }]), &q);
+    assert!(check_execute_split(&d, &q, 10, CapState::default(), &known, &known, &none, Some(true), &mut obs).is_ok());
+    assert_eq!(obs, vec![Reason::NewDestCapExceeded]);
+    // going to 0 is a tightening (applies at once); leaving 0 is a loosening (waits)
+    let mut before = p.clone();
+    before.new_dest_cap_lamports = 50;
+    assert!(before.is_tightening_to(&p));
+    assert!(!p.is_tightening_to(&before));
 }
 
 // ---------- install readiness, kept apart from the score (12-04) ----------
@@ -817,6 +901,12 @@ fn install_check_separates_ready_blocked_and_unknown() {
     let r = check(&fresh_b, GuardSeen::Unknown, 1, Lookup::Checked);
     assert_eq!(r.state, InstallState::Blocked);
     assert_eq!(r.reasons, vec![InstallReason::Critical, InstallReason::GuardUnknown]);
+
+    // F4 (12-12): time_lock above 0 blocks the install (the exit path needs 0)
+    let mut locked = fresh_b.clone();
+    locked.time_lock = 60;
+    let r = check(&locked, GuardSeen::ConfigMissing, 0, Lookup::Checked);
+    assert_eq!((r.state, r.reasons.clone()), (InstallState::Blocked, vec![InstallReason::TimeLockNotZero(60)]));
 
     // proposals already made: initialize refuses with 6015
     let mut used = fresh_b.clone();
@@ -924,4 +1014,237 @@ fn auth_response_wire_byte_two_changed_meaning() {
     // 12-04 decision: a new policy may only store 0..=2 (initialize and set_policy check it).
     assert!((0..=2u8).all(AuthResponse::wire_valid));
     assert!(!(3..=255u8).any(AuthResponse::wire_valid));
+}
+
+// ---------- 12-12 fixes (F1, F4, F7 to F13): each test shows the hole and that it is closed ----------
+#[test]
+fn f1_every_loosening_waits_at_least_the_exit_delay() {
+    let mut p = Policy::demo();
+    p.delay_secs = 60;
+    p.exit_delay_secs = 86_400;
+    // before: a loosening waited the policy delay (60 s). now: max(delay, exit delay, exit floor)
+    assert_eq!(loosen_wait(&p, &FLOORS), 86_400);
+    assert_eq!(loosen_wait(&p, &DEV_FLOORS), 86_400);
+    p.exit_delay_secs = 7 * 86_400;
+    assert_eq!(loosen_wait(&p, &FLOORS), 7 * 86_400);
+    // a stored exit delay below the floor (older data) still waits the floor
+    p.exit_delay_secs = 100;
+    p.delay_secs = 60;
+    assert_eq!(loosen_wait(&p, &FLOORS), FLOOR_EXIT_DELAY_SECS);
+    assert_eq!(pending_life(&p, &FLOORS), FLOOR_EXIT_DELAY_SECS);
+}
+
+#[test]
+fn f7_moving_window_never_lets_twice_the_cap_out() {
+    let mut p = Policy::demo();
+    p.cap_lamports = 1_000;
+    p.new_dest_cap_lamports = 1_000;
+    p.proof_threshold = 10_000;
+    p.cap_window_secs = 3_600;
+    let pay = |amt: u64| decide_vault(Some(&[Action::Outflow { kind: OutflowKind::SystemTransfer, to: k(70), lamports: amt }]), &p);
+    let mut obs = vec![];
+    let c = check_execute(&pay(500), &p, 0, CapState::default(), &|_| true, None, &mut obs).unwrap();
+    let c = check_execute(&pay(500), &p, 3_599, c, &|_| true, None, &mut obs).unwrap();
+    // a fixed window started at 0 would reset at 3600 and let 1000 more out one second later
+    assert_eq!(check_execute(&pay(1_000), &p, 3_600, c.clone(), &|_| true, None, &mut obs), Err(Reason::CapExceeded));
+    // the 500 from t=0 has left the window: 500 fits, 501 does not
+    assert!(check_execute(&pay(500), &p, 3_600, c.clone(), &|_| true, None, &mut obs).is_ok());
+    assert_eq!(check_execute(&pay(501), &p, 3_600, c.clone(), &|_| true, None, &mut obs), Err(Reason::CapExceeded));
+    // once the 3599 entry leaves too, the whole cap is free again
+    assert!(check_execute(&pay(1_000), &p, 3_599 + 3_600, c, &|_| true, None, &mut obs).is_ok());
+}
+
+#[test]
+fn f7_a_full_log_blocks_instead_of_forgetting() {
+    let mut p = Policy::demo();
+    p.cap_lamports = u64::MAX;
+    p.new_dest_cap_lamports = u64::MAX;
+    let pay = decide_vault(Some(&[Action::Outflow { kind: OutflowKind::SystemTransfer, to: k(70), lamports: 1 }]), &p);
+    let mut obs = vec![];
+    let mut c = CapState::default();
+    for t in 0..LOG_LEN as i64 {
+        c = check_execute(&pay, &p, t, c, &|_| true, None, &mut obs).unwrap();
+    }
+    assert_eq!(check_execute(&pay, &p, LOG_LEN as i64, c.clone(), &|_| true, None, &mut obs), Err(Reason::CapLogFull));
+    // Observe records it and makes room with the oldest entry
+    let mut o = p.clone();
+    o.m_cap = Mode::Observe;
+    let mut obs = vec![];
+    assert!(check_execute(&pay, &o, LOG_LEN as i64, c.clone(), &|_| true, None, &mut obs).is_ok());
+    assert_eq!(obs, vec![Reason::CapLogFull]);
+    // after the window the entries are free again
+    assert!(check_execute(&pay, &p, p.cap_window_secs, c, &|_| true, None, &mut vec![]).is_ok());
+}
+
+#[test]
+fn f8_token_caps_in_mint_units() {
+    let mut p = Policy::demo();
+    let usdc = k(150);
+    p.token_caps = vec![TokenCap { mint: usdc, cap: 1_000, proof_threshold: 600 }];
+    let seen = |_: &Key| true;
+    let none = |_: &Key| false;
+    // TransferChecked names the mint; plain Transfer is resolved from its source account
+    let checked = |amt: u64| run(&msg(&[], &[(k(TOKEN), vec![k(110), usdc, k(112), k(1)], tok(12, Some(amt)))]), &p);
+    let plain = |amt: u64| run(&msg(&[], &[(k(TOKEN), vec![k(110), k(112), k(1)], tok(3, Some(amt)))]), &p);
+    let mint_of = |a: &Key| if *a == k(110) { Some(usdc) } else { None };
+    let env = |proof| ExecEnv { seen_sol: &seen, seen_token: &seen, looks_like_seen: &none, mint_of: &mint_of, proof_ok: proof };
+    let mut obs = vec![];
+    // before (no token caps): any amount to a known token account passed
+    let mut q = p.clone();
+    q.token_caps.clear();
+    assert!(check_execute_env(&checked(u64::MAX), &q, 0, CapState::default(), &env(None), &mut obs).is_ok());
+    // now: above the proof threshold needs the proof, above the cap is refused
+    assert_eq!(check_execute_env(&checked(700), &p, 0, CapState::default(), &env(None), &mut obs), Err(Reason::ProofMissing));
+    let c = check_execute_env(&checked(700), &p, 0, CapState::default(), &env(Some(true)), &mut obs).unwrap();
+    assert_eq!(check_execute_env(&plain(400), &p, 10, c.clone(), &env(None), &mut obs), Err(Reason::TokenCapExceeded));
+    assert!(check_execute_env(&plain(300), &p, 10, c.clone(), &env(None), &mut obs).is_ok());
+    // a plain Transfer whose source cannot be read counts as an unlisted token
+    let blind = ExecEnv { seen_sol: &seen, seen_token: &seen, looks_like_seen: &none, mint_of: &|_| None, proof_ok: None };
+    assert!(check_execute_env(&plain(5_000), &p, 10, c.clone(), &blind, &mut obs).is_ok());
+    // the option (off by default): an unlisted token needs the proof
+    let mut strict = p.clone();
+    strict.unlisted_token_proof = true;
+    assert_eq!(check_execute_env(&plain(5), &strict, 10, c, &blind, &mut obs), Err(Reason::TokenUnlisted));
+    // policy: adding a token cap tightens; dropping or raising it loosens
+    assert!(q.is_tightening_to(&p));
+    assert!(!p.is_tightening_to(&q));
+    let mut raised = p.clone();
+    raised.token_caps[0].cap = 2_000;
+    assert!(!p.is_tightening_to(&raised));
+    assert!(raised.is_tightening_to(&p));
+    // at most four caps, one per mint
+    let mut dup = p.clone();
+    dup.token_caps.push(dup.token_caps[0]);
+    assert!(!policy_within(&dup, &FLOORS));
+}
+
+#[test]
+fn f9_protocol_withdrawal_units_are_not_mixed() {
+    let mut p = Policy::demo();
+    let usdc = k(150);
+    p.token_caps = vec![TokenCap { mint: usdc, cap: 1_000, proof_threshold: 600 }];
+    let kn = |unit| Known { protocols: vec![ProtocolIx { program: k(PUMP), disc: PUMP_WITHDRAW, class: ProtocolClass::Withdraw { amount_off: Some(8), dest_idx: 1, unit } }], ..known() };
+    let mut data = PUMP_WITHDRAW.to_vec();
+    data.extend_from_slice(&5_000u64.to_le_bytes());
+    let m = msg(&[], &[(k(PUMP), vec![k(1), k(71)], data)]);
+    let d = |unit| decide_vault(classify_message(&m, &kn(unit)).as_deref(), &p);
+    // lamports: a SOL outflow (as before)
+    assert_eq!(d(Unit::Lamports).outflow_total, 5_000);
+    // a mint: tokens, counted against that token's cap, not added to lamports
+    let t = d(Unit::Mint(usdc));
+    assert_eq!((t.outflow_total, t.token_moves.len()), (0, 1));
+    let mut obs = vec![];
+    let env = ExecEnv { seen_sol: &|_| true, seen_token: &|_| true, looks_like_seen: &|_| false, mint_of: &|_| None, proof_ok: Some(true) };
+    assert_eq!(check_execute_env(&t, &p, 0, CapState::default(), &env, &mut obs), Err(Reason::TokenCapExceeded));
+    // unknown unit: the amount is not trusted as lamports, the proof is required
+    let u = d(Unit::Unknown);
+    assert_eq!((u.outflow_total, u.needs_proof), (0, true));
+}
+
+#[test]
+fn f10_extend_program_is_an_upgrade_and_its_rent_an_outflow() {
+    let p = Policy::demo();
+    let mut data = tag(6);
+    data.extend_from_slice(&1_000u32.to_le_bytes());
+    let m = msg(&[], &[(k(LOADER), vec![k(160), k(161), k(SYS), k(1)], data)]);
+    let acts = classify_message(&m, &known()).unwrap();
+    assert_eq!(acts, vec![
+        Action::Auth { kind: AuthKind::ProgramExtend, program: k(LOADER) },
+        Action::Outflow { kind: OutflowKind::ProgramRent, to: k(160), lamports: 1_000 * RENT_PER_BYTE },
+    ]);
+    // before: Benign. now it follows M-AUTH like an upgrade
+    assert_eq!(decide_vault(Some(&acts), &p).verdict, Verdict::Reject(Reason::AuthChange));
+    let mut delay = p.clone();
+    delay.auth_response = AuthResponse::Delay;
+    let d = decide_vault(Some(&acts), &delay);
+    assert_eq!((d.verdict, d.outflow_total), (Verdict::Hold { delay: p.delay_secs, reason: Reason::AuthChange }, 6_960_000));
+}
+
+#[test]
+fn f11_burn_needs_proof_freeze_waits_close_only_to_the_vault() {
+    let p = Policy::demo();
+    let burn = run(&msg(&[], &[(k(TOKEN), vec![k(110), k(150), k(1)], tok(8, Some(9)))]), &p);
+    assert_eq!(burn.verdict, Verdict::Allow);
+    assert_eq!(burn.token_moves, vec![TokenMove { mint: Some(k(150)), source: None, amount: 9, burn: true }]);
+    let mut obs = vec![];
+    let env = |proof| ExecEnv { seen_sol: &|_| true, seen_token: &|_| true, looks_like_seen: &|_| false, mint_of: &|_| None, proof_ok: proof };
+    assert_eq!(check_execute_env(&burn, &p, 0, CapState::default(), &env(None), &mut obs), Err(Reason::TokenBurn));
+    assert!(check_execute_env(&burn, &p, 0, CapState::default(), &env(Some(true)), &mut obs).is_ok());
+    // BurnChecked (15) too
+    let bc = run(&msg(&[], &[(k(TOKEN22), vec![k(110), k(150), k(1)], { let mut v = tok(15, Some(9)); v.push(6); v })]), &p);
+    assert_eq!(bc.token_moves.len(), 1);
+    // Freeze (10) / Thaw (11): an authority in use, held for the policy delay
+    for t in [10u8, 11] {
+        let d = run(&msg(&[], &[(k(TOKEN), vec![k(110), k(150), k(1)], tok(t, None))]), &p);
+        assert_eq!(d.verdict, Verdict::Hold { delay: p.delay_secs, reason: Reason::TokenFreeze }, "tag {t}");
+    }
+    // CloseAccount: harmless only when the rent goes to the vault
+    assert_eq!(run(&msg(&[], &[(k(TOKEN), vec![k(110), k(1), k(1)], tok(9, None))]), &p).verdict, Verdict::Allow);
+    assert_eq!(run(&msg(&[], &[(k(TOKEN), vec![k(110), k(121), k(1)], tok(9, None))]), &p).verdict, Verdict::Reject(Reason::TokenAuthority));
+}
+
+#[test]
+fn f12_create_account_is_an_outflow_to_a_new_account() {
+    let p = Policy::demo();
+    let mut ca = tag(0);
+    ca.extend_from_slice(&2_000_000u64.to_le_bytes());
+    ca.extend_from_slice(&165u64.to_le_bytes());
+    ca.extend_from_slice(&k(TOKEN));
+    let d = run(&msg(&[], &[(k(SYS), vec![k(1), k(170)], ca)]), &p);
+    // before: Unverifiable (unknown system instruction). now: an outflow under the caps
+    assert_eq!((d.verdict, d.outflows.clone()), (Verdict::Allow, vec![(k(170), 2_000_000)]));
+    let mut obs = vec![];
+    let mut small = p.clone();
+    small.new_dest_cap_lamports = 1_000_000;
+    assert_eq!(check_execute(&d, &small, 0, CapState::default(), &|_| false, None, &mut obs), Err(Reason::NewDestCapExceeded));
+    // CreateAccountWithSeed: base, seed "ab", lamports, space, owner
+    let mut cs = tag(3);
+    cs.extend_from_slice(&k(1));
+    cs.extend_from_slice(&2u64.to_le_bytes());
+    cs.extend_from_slice(b"ab");
+    cs.extend_from_slice(&3_000u64.to_le_bytes());
+    cs.extend_from_slice(&0u64.to_le_bytes());
+    cs.extend_from_slice(&k(SYS));
+    let d = run(&msg(&[], &[(k(SYS), vec![k(1), k(171), k(1)], cs)]), &p);
+    assert_eq!(d.outflows, vec![(k(171), 3_000)]);
+    // a seed length past the data is malformed, not a guess
+    let mut bad = tag(3);
+    bad.extend_from_slice(&k(1));
+    bad.extend_from_slice(&u64::MAX.to_le_bytes());
+    assert_eq!(run(&msg(&[], &[(k(SYS), vec![k(1), k(172)], bad)]), &p).verdict, Verdict::Unverifiable(Reason::Malformed));
+}
+
+#[test]
+fn f13_lookalike_counts_six_of_eight_shown_characters() {
+    let a = *b"FE8CtJb8";
+    // the classic exact grind
+    assert!(fp_similar(&a, b"FE8CtJb8"));
+    // cheaper grinds: 3 + 3, 4 + 2, one slip on each side
+    assert!(fp_similar(&a, b"FE8xxJb8"));
+    assert!(!fp_similar(&a, b"FE8CxxB8")); // 5 of 8 (case counts in base58)
+    assert!(fp_similar(&a, b"FE8Ctxb8"));
+    // 5 of 8 is not enough (about 1 in 10^7 for two random keys; 6 of 8 about 1 in 10^9)
+    assert!(!fp_similar(&a, b"FExxtJxx"));
+    assert!(!fp_similar(&a, b"abcdefgh"));
+}
+
+#[test]
+fn d2_policy_diff_lists_every_changed_field() {
+    use crate::guard_state::*;
+    let mut w = Writer::default();
+    let mut p = Policy::demo();
+    crate::guard_ix::write_policy(&mut w, &p);
+    p.m_token = Mode::Off;
+    p.cap_lamports += 1;
+    p.token_caps = vec![TokenCap { mint: [0; 32], cap: 5, proof_threshold: 2 }];
+    crate::guard_ix::write_policy(&mut w, &p);
+    let mut r = crate::borsh::Reader::new(&w.0);
+    let a = parse_policy(&mut r).unwrap();
+    let b = parse_policy(&mut r).unwrap();
+    let d = policy_diff(&a, &b);
+    let fields: Vec<&str> = d.iter().map(|c| c.field).collect();
+    assert_eq!(fields, vec!["m_token", "cap_lamports", "token_caps"]);
+    assert_eq!((d[0].now.as_str(), d[0].pending.as_str()), ("Enforce", "Off"));
+    assert!(d[2].pending.starts_with("11111111111111111111111111111111: cap 5"));
+    assert!(policy_diff(&a, &a).is_empty());
 }

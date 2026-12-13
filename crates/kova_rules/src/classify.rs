@@ -39,7 +39,17 @@ pub enum ProtocolClass {
     /// `amount_off`: byte offset of a u64 amount in the instruction data, or None when the
     /// instruction carries no amount (then every call needs the attester proof).
     /// `dest_idx`: which instruction account receives the funds.
-    Withdraw { amount_off: Option<u8>, dest_idx: u8 },
+    /// `unit` (F9, 12-12): what the amount counts in. Lamports join the SOL caps, a mint
+    /// joins that token's cap; an unknown unit needs the attester proof every time.
+    Withdraw { amount_off: Option<u8>, dest_idx: u8, unit: Unit },
+}
+
+/// F9 (12-12): unit of a registered protocol withdrawal amount.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    Unknown,
+    Lamports,
+    Mint(Key),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +59,8 @@ pub enum AuthKind {
     ProgramSetAuthority,
     ProgramUpgrade,
     ProgramClose,
+    /// F10 (12-12): ExtendProgram grows a program's data account: part of the upgrade family
+    ProgramExtend,
     ProtocolAdmin,
     ProtocolParam,
 }
@@ -66,6 +78,8 @@ pub enum TokenAuthKind {
     Mint,
     /// CloseAccount sending the rent to someone other than the vault
     CloseToOther,
+    /// F11 (12-12): FreezeAccount / ThawAccount with the vault as freeze authority
+    FreezeThaw,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,6 +87,10 @@ pub enum OutflowKind {
     SystemTransfer,
     StakeWithdraw,
     ProtocolWithdraw,
+    /// F12 (12-12): CreateAccount / CreateAccountWithSeed funded by the vault
+    CreateAccount,
+    /// F10 (12-12): rent the vault pays for ExtendProgram
+    ProgramRent,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,8 +98,11 @@ pub enum Action {
     Benign,
     Outflow { kind: OutflowKind, to: Key, lamports: u64 },
     /// SPL token Transfer / TransferChecked: `to` is the destination token account;
-    /// amounts are in mint units (decimals differ per mint, so lamport caps do not apply)
-    TokenOutflow { to: Key, amount: u64, mint: Option<Key> },
+    /// amounts are in mint units (decimals differ per mint, so lamport caps do not apply).
+    /// `source`: the source token account of a plain Transfer (its mint is read at execute).
+    TokenOutflow { to: Key, amount: u64, mint: Option<Key>, source: Option<Key> },
+    /// F11 (12-12): SPL token Burn / BurnChecked of the vault's tokens (mint units)
+    TokenBurn { mint: Key, amount: u64 },
     TokenAuth { kind: TokenAuthKind, program: Key },
     /// registered protocol withdrawal whose amount the guard cannot read
     ProtocolWithdrawUnknown { to: Key },
@@ -191,8 +212,19 @@ fn classify_keys(msg: &VaultMessage, keys: &[Key], known: &Known, vault: &Key) -
         };
         let d = &ix.data[..];
         let a = &ix.account_indexes[..];
+        let mut extra: Option<Action> = None;
         let action = if program == known.system {
             match tag_u32(d) {
+                // F12 (12-12): CreateAccount [funding, new]: lamports leave for the new account
+                Some(0) => match (u64_at(d, 4), acct(a, 1)) {
+                    (Some(lamports), Some(to)) => Action::Outflow { kind: OutflowKind::CreateAccount, to, lamports },
+                    _ => Action::Unknown { program, why: UnknownWhy::Malformed },
+                },
+                // CreateAccountWithSeed [funding, created, base]: base 32, seed (u64 len + bytes), lamports
+                Some(3) => match (u64_at(d, 36).and_then(|n| usize::try_from(n).ok()).and_then(|n| u64_at(d, 44usize.checked_add(n)?)), acct(a, 1)) {
+                    (Some(lamports), Some(to)) => Action::Outflow { kind: OutflowKind::CreateAccount, to, lamports },
+                    _ => Action::Unknown { program, why: UnknownWhy::Malformed },
+                },
                 Some(2) => match (u64_at(d, 4), acct(a, 1)) {
                     (Some(lamports), Some(to)) => Action::Outflow { kind: OutflowKind::SystemTransfer, to, lamports },
                     _ => Action::Unknown { program, why: UnknownWhy::Malformed },
@@ -228,7 +260,21 @@ fn classify_keys(msg: &VaultMessage, keys: &[Key], known: &Known, vault: &Key) -
                 Some(3) => Action::Auth { kind: AuthKind::ProgramUpgrade, program },
                 Some(4) | Some(7) => Action::Auth { kind: AuthKind::ProgramSetAuthority, program },
                 Some(5) => Action::Auth { kind: AuthKind::ProgramClose, program },
-                Some(6) => Action::Benign, // ExtendProgram
+                // F10 (12-12): ExtendProgram [programdata, program, system, payer] and
+                // ExtendProgramChecked [programdata, program, authority, system, payer]: an
+                // upgrade-family change, and the payer's rent for the new bytes leaves as SOL
+                Some(6) | Some(9) => {
+                    let payer = if tag_u32(d) == Some(6) { 3 } else { 4 };
+                    match (d.get(4..8).map(|b| u32::from_le_bytes(b.try_into().unwrap())), acct(a, 0)) {
+                        (Some(bytes), Some(pd)) => {
+                            if acct(a, payer).is_some() {
+                                extra = Some(Action::Outflow { kind: OutflowKind::ProgramRent, to: pd, lamports: (bytes as u64).saturating_mul(RENT_PER_BYTE) });
+                            }
+                            Action::Auth { kind: AuthKind::ProgramExtend, program }
+                        }
+                        _ => Action::Unknown { program, why: UnknownWhy::Malformed },
+                    }
+                }
                 _ => Action::Unknown { program, why: UnknownWhy::UnknownInstruction },
             }
         } else if program == known.token || program == known.token_2022 {
@@ -254,11 +300,16 @@ fn classify_keys(msg: &VaultMessage, keys: &[Key], known: &Known, vault: &Key) -
                 ProtocolClass::AdminChange => Action::Auth { kind: AuthKind::ProtocolAdmin, program },
                 ProtocolClass::ParamChange => Action::Auth { kind: AuthKind::ProtocolParam, program },
                 ProtocolClass::Benign => Action::Benign,
-                ProtocolClass::Withdraw { amount_off, dest_idx } => match (acct(a, dest_idx as usize), amount_off) {
-                    (None, _) => Action::Unknown { program, why: UnknownWhy::Malformed },
-                    (Some(to), None) => Action::ProtocolWithdrawUnknown { to },
-                    (Some(to), Some(off)) => match u64_at(d, off as usize) {
+                ProtocolClass::Withdraw { amount_off, dest_idx, unit } => match (acct(a, dest_idx as usize), amount_off, unit) {
+                    (None, _, _) => Action::Unknown { program, why: UnknownWhy::Malformed },
+                    // F9: an amount in an unknown unit is not added to the lamports
+                    (Some(to), None, _) | (Some(to), Some(_), Unit::Unknown) => Action::ProtocolWithdrawUnknown { to },
+                    (Some(to), Some(off), Unit::Lamports) => match u64_at(d, off as usize) {
                         Some(lamports) => Action::Outflow { kind: OutflowKind::ProtocolWithdraw, to, lamports },
+                        None => Action::Unknown { program, why: UnknownWhy::Malformed },
+                    },
+                    (Some(to), Some(off), Unit::Mint(mint)) => match u64_at(d, off as usize) {
+                        Some(amount) => Action::TokenOutflow { to, amount, mint: Some(mint), source: None },
                         None => Action::Unknown { program, why: UnknownWhy::Malformed },
                     },
                 },
@@ -269,9 +320,16 @@ fn classify_keys(msg: &VaultMessage, keys: &[Key], known: &Known, vault: &Key) -
             Action::Unknown { program, why: UnknownWhy::UnknownProgram }
         };
         out.push(action);
+        if let Some(x) = extra {
+            out.push(x);
+        }
     }
     out
 }
+
+/// Lamports per byte for rent exemption at the default rent (3,480 per byte-year, 2 years).
+/// F10: the rent ExtendProgram takes from its payer is counted with it.
+pub const RENT_PER_BYTE: u64 = 6_960;
 
 /// First message signer that is not in `allowed` (the vault PDA and the Squads ephemeral
 /// signer PDAs, which Squads signs itself). Squads accepts any other signer that the
@@ -289,15 +347,22 @@ fn classify_token(program: Key, d: &[u8], a: &[u8], acct: &dyn Fn(&[u8], usize) 
     let malformed = Action::Unknown { program, why: UnknownWhy::Malformed };
     match d.first() {
         // Transfer: [source, destination, owner]
-        Some(3) => match (amount(), acct(a, 1)) {
-            (Some(amount), Some(to)) => Action::TokenOutflow { to, amount, mint: None },
+        Some(3) => match (amount(), acct(a, 1), acct(a, 0)) {
+            (Some(amount), Some(to), Some(src)) => Action::TokenOutflow { to, amount, mint: None, source: Some(src) },
             _ => malformed,
         },
         // TransferChecked: [source, mint, destination, owner]
-        Some(12) => match (amount(), acct(a, 2), acct(a, 1)) {
-            (Some(amount), Some(to), Some(mint)) => Action::TokenOutflow { to, amount, mint: Some(mint) },
+        Some(12) => match (amount(), acct(a, 2), acct(a, 1), acct(a, 0)) {
+            (Some(amount), Some(to), Some(mint), Some(src)) => Action::TokenOutflow { to, amount, mint: Some(mint), source: Some(src) },
             _ => malformed,
         },
+        // F11 (12-12): Burn / BurnChecked [account, mint, owner]: the tokens leave for good
+        Some(8) | Some(15) => match (amount(), acct(a, 1)) {
+            (Some(amount), Some(mint)) => Action::TokenBurn { mint, amount },
+            _ => malformed,
+        },
+        // F11: FreezeAccount / ThawAccount [account, mint, authority]
+        Some(10) | Some(11) => Action::TokenAuth { kind: TokenAuthKind::FreezeThaw, program },
         Some(4) | Some(13) => Action::TokenAuth { kind: TokenAuthKind::Delegate, program },
         Some(6) => Action::TokenAuth { kind: TokenAuthKind::SetAuthority, program },
         Some(7) | Some(14) => Action::TokenAuth { kind: TokenAuthKind::Mint, program },
@@ -307,11 +372,11 @@ fn classify_token(program: Key, d: &[u8], a: &[u8], acct: &dyn Fn(&[u8], usize) 
             Some(_) => Action::TokenAuth { kind: TokenAuthKind::CloseToOther, program },
             None => malformed,
         },
-        // InitializeMint/Account/Multisig(0,1,2), Revoke(5), Burn(8), Freeze(10), Thaw(11),
-        // BurnChecked(15), InitializeAccount2/3(16,18), SyncNative(17), InitializeMultisig2(19),
-        // InitializeMint2(20), GetAccountDataSize(21), InitializeImmutableOwner(22),
-        // AmountToUiAmount(23), UiAmountToAmount(24): no authority handed out, no outflow
-        Some(0..=2) | Some(5) | Some(8) | Some(10) | Some(11) | Some(15..=24) => Action::Benign,
+        // InitializeMint/Account/Multisig(0,1,2), Revoke(5), InitializeAccount2/3(16,18),
+        // SyncNative(17), InitializeMultisig2(19), InitializeMint2(20), GetAccountDataSize(21),
+        // InitializeImmutableOwner(22), AmountToUiAmount(23), UiAmountToAmount(24): no
+        // authority handed out, no outflow
+        Some(0..=2) | Some(5) | Some(16..=24) => Action::Benign,
         _ => Action::Unknown { program, why: UnknownWhy::UnknownInstruction },
     }
 }
@@ -346,6 +411,14 @@ pub fn base58(key: &Key) -> ([u8; 44], usize) {
         n += 1;
     }
     (out, n)
+}
+
+/// F13 (12-12): two fingerprints look alike when at least 6 of their 8 characters match
+/// in place (first 4 + last 4). An exact 4 + 4 match is the classic poisoning grind; 3 + 3,
+/// 4 + 2 and one-character slips are cheaper grinds a glance still misses. Two unrelated
+/// keys match like this with odds of about 1 in 10^9.
+pub fn fp_similar(a: &[u8; 8], b: &[u8; 8]) -> bool {
+    a.iter().zip(b.iter()).filter(|(x, y)| x == y).count() >= 6
 }
 
 /// What a wallet shows for an address: first 4 and last 4 base58 characters.

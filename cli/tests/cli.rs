@@ -345,9 +345,18 @@ fn partial_failure_is_never_shown_as_clean() {
     assert_eq!(v["installable"], false);
     assert_eq!(v["critical_found"], false);
     assert_eq!(v["install_check"], "blocked");
-    assert_eq!(reason_codes(&v), ["not_structure_b", "not_fresh", "spending_limit_unknown"]);
+    // F4 (12-12): time_lock 3600 is also refused (initialize requires time_lock 0)
+    assert_eq!(reason_codes(&v), ["not_structure_b", "not_fresh", "time_lock_not_zero", "spending_limit_unknown"]);
+    // score v2 (12-13): failed lookups are "unverified", not passed; they lower the floor only
+    assert_eq!((v["score"].as_u64(), v["grade"].as_str(), v["partial"].as_bool()), (Some(80), Some("B"), Some(true)));
+    for id in ["S-SPEND", "S-STAKE-KEY", "S-TOKEN-DELEGATE", "S-TOKEN-CLOSE", "S-UPG-KEY", "S-NONCE-EXT", "S-ADMIN-KEY"] {
+        assert_eq!(check_state(&v, id), "unverified", "{id}");
+    }
+    assert_eq!(check_state(&v, "S-HOT-NOPROOF"), "not_applicable");
+    assert_eq!(v["score_floor"], 0, "an unread critical rule (spending limit) caps the floor");
     let text = kova(&["score", MS], Some(&url));
     assert!(stdout(&text).contains("실제 점수는 이보다 낮을 수 있음"));
+    assert!(stdout(&text).contains("점수 80/100") && !stdout(&text).contains("등급") && stdout(&text).contains("[확인 못 함] S-SPEND"), "{}", stdout(&text));
 }
 
 // ---------------------------------------------------------------- score: values and boundaries
@@ -383,6 +392,12 @@ fn values_match_the_account() {
     assert!(r.contains(&"S-TL0".to_string()) && r.contains(&"S-NOGUARD".to_string()), "{r:?}");
     assert!(!r.contains(&"S-LOW-TH".to_string()), "{r:?}");
     assert_eq!(v["score"], 60);
+    assert_eq!((v["grade"].as_str(), v["score_capped"].as_bool()), (Some("C"), Some(false)));
+    assert_eq!(check_state(&v, "S-LOW-TH"), "passed");
+    let low = v["checks"].as_array().unwrap().iter().find(|c| c["rule"] == "S-LOW-TH").unwrap();
+    assert_eq!(low["value"], "정족수 2/3");
+    let tl = v["checks"].as_array().unwrap().iter().find(|c| c["rule"] == "S-TL0").unwrap();
+    assert_eq!((tl["state"].as_str(), tl["deduction"].as_u64()), (Some("deducted"), Some(20)));
     assert_eq!(v["rpc_host"].as_str().unwrap(), url.trim_start_matches("http://"));
     assert_eq!(v["transaction_index"], 5);
     assert_eq!(v["critical_found"], false);
@@ -582,11 +597,18 @@ fn pda(seeds: &[&[u8]], program: &str) -> String {
     solana_address::Address::find_program_address(seeds, &p).0.to_string()
 }
 
-/// GuardConfig bytes of the current layout (1,842 bytes)
+/// GuardConfig bytes of the current layout (layout 3, 12-12: 2,129 bytes)
 fn guard_config_bytes(pending_eta: Option<i64>, exit_ready_at: i64, len: usize) -> Vec<u8> {
     use kova_rules::guard_state::DISC_GUARD_CONFIG;
     let pol = |w: &mut Writer, exit: i64| {
-        w.u8(2).u8(0).u8(2).u8(2).u8(2).u8(2).i64(60).i64(exit).u32(0).u64(1).i64(3600).u64(2).u64(3).u8(2).u8(2);
+        let mut p = kova_rules::decide::Policy::demo();
+        p.delay_secs = 60;
+        p.exit_delay_secs = exit;
+        p.proof_threshold = 1;
+        p.cap_window_secs = 3600;
+        p.cap_lamports = 2;
+        p.new_dest_cap_lamports = 3;
+        kova_rules::guard_ix::write_policy(w, &p);
     };
     let mut w = Writer::default();
     w.bytes(&DISC_GUARD_CONFIG).bytes(&key(MS)).bytes(&key(M1)).bytes(&key(M2)).u8(255).u8(254);
@@ -595,24 +617,46 @@ fn guard_config_bytes(pending_eta: Option<i64>, exit_ready_at: i64, len: usize) 
         Some(eta) => {
             w.u8(1);
             pol(&mut w, 864_000);
-            w.i64(eta);
+            w.i64(eta).i64(eta + 86_400);
         }
         None => {
             w.u8(0);
         }
     }
-    w.i64(0).u64(0).u64(0);
-    w.bytes(&[0u8; 32 * 16]).u8(0).bytes(&[0u8; 8 * 16]).bytes(&[0u8; 16]).bytes(&[0u8; 8 * 16]).bytes(&[0u8; 12 * 48]).u8(0);
-    w.bytes(&[0u8; 43 * 4]).u8(0).u64(3).bytes(&[0u8; 32]).i64(exit_ready_at);
+    // book bump, 16 protocol slots + count, record seq and hash, exit ready / expires,
+    // three empty pending changes, payer, exited
+    w.u8(253).bytes(&[0u8; 76 * 16]).u8(0).u64(3).bytes(&[0u8; 32]).i64(exit_ready_at).i64(if exit_ready_at == 0 { 0 } else { exit_ready_at + 86_400 });
+    w.u8(0).u8(0).u8(0).bytes(&[9u8; 32]).u8(0);
     let mut d = w.0;
     d.resize(len, 0);
     d
+}
+
+/// GuardBook bytes (layout 3, 2,400 bytes): only the discriminator and size are checked by score
+fn book_bytes() -> Vec<u8> {
+    let mut d = kova_rules::guard_state::DISC_GUARD_BOOK.to_vec();
+    d.resize(kova_rules::guard_state::GUARD_BOOK_LEN, 0);
+    d
+}
+
+/// The guard config and book of MS under `program`, for score (12-13: score checks the book too)
+fn guard_accounts(program: &'static str, cfg: Vec<u8>) -> impl Fn(&str, &Value) -> Option<Reply> + Send + Sync + 'static {
+    let config = pda(&[b"guard", &key(MS)], program);
+    let book = pda(&[b"book", &key(MS)], program);
+    let bk = book_bytes();
+    move |m, p| match m {
+        "getAccountInfo" if p[0] == config.as_str() => Some(Reply::Json(account(program, &cfg, 1))),
+        "getAccountInfo" if p[0] == book.as_str() => Some(Reply::Json(account(program, &bk, 1))),
+        _ => None,
+    }
 }
 
 fn review_bytes(index: u64, verdict: u8, reason: u8, hold_until: i64, cancel_requested: bool) -> Vec<u8> {
     use kova_rules::guard_state::DISC_REVIEW_RECORD;
     let mut w = Writer::default();
     w.bytes(&DISC_REVIEW_RECORD).bytes(&[1u8; 32]).u64(index).u8(1).bytes(&[0u8; 64]).i64(100).u8(verdict).u8(reason).i64(hold_until).u8(255).u8(cancel_requested as u8);
+    // layout 3: payer, last block reason and time (none)
+    w.bytes(&[9u8; 32]).u8(0).i64(0);
     w.0
 }
 
@@ -632,7 +676,9 @@ fn watch_chain(cfg: Vec<u8>, records: Vec<(u64, Vec<u8>, u8)>, seen: Arc<std::sy
 /// (12-04); `fail_receipts` makes any batch that asks for a receipt address fail.
 fn watch_chain_with(cfg: Vec<u8>, records: Vec<(u64, Vec<u8>, u8)>, receipts: Vec<(u64, Vec<u8>)>, fail_receipts: bool, seen: Arc<std::sync::Mutex<Vec<String>>>) -> String {
     let receipt_keys: Vec<String> = (1..=5u64).map(|i| pda(&[b"rotation", &key(&pda(&[b"guard", &key(MS)], GUARD)), &i.to_le_bytes()], GUARD)).collect();
-    let ms = multisig_bytes(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE)] });
+    // 12-13: the guard signer is a member (as in every install), so watch finds the guard itself
+    let g = key(&pda(&[b"signer", &key(MS)], GUARD));
+    let ms = multisig_bytes(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] });
     let config = pda(&[b"guard", &key(MS)], GUARD);
     let mut by_key: Vec<(String, Value)> = vec![];
     for (i, rec, tag) in records {
@@ -713,7 +759,11 @@ fn watch_other_layout_and_missing_guard() {
     assert_eq!(code(&o), 1);
     assert!(stderr(&o).contains("다른 빌드"), "{}", stderr(&o));
     let rpc = chain_with(multisig_bytes(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![] }), |_, _| None);
+    // 12-13: without --guard-program both known guards are looked for among the members
     let o = kova(&["watch", MS], Some(&rpc));
+    assert_eq!(code(&o), 1);
+    assert!(stderr(&o).contains("알려진 가드 둘") && stderr(&o).contains("멤버에 없어요"), "{}", stderr(&o));
+    let o = kova(&["watch", MS, "--guard-program", GUARD], Some(&rpc));
     assert_eq!(code(&o), 1);
     assert!(stderr(&o).contains("가드 설정 계정이 없어요"), "{}", stderr(&o));
     let o = kova(&["watch"], None);
@@ -730,6 +780,11 @@ fn guard_signer() -> String {
 fn structure_b(transaction_index: u64) -> Vec<u8> {
     let g = key(&guard_signer());
     multisig_bytes_at(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] }, transaction_index)
+}
+
+fn check_state(v: &Value, rule: &str) -> String {
+    let c = v["checks"].as_array().expect("checks").iter().find(|c| c["rule"] == rule).unwrap_or_else(|| panic!("no {rule}"));
+    c["state"].as_str().unwrap().to_string()
 }
 
 fn fails_for_squads_program_accounts(m: &str, p: &Value) -> Option<Reply> {
@@ -758,6 +813,9 @@ fn spending_limit_failure_is_not_the_same_as_zero_found() {
     assert_eq!(va["score"], vb["score"]);
     assert_eq!((va["critical_found"].as_bool(), vb["critical_found"].as_bool()), (Some(false), Some(false)));
     assert_eq!(rules_of(&va), rules_of(&vb));
+    // score v2 (12-13): the same score, but only the read list counts as passed
+    assert_eq!((check_state(&va, "S-SPEND").as_str(), check_state(&vb, "S-SPEND").as_str()), ("passed", "unverified"));
+    assert_eq!((va["score_floor"].as_u64(), vb["score_floor"].as_u64()), (Some(10), Some(0)));
     for item in ["stake 권한", "토큰 위임", "업그레이드 권한", "가드"] {
         assert_eq!(coverage_status(&va, item), coverage_status(&vb, item), "{item}");
     }
@@ -847,8 +905,7 @@ fn guard_read_failure_is_not_shown_as_no_guard() {
 fn installed_guard_shows_roles_membership_and_independent_attester() {
     // config: policy authority M1 (a member), attester M2 (not a member)
     let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
-    let config = pda(&[b"guard", &key(MS)], GUARD);
-    let url = chain_with(structure_b(7), move |m, p| (m == "getAccountInfo" && p[0] == config.as_str()).then(|| Reply::Json(account(GUARD, &cfg, 1))));
+    let url = chain_with(structure_b(7), guard_accounts(GUARD, cfg));
     let o = kova(&["score", MS, "--json"], Some(&url));
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let v = json_out(&o);
@@ -858,7 +915,7 @@ fn installed_guard_shows_roles_membership_and_independent_attester() {
     assert_eq!(v["guard_policy_authority_is_member"], true);
     assert_eq!(v["guard_attester_is_member"], false);
     assert_eq!(v["guard_attester_independent"], true);
-    assert_eq!(v["score"], 80); // only S-TL0 (time_lock 0)
+    assert_eq!(v["score"], 100); // F4 (12-12): S-TL0 no longer counts against a guarded multisig (time_lock 0 is required)
     let t = stdout(&kova(&["score", MS], Some(&url)));
     assert!(t.contains(&format!("{M1}  (이 멀티시그 멤버)")) && t.contains(&format!("{M2}  (멤버 아님)")), "{t}");
     assert!(t.contains("독립 증명자: 증명자가 이 멀티시그 멤버가 아니에요"), "{t}");
@@ -919,7 +976,8 @@ fn watch_cost_grows_with_the_proposal_count() {
     let c2 = calls.clone();
     let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
     let config = pda(&[b"guard", &key(MS)], GUARD);
-    let ms = multisig_bytes_at(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE)] }, n);
+    let g = key(&guard_signer()); // 12-13: a member, so watch finds the guard without the option
+    let ms = multisig_bytes_at(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] }, n);
     let rpc = mock(Arc::new(move |m, p| match m {
         "getAccountInfo" if p[0] == MS => Reply::Json(account(SQUADS, &ms, 1)),
         "getAccountInfo" if p[0] == config.as_str() => Reply::Json(account(GUARD, &cfg, 1)),
@@ -993,12 +1051,12 @@ fn installed_guard_with_an_old_spending_limit_is_blocked() {
     // shape of scene B-L4: limit added while controlled, then autonomous, then installed
     // (transaction_index 0). The guard cannot see the limit; the CLI must.
     let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
-    let config = pda(&[b"guard", &key(MS)], GUARD);
+    let guard = guard_accounts(GUARD, cfg);
     let mut sl = Writer::default();
     sl.bytes(&[0u8; 8]).bytes(&key(MS)).bytes(&[1; 32]).u8(0).bytes(&[0; 32]).u64(400_000_000).u8(0).u64(400_000_000).i64(0).u8(255).u32(1).bytes(&[9u8; 32]).u32(0);
     let sl = sl.0;
     let url = chain_with(structure_b(0), move |m, p| match m {
-        "getAccountInfo" if p[0] == config.as_str() => Some(Reply::Json(account(GUARD, &cfg, 1))),
+        "getAccountInfo" => guard(m, p),
         "getProgramAccounts" if p[0] == SQUADS => Some(Reply::Json(json!([{"pubkey": M2, "account": {"owner": SQUADS, "lamports": 1, "data": [B64.encode(&sl), "base64"]}}]))),
         _ => None,
     });
@@ -1043,4 +1101,209 @@ fn dump_examples_for_docs() {
     let w = watch_chain(guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN), vec![(1, review_bytes(1, 0, 0, 100, false), 5), (2, old, 3), (4, vec![], 3)], Arc::new(std::sync::Mutex::new(vec![])));
     save("watch-unreadable.json.txt", &["watch", MS, "--json"], &w);
     save("watch-unreadable.txt", &["watch", MS], &w);
+}
+
+#[test]
+fn watch_d2_active_hold_block_reason_full_pending_diff_and_follow_webhook() {
+    // D2 (12-12)
+    let cfg = guard_config_bytes(Some(1_000_060), 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
+    let mut blocked = review_bytes(2, 0, 0, 0, false);
+    blocked[165] = 31; // F15: last block reason (CancelRequested)
+    blocked[166..174].copy_from_slice(&1_000_100i64.to_le_bytes());
+    let rpc = watch_chain(cfg, vec![(1, review_bytes(1, 1, 1, 2_000_000, false), 1), (2, blocked, 3)], Arc::new(std::sync::Mutex::new(vec![])));
+    let o = kova(&["watch", MS, "--json"], Some(&rpc));
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    let v = json_out(&o);
+    let rows = v["waiting"].as_array().unwrap();
+    // an Active proposal the guard already put on Hold is listed (more votes may come)
+    assert_eq!((rows[0]["index"].clone(), rows[0]["status"].clone(), rows[0]["verdict"].clone()), (json!(1), json!("Active"), json!("Hold")));
+    assert_eq!(rows[1]["last_block"], json!({"reason": 31, "reason_name": "CancelRequested", "at": 1_000_100}));
+    let changes = v["pending_policy"]["changes"].as_array().unwrap();
+    assert_eq!(changes, &vec![json!({"field": "exit_delay_secs", "now": "86400", "pending": "864000"})]);
+    assert_eq!(v["pending_policy"]["expires_at"], json!(1_086_460));
+    let t = stdout(&kova(&["watch", MS], Some(&rpc)));
+    assert!(t.contains("exit_delay_secs") && t.contains("86400 → 864000"), "{t}");
+    assert!(t.contains("#1  Active") && t.contains("마지막 실행 막힘: 사유 31 CancelRequested"), "{t}");
+    // --follow posts the first reading to the webhook (one round here)
+    let hook = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = hook.server_addr().to_ip().unwrap().port();
+    let got = Arc::new(std::sync::Mutex::new(None::<String>));
+    let g = got.clone();
+    std::thread::spawn(move || {
+        if let Ok(mut req) = hook.recv() {
+            let mut body = String::new();
+            let _ = req.as_reader().read_to_string(&mut body);
+            *g.lock().unwrap() = Some(body);
+            let _ = req.respond(tiny_http::Response::from_string("ok"));
+        }
+    });
+    let url = format!("http://127.0.0.1:{port}/hook");
+    let o = kova(&["watch", MS, "--follow", "--rounds", "1", "--webhook", &url, "--json"], Some(&rpc));
+    assert_eq!(code(&o), 3, "{}", stderr(&o));
+    assert!(stderr(&o).contains("웹훅 보냄 (200)"), "{}", stderr(&o));
+    let body: Value = serde_json::from_str(got.lock().unwrap().as_deref().unwrap()).unwrap();
+    assert_eq!((body["kind"].clone(), body["first"].clone(), body["needs_attention"].clone()), (json!("kova.watch"), json!(true), json!(true)));
+    // plain http to another host is refused; --webhook needs --follow
+    let o = kova(&["watch", MS, "--follow", "--webhook", "http://example.com/hook"], Some(&rpc));
+    assert_eq!(code(&o), 1);
+    assert!(stderr(&o).contains("https"), "{}", stderr(&o));
+    let o = kova(&["watch", MS, "--webhook", &url], Some(&rpc));
+    assert_eq!(code(&o), 1);
+}
+
+// ---------------------------------------------------------------- score: which guard program (12-13)
+
+const GUARD_PROD: &str = "AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ";
+
+fn installed_under(program: &'static str) -> String {
+    let g = key(&pda(&[b"signer", &key(MS)], program));
+    let ms = multisig_bytes_at(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] }, 7);
+    let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
+    chain_with(ms, guard_accounts(program, cfg))
+}
+
+#[test]
+fn score_finds_the_production_guard_without_the_option() {
+    let rpc = installed_under(GUARD_PROD);
+    let o = kova(&["score", MS, "--json"], Some(&rpc));
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let v = json_out(&o);
+    assert_eq!(v["guard_status"], "installed");
+    assert_eq!((v["guard_program"].as_str(), v["guard_program_kind"].as_str(), v["guard_program_source"].as_str()), (Some(GUARD_PROD), Some("production"), Some("auto")));
+    assert_eq!(v["guard_program_found"], true);
+    assert_eq!(check_state(&v, "S-NOGUARD"), "passed");
+    assert_eq!(check_state(&v, "S-TL0"), "mitigated");
+    let t = stdout(&kova(&["score", MS], Some(&rpc)));
+    assert!(t.contains("가드 프로그램  AQvb…skSQ (운영 설정, 자동 확인)"), "{t}");
+    // asking for the other guard reads only that one: no guard there
+    let o = kova(&["score", MS, "--json", "--guard-program", GUARD], Some(&rpc));
+    let v = json_out(&o);
+    assert_eq!((v["guard_status"].as_str(), v["guard_program_source"].as_str(), v["guard_program_kind"].as_str()), (Some("not_member"), Some("given"), Some("development")));
+    assert_eq!(check_state(&v, "S-NOGUARD"), "deducted");
+}
+
+#[test]
+fn score_finds_the_development_guard_without_the_option() {
+    let rpc = installed_under(GUARD);
+    let o = kova(&["score", MS, "--json"], Some(&rpc));
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let v = json_out(&o);
+    assert_eq!((v["guard_status"].as_str(), v["guard_program"].as_str(), v["guard_program_kind"].as_str()), (Some("installed"), Some(GUARD), Some("development")));
+    let t = stdout(&kova(&["score", MS], Some(&rpc)));
+    assert!(t.contains("가드 프로그램  74kJ…KvoX (개발 모드, 대기 단축, 자동 확인)"), "{t}");
+}
+
+#[test]
+fn score_without_a_known_guard_says_both_were_checked() {
+    let ms = multisig_bytes(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (key(M2), PERM_VOTE)] });
+    let rpc = chain_with(ms, |_, _| None);
+    let o = kova(&["score", MS, "--json"], Some(&rpc));
+    let v = json_out(&o);
+    assert_eq!((v["guard_status"].as_str(), v["guard_program_source"].as_str()), (Some("not_member"), Some("auto")));
+    assert_eq!(v["guard_program_found"], false);
+    let t = stdout(&kova(&["score", MS], Some(&rpc)));
+    assert!(t.contains("알려진 가드 둘(AQvb…skSQ 운영 설정, 74kJ…KvoX 개발 모드)을 확인했고 이 멀티시그 멤버에 없어요"), "{t}");
+}
+
+// ---------------------------------------------------------------- 12-13: watch finds the guard, score reads an old layout like the web
+
+#[test]
+fn watch_finds_the_production_guard_without_the_option() {
+    let g = key(&pda(&[b"signer", &key(MS)], GUARD_PROD));
+    let ms = multisig_bytes(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] });
+    let config = pda(&[b"guard", &key(MS)], GUARD_PROD);
+    let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
+    let rpc = mock(Arc::new(move |method, params| match method {
+        "getAccountInfo" if params[0] == MS => Reply::Json(account(SQUADS, &ms, 5_000_000)),
+        "getAccountInfo" if params[0] == config.as_str() => Reply::Json(account(GUARD_PROD, &cfg, 5_000_000)),
+        "getAccountInfo" => Reply::Json(json!({"value": null})),
+        "getMultipleAccounts" => Reply::Json(json!({"value": vec![Value::Null; params[0].as_array().unwrap().len()]})),
+        "getSlot" => Reply::Json(json!(1000)),
+        "getBlockTime" => Reply::Json(json!(1_000_000)),
+        _ => Reply::Status(400),
+    }));
+    let o = kova(&["watch", MS, "--json"], Some(&rpc));
+    assert!(code(&o) == 0 || code(&o) == 3, "{}", stderr(&o));
+    let v = json_out(&o);
+    assert_eq!((v["guard_program"].as_str(), v["guard_program_kind"].as_str(), v["guard_program_source"].as_str()), (Some(GUARD_PROD), Some("production"), Some("auto")));
+    assert_eq!(v["guard_config"], config_of(GUARD_PROD));
+    let t = kova(&["watch", MS], Some(&rpc));
+    assert!(stderr(&t).contains("가드 프로그램 AQvb…skSQ (운영 설정, 자동 확인)"), "{}", stderr(&t));
+    // the development guard, asked for by name, is not there
+    let o = kova(&["watch", MS, "--guard-program", GUARD], Some(&rpc));
+    assert_eq!(code(&o), 1);
+}
+
+fn config_of(program: &str) -> String {
+    pda(&[b"guard", &key(MS)], program)
+}
+
+#[test]
+fn score_reads_a_build_d_guard_like_the_web() {
+    // ChRw…49cG shape: the 74kJ guard signer is a member, its config is the 1842-byte layout of build D
+    let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN_BUILD_D);
+    let url = chain_with(structure_b(8), guard_accounts(GUARD, cfg));
+    let o = kova(&["score", MS, "--json"], Some(&url));
+    assert_eq!(code(&o), 2, "{}", stderr(&o));
+    let v = json_out(&o);
+    assert_eq!((v["guard_status"].as_str(), v["guard_layout"].as_str(), v["guard_installed"].as_bool()), (Some("unknown"), Some("빌드 D"), Some(false)));
+    assert_eq!(coverage_status(&v, "가드"), "못 봄");
+    assert_eq!(v["install_check"], "unknown");
+    // the web gives 60 C here: S-TL0 and S-NOGUARD stay deducted, nothing is shown as protected
+    assert_eq!(v["score"], 60);
+    assert_eq!(check_state(&v, "S-NOGUARD"), "deducted");
+    assert_eq!(check_state(&v, "S-TL0"), "deducted");
+    let t = stdout(&kova(&["score", MS], Some(&url)));
+    assert!(t.contains("이전 버전 가드예요(빌드 D). 보호 범위를 확인할 수 없어요"), "{t}");
+    assert!(t.contains("빌드 D의 가드예요(설정 1842바이트"), "{t}");
+    assert!(!t.contains("가드      설치됨"), "{t}");
+}
+
+#[test]
+fn score_needs_the_book_and_the_right_config_owner() {
+    // layout 3 config but no book: not shown as installed
+    let cfg = guard_config_bytes(None, 0, kova_rules::guard_state::GUARD_CONFIG_LEN);
+    let config = pda(&[b"guard", &key(MS)], GUARD);
+    let c2 = cfg.clone();
+    let url = chain_with(structure_b(3), move |m, p| (m == "getAccountInfo" && p[0] == config.as_str()).then(|| Reply::Json(account(GUARD, &c2, 1))));
+    let v = json_out(&kova(&["score", MS, "--json"], Some(&url)));
+    assert_eq!((v["guard_status"].as_str(), v["guard_layout"].as_str()), (Some("unknown"), Some("레이아웃 3")));
+    assert_eq!(coverage_status(&v, "가드"), "실패");
+    // a config owned by another program is a failed read, not "config missing"
+    let config = pda(&[b"guard", &key(MS)], GUARD);
+    let url = chain_with(structure_b(3), move |m, p| (m == "getAccountInfo" && p[0] == config.as_str()).then(|| Reply::Json(account(SQUADS, &cfg, 1))));
+    let v = json_out(&kova(&["score", MS, "--json"], Some(&url)));
+    assert_eq!(v["guard_status"], "unknown");
+    assert_eq!(coverage_status(&v, "가드"), "실패");
+}
+
+// ---------------------------------------------------------------- score: guard modules and exit decide "가드가 막음" (12-13)
+
+fn installed_with(cfg: Vec<u8>) -> String {
+    let g = key(&pda(&[b"signer", &key(MS)], GUARD_PROD));
+    let ms = multisig_bytes_at(&Ms { config_authority: [0; 32], threshold: 2, time_lock: 0, members: vec![(key(M1), PERM_INITIATE | PERM_VOTE), (g, PERM_VOTE | PERM_EXECUTE)] }, 7);
+    chain_with(ms, guard_accounts(GUARD_PROD, cfg))
+}
+
+#[test]
+fn guard_modules_and_exit_decide_what_the_guard_closes() {
+    let len = kova_rules::guard_state::GUARD_CONFIG_LEN;
+    // all modules enforce, no exit: S-TL0 closed, 100
+    let v = json_out(&kova(&["score", MS, "--json"], Some(&installed_with(guard_config_bytes(None, 0, len)))));
+    assert_eq!((v["score"].as_u64(), check_state(&v, "S-TL0").as_str()), (Some(100), "mitigated"));
+    assert_eq!(v["guard_protection_line"], "가드 모듈 M-CONFIG 켜짐, M-AUTH 켜짐, M-PROOF 켜짐, M-CAP 켜짐. 탈출 요청 없음");
+    // M-CONFIG off (policy byte 3 = m_config at offset 106 + 3): S-TL0 deducted, 80 B
+    let mut off = guard_config_bytes(None, 0, len);
+    off[109] = 0;
+    let rpc = installed_with(off);
+    let v = json_out(&kova(&["score", MS, "--json"], Some(&rpc)));
+    assert_eq!((v["score"].as_u64(), v["grade"].as_str(), check_state(&v, "S-TL0").as_str()), (Some(80), Some("B"), "deducted"));
+    assert_eq!(check_state(&v, "S-NOGUARD"), "passed");
+    let t = stdout(&kova(&["score", MS], Some(&rpc)));
+    assert!(t.contains("  가드 모듈 M-CONFIG 꺼짐, M-AUTH 켜짐, M-PROOF 켜짐, M-CAP 켜짐. 탈출 요청 없음. 꺼지거나 관찰만 하는 모듈, 탈출 요청이 막지 못하는 규칙은 감점합니다."), "{t}");
+    assert!(t.contains("[-20점] S-TL0"), "{t}");
+    // exit requested: nothing closed
+    let v = json_out(&kova(&["score", MS, "--json"], Some(&installed_with(guard_config_bytes(None, 1_800_000_000, len)))));
+    assert_eq!((v["score"].as_u64(), check_state(&v, "S-TL0").as_str()), (Some(80), "deducted"));
+    assert!(v["guard_protection_line"].as_str().unwrap().contains("탈출 요청 있음(실행 가능 시각 1800000000)"), "{v}");
 }

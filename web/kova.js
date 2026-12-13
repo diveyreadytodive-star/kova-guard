@@ -8,6 +8,14 @@ export const SYSTEM = "11111111111111111111111111111111";
 export const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 export const KOVA_GUARD_DEFAULT = "74kJqkYbYFHa3JH4eqRyLneCjvBNXkhYhiFx9BhpKvoX";
+// 12-13: with no guard program given, diagnose() looks for these in order (same as `kova score`).
+export const KNOWN_GUARDS = [
+  { id: "AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ", kind: "production", label: "운영 설정" },
+  { id: KOVA_GUARD_DEFAULT, kind: "development", label: "개발 모드, 대기 단축" },
+];
+export function guardLabel(id) {
+  return KNOWN_GUARDS.find((g) => g.id === id)?.label || "직접 지정한 프로그램";
+}
 export const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
 
 // These edits compose with a customer's existing Policy. The on-chain guard already
@@ -207,8 +215,22 @@ export async function loadKova(wasmSource) {
   };
 }
 
-export function scoreInput({ msData, guard = null, spendingLimits = [], stakeSingleKey = 0, upgradeSingleKey = false, adminSingleKey = false, hotNoProof = false, tokenDelegated = 0, tokenCloseOther = 0, install }) {
-  let installBlock = new Uint8Array(0);
+// Score v2 (12-13): rules whose coverage item could not be read (bit i = rules[i]).
+// Each rule names its coverage item (`input`), so the page and the CLI share one map.
+export function ruleMasks(rules, coverage) {
+  let unverified = 0, notApplicable = 0;
+  rules.forEach((rule, i) => {
+    const states = coverage.filter(([item]) => item === rule.input).map(([, state]) => state);
+    if (states.some((s) => s === "failed" || s === "unchecked")) unverified |= 1 << i;
+    else if (states.length && states.every((s) => s === "na")) notApplicable |= 1 << i;
+  });
+  return { unverified: unverified >>> 0, notApplicable: notApplicable >>> 0 };
+}
+
+export function scoreInput({ msData, guard = null, spendingLimits = [], stakeSingleKey = 0, upgradeSingleKey = false, adminSingleKey = false, hotNoProof = false, tokenDelegated = 0, tokenCloseOther = 0, install, masks, guardConfig }) {
+  // 12-13: the guard config block follows the masks, so masks (zeros if none) come first
+  if (guardConfig && !masks) masks = { unverified: 0, notApplicable: 0 };
+  let installBlock = new Uint8Array(masks ? 1 : 0);
   if (install) {
     const guardSeen = ["not_member", "config_missing", "installed", "unknown"].indexOf(install.guardSeen);
     const lookup = ["checked", "failed"].indexOf(install.spendingLimitLookup);
@@ -221,6 +243,8 @@ export function scoreInput({ msData, guard = null, spendingLimits = [], stakeSin
     u32(spendingLimits.length), Uint8Array.from(spendingLimits.map((d) => (d ? 1 : 0))),
     u32(stakeSingleKey), Uint8Array.of(upgradeSingleKey ? 1 : 0, adminSingleKey ? 1 : 0, hotNoProof ? 1 : 0),
     u32(tokenDelegated), u32(tokenCloseOther), installBlock,
+    masks ? cat(u32(masks.unverified), u32(masks.notApplicable)) : new Uint8Array(0),
+    guardConfig ? cat(u32(guardConfig.length), guardConfig) : new Uint8Array(0),
   );
 }
 
@@ -291,7 +315,7 @@ function spendingLimitDestEmpty(d) {
 }
 
 // ---------- diagnose ----------
-export async function diagnose(kova, rpcUrl, msAddr, { vaults = [0], guardProgram = KOVA_GUARD_DEFAULT, progress = () => {}, signal } = {}) {
+export async function diagnose(kova, rpcUrl, msAddr, { vaults = [0], guardProgram = "", progress = () => {}, signal } = {}) {
   const rpc = rpcClient(rpcUrl, signal);
   if (!Array.isArray(vaults) || !vaults.length || vaults.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) {
     throw new Error("금고 번호는 0부터 255까지의 정수여야 합니다.");
@@ -309,35 +333,67 @@ export async function diagnose(kova, rpcUrl, msAddr, { vaults = [0], guardProgra
   if (!pre.ok) throw new Error(pre.error);
   const members = pre.multisig.members;
 
-  // guard
+  // guard: a given program is the only one read; otherwise the first known guard among the members
+  const guardAuto = !guardProgram;
+  let guardFound = true;
+  if (guardAuto) {
+    const hit = KNOWN_GUARDS.find((g) => members.some((m) => m.key === kova.pda(g.id, [enc.encode("signer"), ms])));
+    guardFound = !!hit;
+    guardProgram = (hit || KNOWN_GUARDS[0]).id;
+  }
   const guardSigner = kova.pda(guardProgram, [enc.encode("signer"), ms]);
   const guardCfg = kova.pda(guardProgram, [enc.encode("guard"), ms]);
   let guardStatus = "not_member";
   let guardKeys = null;
-  if (members.some((m) => m.key === guardSigner)) {
+  let layout = null;
+  let delays = null;
+  let guardConfig = null;
+  if (!members.some((m) => m.key === guardSigner)) {
+    coverage.push(["가드", "checked", guardAuto
+      ? "알려진 가드 둘(" + KNOWN_GUARDS.map((g) => g.id.slice(0, 4) + "… " + g.label.split(",")[0]).join(", ") + ")이 멤버에 없습니다."
+      : "이 프로그램의 가드가 멤버에 없습니다."]);
+  } else {
     try {
-      const g = await rpc.account(guardCfg);
-      if (g && g.owner === guardProgram) {
-        guardStatus = "installed";
-        coverage.push(["가드", "checked", "가드 멤버와 설정 계정 확인"]);
-        // GuardConfig: 8-byte discriminator, multisig, policy_authority, attester (H1, 12-03)
-        if (g.data.length >= 104) {
-          const policyAuthority = b58encode(g.data.slice(40, 72));
-          const attester = b58encode(g.data.slice(72, 104));
+      const config = await rpc.account(guardCfg);
+      if (!config) {
+        guardStatus = "config_missing";
+        coverage.push(["가드", "checked", "가드 멤버는 있지만 설정 계정이 없습니다."]);
+      } else {
+        if (config.owner !== guardProgram) throw new Error("가드 설정 계정의 소유자가 다릅니다.");
+        const data = config.data;
+        if (data.length !== 2129) {
+          layout = data.length === 1842 ? "빌드 D" : "다른 빌드";
+          guardStatus = "unknown";
+          coverage.push(["가드", "unchecked", layout + "의 가드입니다. 보호 범위 확인 불가"]);
+        } else {
+          if (!eq(data.subarray(0, 8), await accountDisc("GuardConfig")) || !eq(data.subarray(8, 40), ms)) {
+            throw new Error("이 금고의 가드 설정인지 확인할 수 없습니다.");
+          }
+          layout = "레이아웃 3";
+          const book = await rpc.account(kova.pda(guardProgram, [enc.encode("book"), ms]));
+          if (!book || book.owner !== guardProgram || book.data.length !== 2400 ||
+              !eq(book.data.subarray(0, 8), await accountDisc("GuardBook"))) {
+            throw new Error("지급 기록 장부를 확인하지 못했습니다.");
+          }
+          // GuardConfig keys follow the discriminator and multisig. Policy starts after both bumps.
+          const policyAuthority = b58encode(data.subarray(40, 72));
+          const attester = b58encode(data.subarray(72, 104));
           const attesterIsMember = members.some((member) => member.key === attester);
           guardKeys = { policyAuthority, attester, policyAuthorityIsMember: members.some((member) => member.key === policyAuthority),
             attesterIsMember, attesterIndependent: !attesterIsMember };
+          const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+          delays = { policy: view.getBigInt64(112, true), exit: view.getBigInt64(120, true) };
+          guardStatus = "installed";
+          guardConfig = data; // 12-13: module modes and exit state go to the scorer
+          coverage.push(["가드", "checked", "가드 설정과 지급 기록 확인"]);
         }
       }
-      else {
-        guardStatus = "config_missing";
-        coverage.push(["가드", "checked", "가드 PDA가 멤버지만 이 프로그램의 설정 계정이 없음"]);
-      }
     } catch (e) {
+      signal?.throwIfAborted();
       guardStatus = "unknown";
       coverage.push(["가드", "failed", e.message]);
     }
-  } else coverage.push(["가드", "checked", "멤버 중 KOVA 가드 없음"]);
+  }
 
   // vaults
   progress("vault 확인 중");
@@ -435,9 +491,11 @@ export async function diagnose(kova, rpcUrl, msAddr, { vaults = [0], guardProgra
     install: { guardSeen: guardStatus, spendingLimitLookup, guardSigner },
     stakeSingleKey: stakeSingle, upgradeSingleKey: programs.some((p) => p.single),
     tokenDelegated: tokDelegated, tokenCloseOther: tokCloseOther,
+    masks: ruleMasks(kova.rules(), coverage),
+    guardConfig,
   }));
   if (!result.ok) throw new Error(result.error);
-  return { address: msAddr, result, coverage, vaults: vaultRows, vaultsChecked: [...vaults], guardStatus,
+  return { address: msAddr, guardProgram, guardAuto, guardFound, guardSigner, layout, delays, result, coverage, vaults: vaultRows, vaultsChecked: [...vaults], guardStatus,
     guardInstalled: guardStatus === "installed", guardKeys, stake: { single: stakeSingle, vault: stakeVault }, programs };
 }
 

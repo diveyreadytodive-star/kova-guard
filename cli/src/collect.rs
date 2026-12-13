@@ -2,6 +2,7 @@
 //! Every lookup records whether it was checked, so an incomplete read never looks clean.
 
 use crate::rpc::{memcmp, Rpc};
+use kova_rules::guard_state::{DISC_GUARD_BOOK, DISC_GUARD_CONFIG, GUARD_BOOK_LEN, GUARD_CONFIG_LEN, GUARD_CONFIG_LEN_BUILD_D};
 use kova_rules::install::{GuardSeen, Lookup};
 use kova_rules::scorer::{Snapshot, SpendingLimitInfo};
 use kova_rules::squads::{Multisig, PERM_EXECUTE, PERM_INITIATE, PERM_VOTE};
@@ -101,6 +102,9 @@ pub struct Collected {
     pub guard_seen: GuardSeen,
     pub guard_signer: Address,
     pub guard_keys: Option<GuardKeys>,
+    /// layout of the guard config when one was found: "레이아웃 3", "빌드 D" (1842 bytes) or "다른 빌드".
+    /// 12-13: an older layout is reported like the web does, never as installed.
+    pub guard_layout: Option<&'static str>,
     /// whether the spending limit list was actually read (12-04)
     pub spending_limit_lookup: Lookup,
     pub stake_by_single_key: Vec<(Address, usize)>,
@@ -164,9 +168,44 @@ pub fn collect(rpc: &Rpc, key: &Address, opt: &Options) -> Result<Collected, Str
     let mut guard_installed = false;
     let mut guard_seen = GuardSeen::NotMember;
     let mut guard_keys = None;
+    let mut guard_layout = None;
     if guard_member {
+        // 12-13: same checks as the web (web/kova.js): owner, size (layout 3 = 2129 bytes),
+        // discriminator and multisig, then the payment book. An older layout (build D, 1842
+        // bytes) is "unknown, protection not verifiable", not installed.
+        let (guard_book, _) = Address::find_program_address(&[b"book", key.as_ref()], &opt.guard_program);
+        let layout_check = |a: &crate::rpc::Account| -> Result<(), String> {
+            if a.data.get(0..8) != Some(&DISC_GUARD_CONFIG[..]) || a.data.get(8..40) != Some(key.as_ref()) {
+                return Err("이 금고의 가드 설정인지 확인할 수 없어요 (판별자나 멀티시그가 다름)".into());
+            }
+            match rpc.account(&guard_book) {
+                Ok(Some(b)) if b.owner == opt.guard_program && b.data.len() == GUARD_BOOK_LEN && b.data.get(0..8) == Some(&DISC_GUARD_BOOK[..]) => Ok(()),
+                Ok(_) => Err(format!("지급 기록 장부를 확인하지 못했어요 ({guard_book})")),
+                Err(e) => Err(format!("지급 기록 장부 조회 실패: {e}")),
+            }
+        };
         match rpc.account(&guard_cfg) {
-            Ok(Some(a)) if a.owner == opt.guard_program => {
+            Ok(Some(a)) if a.owner != opt.guard_program => {
+                guard_seen = GuardSeen::Unknown;
+                coverage.push(Coverage { item: "가드", status: Status::Failed, note: format!("가드 설정 계정의 소유자가 달라요 (owner {})", a.owner) })
+            }
+            Ok(Some(a)) if a.data.len() != GUARD_CONFIG_LEN => {
+                let layout = if a.data.len() == GUARD_CONFIG_LEN_BUILD_D { "빌드 D" } else { "다른 빌드" };
+                guard_layout = Some(layout);
+                guard_seen = GuardSeen::Unknown;
+                coverage.push(Coverage {
+                    item: "가드",
+                    status: Status::Unchecked,
+                    note: format!("{layout}의 가드예요(설정 {}바이트, 지금 형식은 {GUARD_CONFIG_LEN}바이트). 보호 범위 확인 불가 ({guard_cfg})", a.data.len()),
+                })
+            }
+            Ok(Some(a)) if layout_check(&a).is_err() => {
+                guard_layout = Some("레이아웃 3");
+                guard_seen = GuardSeen::Unknown;
+                coverage.push(Coverage { item: "가드", status: Status::Failed, note: layout_check(&a).unwrap_err() })
+            }
+            Ok(Some(a)) => {
+                guard_layout = Some("레이아웃 3");
                 guard_installed = true;
                 guard_seen = GuardSeen::Installed;
                 // GuardConfig: 8-byte discriminator, multisig, policy_authority, attester
@@ -177,6 +216,8 @@ pub fn collect(rpc: &Rpc, key: &Address, opt: &Options) -> Result<Collected, Str
                     });
                 }
                 snap.guard = Some(guard_signer.to_bytes());
+                // 12-13 (score session): module modes and exit state decide which rules the guard closes
+                snap.guard_protection = kova_rules::guard_state::GuardView::parse(&a.data).ok().map(|v| kova_rules::scorer::GuardProtection::from_view(&v));
                 coverage.push(Coverage { item: "가드", status: Status::Checked, note: format!("가드 멤버와 설정 계정 확인 ({guard_cfg})") });
             }
             Ok(_) => {
@@ -376,6 +417,7 @@ pub fn collect(rpc: &Rpc, key: &Address, opt: &Options) -> Result<Collected, Str
         guard_seen,
         guard_signer,
         guard_keys,
+        guard_layout,
         spending_limit_lookup,
         stake_by_single_key,
         stake_by_vault,

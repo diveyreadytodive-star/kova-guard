@@ -112,6 +112,7 @@ fn action_name(a: &Action) -> String {
         Action::Benign => "Benign".into(),
         Action::Outflow { kind, .. } => format!("Outflow({kind:?})"),
         Action::TokenOutflow { .. } => "TokenOutflow".into(),
+        Action::TokenBurn { .. } => "TokenBurn".into(),
         Action::TokenAuth { kind, .. } => format!("TokenAuth({kind:?})"),
         Action::ProtocolWithdrawUnknown { .. } => "ProtocolWithdrawUnknown".into(),
         Action::Auth { kind, .. } => format!("Auth({kind:?})"),

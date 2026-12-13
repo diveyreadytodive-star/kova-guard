@@ -1,0 +1,3 @@
+node_modules/
+verify/.cache/
+verify/svm-server/target/

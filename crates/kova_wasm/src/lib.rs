@@ -8,6 +8,11 @@
 
 use kova_rules::install::{install_check, GuardSeen, Lookup};
 use kova_rules::scorer::{score, Severity, Snapshot, SpendingLimitInfo, RULES};
+
+/// Rule ids from a bit mask over RULES (bit i = RULES[i]).
+fn ids_of(mask: u32) -> Vec<&'static str> {
+    RULES.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, r)| r.id).collect()
+}
 use kova_rules::squads::Multisig;
 use solana_address::Address;
 
@@ -113,10 +118,16 @@ pub unsafe extern "C" fn kova_on_curve(ptr: *const u8) -> u32 {
 ///     [u8 1][u8 guard_seen][u8 spending_limit_lookup][32 guard signer]
 ///     guard_seen: 0 not_member, 1 config_missing, 2 installed, 3 unknown (config read failed)
 ///     spending_limit_lookup: 0 checked, 1 failed
+///   optional, after the install block or its 0 byte (12-13, score v2):
+///     [u32 unverified mask][u32 not_applicable mask]   bit i = RULES[i]
+///   optional, after the masks (12-13): [u32 n][n bytes guard config account data]
+///     n = 0 or absent: modules unknown. An installed guard then closes no rule.
 /// Output: JSON { ok, error?, multisig{...}, score, installable, findings[] }
 ///   With the install block, also { guard_status, critical_found, install_check,
 ///   install_reasons[{code,text}] } and `installable` means the same as in the CLI
-///   (install_check is ready or installed). Without it, the output is exactly as before.
+///   (install_check is ready or installed). Without it, the keys above keep their meaning.
+///   Always (12-13, score v2): { grade, grade_word, capped, partial, score_floor, checks[],
+///   guard_line (null without an installed guard) }
 ///
 /// # Safety
 /// `ptr..ptr+len` must be readable.
@@ -178,9 +189,14 @@ pub fn score_json(b: &[u8]) -> String {
             }
             Some(_) => return None,
         };
-        Some((ms_data, has_guard, guard, sls, stake, upg, admin, hot, tok, install))
+        let masks = (c.u32().unwrap_or(0), c.u32().unwrap_or(0));
+        let gcfg = match c.u32() {
+            None | Some(0) => None,
+            Some(n) => Some(c.take(n as usize)?),
+        };
+        Some((ms_data, has_guard, guard, sls, stake, upg, admin, hot, tok, install, masks, gcfg))
     })();
-    let Some((ms_data, has_guard, guard, sls, stake, upg, admin, hot, tok, install)) = parsed else {
+    let Some((ms_data, has_guard, guard, sls, stake, upg, admin, hot, tok, install, masks, gcfg)) = parsed else {
         return err("입력 형식 오류");
     };
     // the score counts a guard only when it is installed: the two inputs must agree
@@ -204,6 +220,12 @@ pub fn score_json(b: &[u8]) -> String {
         hot_wallet_no_proof: hot,
         token_delegated: tok.0,
         token_close_other: tok.1,
+        unverified: ids_of(masks.0),
+        not_applicable: ids_of(masks.1),
+        // 12-13: same reading as the CLI (collect.rs): a layout 3 config only
+        guard_protection: gcfg
+            .and_then(|d| kova_rules::guard_state::GuardView::parse(d).ok())
+            .map(|v| kova_rules::scorer::GuardProtection::from_view(&v)),
     };
     let r = score(&snap);
     let members: Vec<String> = ms
@@ -256,6 +278,35 @@ pub fn score_json(b: &[u8]) -> String {
             )
         }
     };
+    // score v2 (12-13): grade, floor and one evidence row per rule
+    let checks: Vec<String> = r
+        .checks
+        .iter()
+        .map(|c| {
+            format!(
+                "{{\"rule\":{},\"severity\":{},\"state\":{},\"value\":{},\"deduction\":{},\"weight\":{},\"technique\":{},\"why\":{},\"input\":{}}}",
+                esc(c.rule.id),
+                esc(sev(c.rule.severity)),
+                esc(c.state.as_str()),
+                esc(&c.value),
+                c.deduction,
+                c.rule.weight,
+                esc(c.rule.technique),
+                esc(c.rule.why),
+                esc(c.rule.input)
+            )
+        })
+        .collect();
+    let extra = format!(
+        "{extra},\"grade\":{},\"grade_word\":{},\"capped\":{},\"partial\":{},\"score_floor\":{},\"checks\":[{}],\"guard_line\":{}",
+        esc(r.grade.letter()),
+        esc(r.grade.word()),
+        r.capped,
+        r.partial,
+        r.floor,
+        checks.join(","),
+        r.guard_line.as_deref().map(esc).unwrap_or_else(|| "null".into())
+    );
     format!(
         "{{\"ok\":true,\"multisig\":{{\"threshold\":{},\"voters\":{},\"time_lock\":{},\"autonomous\":{},\"config_authority\":{},\"transaction_index\":{},\"members\":[{}]}},\"score\":{},\"installable\":{},\"findings\":[{}]{}}}",
         ms.threshold,
@@ -279,9 +330,11 @@ pub extern "C" fn kova_rules() -> *mut u8 {
         .iter()
         .map(|r| {
             format!(
-                "{{\"id\":{},\"technique\":{},\"incidents\":{},\"severity\":{},\"weight\":{},\"closed_by\":{}}}",
+                "{{\"id\":{},\"technique\":{},\"why\":{},\"input\":{},\"incidents\":{},\"severity\":{},\"weight\":{},\"closed_by\":{}}}",
                 esc(r.id),
                 esc(r.technique),
+                esc(r.why),
+                esc(r.input),
                 esc(r.incidents),
                 esc(sev(r.severity)),
                 r.weight,
@@ -396,6 +449,63 @@ mod tests {
         let mut cut = input(&ms, false, 0, Some((1, 0)));
         cut.truncate(cut.len() - 1);
         assert!(score_json(&cut).starts_with("{\"ok\":false"));
+    }
+
+    #[test]
+    fn score_v2_masks_grade_and_checks() {
+        // 12-13: unverified token rules (bits of S-TOKEN-DELEGATE, S-TOKEN-CLOSE) and n/a hot wallet
+        let bit = |id: &str| 1u32 << kova_rules::scorer::RULES.iter().position(|r| r.id == id).unwrap();
+        let ms = structure_b(0);
+        let mut b = input(&ms, false, 0, Some((1, 0)));
+        b.extend_from_slice(&(bit("S-TOKEN-DELEGATE") | bit("S-TOKEN-CLOSE")).to_le_bytes());
+        b.extend_from_slice(&bit("S-HOT-NOPROOF").to_le_bytes());
+        let o = score_json(&b);
+        // not installed yet: S-NOGUARD 20 and S-TL0 20 (time_lock 0 without the guard)
+        assert_eq!((field(&o, "score"), field(&o, "grade"), field(&o, "partial")), ("60", "\"C\"", "true"), "{o}");
+        assert_eq!(field(&o, "score_floor"), "30", "{o}");
+        assert!(o.contains("\"rule\":\"S-TOKEN-CLOSE\",\"severity\":\"medium\",\"state\":\"unverified\""), "{o}");
+        assert!(o.contains("\"rule\":\"S-HOT-NOPROOF\",\"severity\":\"high\",\"state\":\"not_applicable\""), "{o}");
+        assert!(o.contains("\"rule\":\"S-LOW-TH\",\"severity\":\"medium\",\"state\":\"passed\",\"value\":\"정족수 2/2\""), "{o}");
+        // without masks: nothing unverified
+        let o = score_json(&input(&ms, false, 0, Some((1, 0))));
+        assert_eq!((field(&o, "partial"), field(&o, "score_floor")), ("false", "60"), "{o}");
+    }
+
+    #[test]
+    fn guard_modules_decide_what_the_guard_closes() {
+        // 12-13: installed guard; the config block after the masks carries the module modes
+        let ms = structure_b(3);
+        let cfg = |m_config: u8| {
+            let mut d = vec![0u8; kova_rules::guard_state::GUARD_CONFIG_LEN];
+            d[..8].copy_from_slice(&kova_rules::guard_state::DISC_GUARD_CONFIG);
+            d[106..112].copy_from_slice(&[2, 1, 2, m_config, 2, 2]); // m_auth, auth_response, m_owner, m_config, m_proof, m_cap
+            d
+        };
+        let with = |cfg: Option<Vec<u8>>| {
+            let mut b = input(&ms, true, 0, Some((2, 0)));
+            b.extend_from_slice(&0u32.to_le_bytes());
+            b.extend_from_slice(&0u32.to_le_bytes());
+            if let Some(c) = cfg {
+                b.extend_from_slice(&(c.len() as u32).to_le_bytes());
+                b.extend_from_slice(&c);
+            }
+            score_json(&b)
+        };
+        let o = with(Some(cfg(2)));
+        assert_eq!((field(&o, "score"), field(&o, "grade")), ("100", "\"A\""), "{o}");
+        assert!(o.contains("\"rule\":\"S-TL0\",\"severity\":\"high\",\"state\":\"mitigated\""), "{o}");
+        assert!(o.contains("\"guard_line\":\"가드 모듈 M-CONFIG 켜짐, M-AUTH 켜짐, M-PROOF 켜짐, M-CAP 켜짐. 탈출 요청 없음\""), "{o}");
+        // M-CONFIG off: S-TL0 is deducted
+        let o = with(Some(cfg(0)));
+        assert_eq!(field(&o, "score"), "80", "{o}");
+        assert!(o.contains("\"rule\":\"S-TL0\",\"severity\":\"high\",\"state\":\"deducted\""), "{o}");
+        // no config block (old kova.js): nothing is closed
+        let o = with(None);
+        assert_eq!(field(&o, "score"), "80", "{o}");
+        assert!(o.contains("\"guard_line\":\"가드 모듈과 탈출 상태를 읽지 못해"), "{o}");
+        // not installed: guard_line is null
+        let o = score_json(&input(&ms, false, 0, Some((0, 0))));
+        assert!(o.contains("\"guard_line\":null"), "{o}");
     }
 
     /// Writes real outputs to $KOVA_EXAMPLES_DIR for the handoff note; does nothing otherwise.

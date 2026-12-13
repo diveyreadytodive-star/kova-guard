@@ -1,4 +1,5 @@
-//! Minimal Solana JSON-RPC client (read-only). Only public chain data is requested.
+//! Minimal Solana JSON-RPC client. Reads public chain data; `install`, `propose` and `crank`
+//! (12-12) also send signed transactions through `call`.
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
@@ -30,7 +31,18 @@ impl Rpc {
             .timeout(Duration::from_secs(secs))
             .user_agent("kova-cli/0.1")
             .build();
-        Self { url: url.to_string(), agent }
+        Self { url: Self::resolve(url).to_string(), agent }
+    }
+
+    /// `--rpc devnet` (12-13): the cluster names stand for the public RPC of that cluster
+    /// (the deck and the docs write `--rpc devnet`); anything else is used as the URL
+    pub fn resolve(url: &str) -> &str {
+        match url.trim() {
+            "devnet" => "https://api.devnet.solana.com",
+            "testnet" => "https://api.testnet.solana.com",
+            "mainnet" | "mainnet-beta" => "https://api.mainnet-beta.solana.com",
+            _ => url,
+        }
     }
 
     /// Host part only, so an API key in the path/query is never printed.
@@ -39,7 +51,12 @@ impl Rpc {
         s.split(['/', '?']).next().unwrap_or(s).to_string()
     }
 
-    fn call(&self, method: &str, params: Value) -> Result<Value, String> {
+    /// Replace the full URL (and anything after the host) with the host alone.
+    fn mask(&self, s: &str) -> String {
+        s.replace(&self.url, &self.display_host())
+    }
+
+    pub fn call(&self, method: &str, params: Value) -> Result<Value, String> {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
         // public RPCs rate-limit getProgramAccounts: back off and retry a few times
         let mut resp = self.agent.post(&self.url).send_json(body.clone());
@@ -61,7 +78,11 @@ impl Rpc {
                 let text = r.into_string().unwrap_or_default();
                 return Err(format!("HTTP {code}: {}", text.chars().take(200).collect::<String>()));
             }
-            Err(e) => return Err(format!("연결 실패: {e}")),
+            // ureq prints the whole URL in transport errors; an API key may be in it (12-12 review)
+            Err(ureq::Error::Transport(t)) => {
+                let detail = t.message().map(|m| format!(": {m}")).unwrap_or_default();
+                return Err(self.mask(&format!("연결 실패({}): {}{detail}", self.display_host(), t.kind())));
+            }
         };
         if let Some(err) = v.get("error") {
             let msg = err.get("message").and_then(|m| m.as_str()).unwrap_or("unknown");
@@ -135,4 +156,14 @@ fn parse_account(v: &Value) -> Result<Account, String> {
     let data_b64 = v["data"][0].as_str().ok_or("data 없음")?;
     let data = B64.decode(data_b64).map_err(|e| format!("data 디코딩 실패: {e}"))?;
     Ok(Account { owner, lamports, data })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cluster_names_stand_for_the_public_rpc() {
+        assert_eq!(super::Rpc::new("devnet").display_host(), "api.devnet.solana.com");
+        assert_eq!(super::Rpc::new("mainnet").display_host(), "api.mainnet-beta.solana.com");
+        assert_eq!(super::Rpc::new("http://127.0.0.1:8899").display_host(), "127.0.0.1:8899");
+    }
 }

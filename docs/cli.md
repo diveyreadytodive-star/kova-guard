@@ -1,5 +1,19 @@
 # kova CLI (v0.1, 2026-12-01)
 
+## 설치 (12-12)
+
+```bash
+git clone <저장소 주소> kova && cd kova
+cargo install --path cli --locked
+kova rules        # 아무 폴더에서나 돈다
+```
+
+- 필요한 것: git, Rust(rustup, `cargo`). Windows는 MSVC 빌드 도구도 있어야 한다. Solana CLI, Anchor, Node는 필요 없다.
+- 설치되는 곳: `~/.cargo/bin/kova`(Windows `kova.exe`). rustup이 PATH에 넣어 둔 폴더다.
+- 웹 화면 파일 넷(`web/index.html`, `web/app.js`, `web/kova.js`, `web/kova.wasm`)은 빌드할 때 바이너리에 담긴다. 설치한 뒤 저장소 폴더가 없어도 `kova web`이 돈다.
+- [사실] 2026-12-12 확인: 저장소의 추적 파일과 새 파일만 빈 폴더에 복사해(`target/`, `.keys/` 제외) `cargo install --path cli --locked --root <임시 폴더>`를 돌려 102초에 설치됐다(rustc 1.100.1, Windows MSVC). 복사본 소스 폴더를 옮겨 없앤 뒤 관계없는 빈 폴더에서 `kova`, `kova rules`, `kova score`(devnet), `kova web`이 돌았다. `kova web`이 내준 파일 넷의 크기는 저장소 `web/`의 파일과 같았다(72,300, 69,187, 25,787, 96,839바이트).
+- [추정] macOS와 Linux도 같은 명령이면 된다. 확인은 하지 않았다.
+
 > 갱신 2026-12-03: 설치된 가드의 정책 권한자와 증명자 표시(CLI, 웹), 설치 순서에서의 역할, devnet 기록의 빌드 표시, 감시 명령 `kova watch`.
 >
 > 갱신 2026-12-04 오후: `kova watch`가 사유 29(등록한 권한 교체 대기) 안건의 등록 계정을 함께 읽는다. JSON에 `waiting[].rotation_receipt`, `unreadable_receipts`를 더했다. 종료 코드는 그대로다.
@@ -7,6 +21,8 @@
 > 갱신 2026-12-04: `kova score`의 설치 판정을 점수와 분리(`install_check`). 필수 조회(지출 한도, 가드 설정) 실패와 안건이 이미 있는 멀티시그는 종료 코드 0으로 끝나지 않는다. vault 잔액의 조회 상태, 가드 상태, 정책 권한자와 증명자의 멤버 여부를 JSON에 더했다. `kova watch`는 해석하지 못한 검토 기록을 따로 센다. CLI 판정에만 해당하고, 웹(`web/kova.js`, `web/kova.wasm`)에는 아직 들어가지 않았다.
 
 > 갱신 2026-12-05: 실제 체인 실측(메인넷 14개, devnet 장면 멀티시그 5개)을 "실측"에 더했다. 12-01 실측은 이전 기록으로 남겼다. 테스트 수(39개)를 적었다. 12-05 기준 웹도 wasm을 거쳐 설치 판정을 보여 준다(`crates/kova_wasm`, `web/app.js`의 `install_check`).
+
+> 갱신 2026-12-12: 거래를 보내는 명령 `kova install`, `kova propose`, `kova crank`를 더했다(devnet 기본, 메인넷 거부). 아래 "거래를 보내는 명령" 절과 `docs/research/13-cli-e2e-devnet-2026-12-12.md`.
 
 > 갱신 2026-12-07: 빌드 D(지금 코드)를 devnet에 올린 뒤 `kova watch`로 등록 표시, Hold 표시, 탈출 요청 표시를 실제 계정에서 확인했다("실측"의 2026-12-05~07 개발 세션). devnet 재현 절에 빌드 D 기록을 적었다.
 
@@ -89,13 +105,59 @@ cargo test -p kova_cli       # CLI 테스트 39개(12-04 기준, 모의 JSON-RPC
 
 설치 순서(README "설치 순서")에서 이 진단은 필수 단계다. 가드는 온체인에서 spending limit이 "하나도 없음"을 증명할 수 없어서, S-SPEND가 하나라도 나오거나 지출 한도 조회가 실패하면 설치하지 않는다. 설치 뒤에는 다시 돌려 표시된 정책 권한자와 증명자가 내가 정한 키인지 확인한다(다르면 다른 사람이 먼저 설치한 것).
 
+## 거래를 보내는 명령: `kova install`, `kova propose`, `kova crank` (12-12)
+
+하니스 없이 사용자가 설치하고 운영하는 길이다. 키 파일(Solana CLI 형식)을 받아 서명해 보낸다. 키 내용은 출력하지 않는다.
+
+- 기본 RPC는 devnet(`https://api.devnet.solana.com`, 환경변수 `KOVA_SIGNING_RPC_URL`로 바꿈). 메인넷은 genesis hash로 확인해 거부한다(감사 전).
+- `--yes`가 없으면 보낼 내용만 출력하고 보내지 않는다.
+
+```bash
+# 1) 설치: 새 바깥 2-of-2 멀티시그(고객 + 가드 PDA)와 가드 initialize. 끝나면 kova score 를 돌린다
+kova install --keypair <고객 키 파일> --guard-program <가드 ID> --attester <증명자 주소> --policy-authority <정책 권한자 주소> \
+  --proof-threshold <SOL> --cap <SOL> --new-dest-cap <SOL> [--exit-delay 604800] [--fund <SOL>]   [--token-cap <민트>:<상한>:<증명기준>]... [--unlisted-token-proof] --yes
+# 고객 멤버가 안쪽 멀티시그 vault이면 --keypair 대신 --customer-vault <주소> --fee-payer <키 파일>.
+# 멀티시그만 만들고 initialize 명령을 JSON으로 출력한다. 안쪽 멀티시그 안건으로 실행한다
+
+# 2) 안건: 만들고 고객 표까지 한 거래 (단일 키 고객)
+kova propose <멀티시그> --keypair <고객 키 파일> --to <주소> --sol <SOL> --yes
+kova propose <멀티시그> --keypair <고객 키 파일> --add-member <주소> --perms ive --yes   # 설정 안건
+# 고객 멤버가 임원회 멀티시그 vault일 때(12-12): 바깥 안건 생성과 승인을 임원회 vault 안건 하나로 감싼다
+kova propose <멀티시그> --inner <임원회 멀티시그> [--inner-vault-index 0] --keypair <임원회 멤버 키 파일> --to <주소> --sol <SOL> --yes
+
+# 3) 가드 검토와 실행: 누구나, 어떤 키로든
+kova crank <멀티시그> --guard-program <가드 ID> --keypair <수수료 낼 키 파일>
+kova crank <멀티시그> --guard-program <가드 ID> --dry-run       # 할 일만 보기
+```
+
+- 정책 금액(`--proof-threshold`, `--cap`, `--new-dest-cap`)과 정책 권한자(`--policy-authority`)는 기본값이 없다. 정책 권한자가 고객 키와 같으면 경고한다(그 키가 털리면 정책 지연 뒤 모듈을 모두 끌 수 있다). 정책 지연은 `--delay`로 바닥 60초보다 길게 둘 수 있다. 바깥 멀티시그는 time_lock 0으로 만든다(가드 탈출이 승인과 실행을 한 명령에서 하므로 0보다 크면 탈출이 실패한다). 운영 바닥(지연 60초, 탈출 대기 24시간) 밖의 정책은 RPC를 부르기 전에 거부한다. 탈출 대기 기본은 7일이다.
+- `crank`는 Active이고 가드 검토 전인 안건에 `review`, Approved이고 Hold 대기가 끝난 안건에 `execute`를 부른다. 고객이 취소를 요청한 안건은 실행하지 않는다. 가드가 막을 execute는 모의 실행으로 보고 보내지 않는다(같은 안건에 crank를 다시 돌려도 수수료가 나가지 않게). 막힌 기록을 체인에 남기려면 `--send-blocked`. 주소 조회표(ALT)를 쓰는 안건은 건너뛴다. 증명은 붙이지 않는다.
+- 토큰별 상한(12-12): `--token-cap 민트:상한:증명기준`은 민트 원 단위(소수점 없는 정수)로 쓰고 4개까지 받는다. 같은 민트를 두 번 쓰면 거부한다. `--unlisted-token-proof`를 켜면 목록 밖 토큰 지급은 늘 증명을 요구한다(사유 34). 기본은 꺼짐이다(사용자 확인 전).
+- time_lock(12-12): 바깥 멀티시그는 time_lock 0으로 만들고, 가드도 0이 아니면 설치를 거부한다(6020). 설치 판정에 `time_lock_not_zero`가 있다.
+- `--inner`(12-12): 키 파일 멤버가 임원회 멀티시그에 Initiate 권한을 가져야 한다. Vote 권한도 있으면 같은 거래에서 표까지 던진다. 나머지 임원 표가 모이면 임원회 안건을 실행해 바깥 안건이 생기고 고객 표가 들어간다. 감싼 거래가 1,232바이트를 넘으면 보내기 전에 알리고 멈춘다. 임원회 멤버가 아닌 키로 `--inner` 없이 부르면 `--inner`를 쓰라고 알린다.
+- 가드 빌드 확인(12-12, D5): `install`과 `crank`는 가드 프로그램 바이너리에 `KOVA-GUARD layout 3 (12-12)` 표시가 있는지 먼저 본다. 없으면(빌드 D 이전 빌드나 다른 프로그램) 아무것도 보내지 않는다.
+- 아직 없는 것: stake, 업그레이드 권한 안건 만들기, 증명 붙이기, 두 단계 취소, 탈출, 정책 변경, 권한 교체 등록.
+- [사실] devnet 운영 바닥 AQvb…에서 이 세 명령만으로 설치, 정상 이체 실행, 실행 권한 멤버 추가 거부(사유 15), 증명 없는 0.12 SOL 출금 막힘(사유 9)을 돌렸다. 거래 수, rent, CU와 거래 링크는 `docs/research/13-cli-e2e-devnet-2026-12-12.md`.
+- `install`은 가드 ID를 꼭 받는다. 가드 바이너리에 `KOVA-DEV-BUILD` 표식이 있으면(개발 모드, 대기 단축) 거부하고, 시험용으로 일부러 쓸 때만 `KOVA_DEV=1`로 허용한다. `score`와 `watch`의 기본 가드 ID(개발 모드 빌드 74kJ…)는 웹과 맞추려고 그대로다.
+- 연결 실패 오류에는 RPC 호스트만 나온다(URL 경로와 쿼리의 API 키를 가림, 12-12).
+- 테스트: `cli/tests/ops.rs`(모의 RPC 13개, 12-12에 레이아웃 3 표시 없는 가드 거부와 `--inner` 감싸기를 더함). 메인넷 거부, 바닥 밖 정책 거부, `--yes` 없이 보내지 않음, 안쪽 멀티시그 고객 출력, 안건 거래 내용, 멤버 아닌 키 거부, crank의 할 일 목록과 막힐 execute를 보내지 않는 것.
+
 ## `kova watch` (12-03, 읽기 전용)
 
 가드에 걸려 기다리는 것을 보여 준다. 서명하거나 거래를 보내지 않는다.
 
 ```bash
 ./target/release/kova watch <멀티시그 주소> [--rpc URL] [--guard-program ID] [--json]
+./target/release/kova watch <멀티시그 주소> --follow [--interval 30] [--webhook URL] [--rounds N]   # 12-12
 ```
+
+12-12 추가(D2):
+
+- Active 상태에서 가드가 Hold로 검토한 안건도 `waiting`에 넣는다(예전에는 Approved만). 행마다 Squads 상태가 붙는다.
+- 검토 기록의 마지막 막힘 사유와 시각을 행마다 보여 준다(`last_block`, 레이아웃 3 기록에 저장됨).
+- 대기 중 정책은 지금 정책과 비교해 바뀌는 항목을 전부 보여 준다(모듈 모드, 증명 기준, 상한, 지연, 토큰 상한, 목록 밖 토큰 옵션 등 17개, `pending_policy.changes`). 만료 시각(`expires_at`)도 보인다.
+- 정책 권한자, 증명자, 프로토콜 추가 교체 대기(`pending_authority`, `pending_attester`, `pending_protocol`), 탈출 요청 만료(`exit_expires_at`), 탈출 완료(`exited`), 토큰 상한(`token_caps`)을 보여 준다. 교체 대기도 종료 코드 3에 넣는다.
+- `--follow`: 정해진 간격(기본 30초, 최소 5초)으로 다시 읽고 바뀐 때만 출력한다. `--webhook`은 바뀔 때마다 JSON을 POST한다. https 주소, 또는 이 PC(127.0.0.1, localhost, [::1])의 http만 받는다. 리다이렉트는 따르지 않고 10초 제한시간이다. `--rounds`는 시험용 반복 횟수다. `--webhook`과 `--rounds`는 `--follow` 없이 쓰면 오류다.
 
 | 보여 주는 것 | 어디서 읽나 |
 |---|---|
@@ -119,8 +181,8 @@ cargo test -p kova_cli       # CLI 테스트 39개(12-04 기준, 모의 JSON-RPC
   - 비용: 그런 안건이 있을 때만 `getMultipleAccounts`를 ⌈k/100⌉번 더 부른다(k는 사유 29 안건 수).
 - 3은 사고가 아니라 "사람이 볼 것이 있다"는 뜻이다. JSON의 `pending_policy`, `exit_ready_at`, `waiting`, `unreadable_records` 중 어느 것 때문인지 보고 담당자가 확인한다. 대기 중 정책과 탈출 요청은 고객 멤버가, Hold 안건은 고객 멤버(`request_cancel`, 그 뒤 누구나 `cancel_proposal`)가 다룬다.
 - 비용: 안건 번호 1부터 `transaction_index`까지 번호마다 주소 2개를 계산해 `getMultipleAccounts` 100개씩 읽는다. 안건 n개면 호출 ⌈2n/100⌉번. [사실] 모의 RPC(로컬, 디버그 빌드)에서 안건 3,000개는 호출 60번, 약 0.95초였다(`watch_cost_grows_with_the_proposal_count`). [추정] 실제 RPC는 호출마다 왕복 시간이 더해져 몇 초에서 수십 초. 증분 조회는 아직 없다.
-- execute에서 막힌 사유는 계정에 남지 않고 가드 이벤트(`GuardVerdict`)에만 남는다. 그래서 "Approved로 남은 안건"을 실행 대기로 보여 주고, 막힌 사유는 보여 주지 못한다.
-- 지금 코드(12-03 결함 수정 뒤)의 계정 레이아웃만 읽는다(설정 1,842바이트, 기록 133바이트). 다른 빌드의 계정이면 읽지 않고 그렇게 알린다. [사실] devnet 74kJ…의 기존 멀티시그 `4Q2t…aWv8`을 읽기만 해 보니 설정 계정이 1,121바이트(12-03 수정 전 빌드)라 "다른 빌드의 레이아웃"으로 끝났다.
+- [옛 빌드 기록] 빌드 D까지는 execute에서 막힌 사유가 계정에 남지 않고 가드 이벤트(`GuardVerdict`)에만 남았다. 12-12 레이아웃 3부터 검토 기록에 저장되어 watch가 보여 준다.
+- 지금 코드(12-12 레이아웃 3)의 계정 레이아웃만 읽는다(설정 2,129바이트, 장부 2,400바이트, 기록 174바이트). 빌드 D 계정(설정 1,842바이트, 기록 133바이트)이면 "빌드 D 레이아웃"이라고 알리고 끝낸다. 다른 빌드의 계정이면 읽지 않고 그렇게 알린다. [사실] devnet 74kJ…의 기존 멀티시그 `4Q2t…aWv8`을 읽기만 해 보니 설정 계정이 1,121바이트(12-03 수정 전 빌드)라 "다른 빌드의 레이아웃"으로 끝났다.
 - [사실] 12-03 저녁 빌드 C로 74kJ…에서 만든 멀티시그 `ChRw…49cG`, `EsRi…ynhS3`를 읽기만 해 보니, 정책(지연 10초, 탈출 대기 120초), 실행 대기 안건(Approved로 남은 #7, #2), 상태별 검토 수가 나왔다.
 - 계정 레이아웃은 `kova_rules::guard_state`가 읽는다. 하니스 장면이 실제 가드 프로그램이 만든 계정을 이 코드로 읽어 맞는지 확인한다(T1, D-M5-key).
 - 자동 테스트: `cli/tests/cli.rs`의 `watch_*` 일곱 개(등록 여부 네 상태와 조회 실패는 `watch_shows_whether_a_rotation_hold_has_a_receipt`, 12-04. 나머지는 모의 RPC로 Hold, 대기 중 정책, 탈출 요청, 종료 코드 3, 읽기 메서드만 부르는지, 조용한 가드는 0, 다른 레이아웃과 가드 없음은 1, 해석 못 한 기록은 3, 기록 조회 실패는 1, 안건 3,000개의 호출 수).

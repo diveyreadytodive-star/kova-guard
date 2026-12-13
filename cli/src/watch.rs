@@ -3,10 +3,14 @@
 //! guard reviewed (verdict, reason, hold_until, cancel requested), the pending policy and
 //! when it may apply, and the exit request. For a proposal held for a program authority
 //! rotation (reason 29) it also reads the rotation receipt (12-04).
+//! 12-12 (D2): proposals still Active in Squads that the guard already put on Hold, the
+//! reason an execute was last blocked (stored in the review record since layout 3), every
+//! field of a pending policy that differs, pending key and protocol changes, and
+//! `--follow` (read again every N seconds, print and post to a webhook when something changes).
 
 use crate::collect::{addr, SQUADS_V4};
 use crate::rpc::Rpc;
-use kova_rules::guard_state::{reason_name, verdict_name, GuardView, ReviewView, RotationReceiptView, ViewError};
+use kova_rules::guard_state::{policy_diff, reason_name, verdict_name, GuardView, PendingChangeView, ReviewView, RotationReceiptView, ViewError};
 use kova_rules::squads::{Multisig, Proposal, ProposalStatus};
 use serde_json::{json, Value};
 use solana_address::Address;
@@ -38,7 +42,8 @@ pub struct Watch {
     pub now: i64,
     pub now_source: &'static str,
     pub guard: GuardView,
-    /// Approved in Squads (still executable) with a guard review record
+    /// Approved in Squads (still executable) with a guard review record, and (D2, 12-12)
+    /// Active proposals the guard already put on Hold (more votes may still come)
     pub waiting: Vec<WatchRow>,
     /// proposals the guard reviewed, counted by Squads status
     pub reviewed_by_status: Vec<(String, usize)>,
@@ -68,6 +73,7 @@ pub fn collect(rpc: &Rpc, ms_key: &Address, guard_program: &Address) -> Result<W
         return Err(format!("가드 설정 계정의 소유자가 가드 프로그램이 아니에요 ({})", cfg.owner));
     }
     let guard = GuardView::parse(&cfg.data).map_err(|e| match e {
+        ViewError::OtherLayout { len } if len == kova_rules::guard_state::GUARD_CONFIG_LEN_BUILD_D => format!("가드 설정 계정이 12-12 이전 빌드(빌드 D 이하, {len}바이트)의 레이아웃이에요. 지금 코드({}바이트)로는 읽지 못해요. 옛 빌드 설치는 탈출 뒤 새 빌드로 다시 설치하세요", kova_rules::guard_state::GUARD_CONFIG_LEN),
         ViewError::OtherLayout { len } => format!("가드 설정 계정이 지금 코드와 다른 빌드의 레이아웃이에요({len}바이트, 지금 코드는 {}바이트). 이 명령으로는 읽지 못해요", kova_rules::guard_state::GUARD_CONFIG_LEN),
         ViewError::Parse(p) => format!("가드 설정 해석 실패: {p:?}"),
     })?;
@@ -105,7 +111,8 @@ pub fn collect(rpc: &Rpc, ms_key: &Address, guard_program: &Address) -> Result<W
             Some((_, c)) => *c += 1,
             None => counts.push((name.clone(), 1)),
         }
-        if matches!(status, Some(ProposalStatus::Approved(_))) {
+        let active_hold = matches!(status, Some(ProposalStatus::Active(_))) && review.verdict == 1;
+        if matches!(status, Some(ProposalStatus::Approved(_))) || active_hold {
             waiting.push(WatchRow { index: i, status: name, review, receipt: None });
         }
     }
@@ -143,7 +150,92 @@ pub fn collect(rpc: &Rpc, ms_key: &Address, guard_program: &Address) -> Result<W
 /// Anything a person should look at: pending policy, exit request, waiting proposals, and
 /// review records this build could not read (12-04: an unread record is never "nothing waiting").
 pub fn needs_attention(w: &Watch) -> bool {
-    w.guard.pending.is_some() || w.guard.exit_ready_at != 0 || !w.waiting.is_empty() || !w.unreadable.is_empty()
+    let g = &w.guard;
+    g.pending.is_some()
+        || g.exit_ready_at != 0
+        || g.pending_authority.is_some()
+        || g.pending_attester.is_some()
+        || g.pending_protocol.is_some()
+        || !w.waiting.is_empty()
+        || !w.unreadable.is_empty()
+}
+
+/// What `--follow` compares between rounds: everything except the read time.
+pub fn snapshot(full: &Value) -> String {
+    let mut v = full.clone();
+    if let Some(o) = v.as_object_mut() {
+        o.remove("now");
+        o.remove("now_source");
+    }
+    serde_json::to_string(&v).unwrap()
+}
+
+/// Webhook addresses (D2): https anywhere, plain http only to this machine.
+pub fn check_webhook(url: &str) -> Result<String, String> {
+    let lower = url.to_ascii_lowercase();
+    let local = ["http://127.0.0.1", "http://localhost", "http://[::1]"].iter().any(|p| {
+        lower.strip_prefix(p).is_some_and(|rest| rest.is_empty() || rest.starts_with(':') || rest.starts_with('/'))
+    });
+    if lower.starts_with("https://") || local {
+        Ok(url.to_string())
+    } else {
+        Err(format!("--webhook 은 https 주소이거나 이 PC(127.0.0.1, localhost)의 http 주소여야 해요: {url}"))
+    }
+}
+
+/// POST {"kind": "kova.watch", "first": bool, "multisig", "needs_attention", "watch": {..}}.
+/// Returns the HTTP status.
+pub fn post_webhook(url: &str, ms: &Address, first: bool, full: &Value) -> Result<u16, String> {
+    let body = json!({
+        "kind": "kova.watch",
+        "first": first,
+        "multisig": ms.to_string(),
+        "needs_attention": full["needs_attention"],
+        "watch": full,
+    });
+    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(10)).redirects(0).build();
+    match agent.post(url).set("content-type", "application/json").send_string(&body.to_string()) {
+        Ok(r) => Ok(r.status()),
+        Err(ureq::Error::Status(code, _)) => Err(format!("HTTP {code}")),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+fn key(k: &[u8; 32]) -> String {
+    Address::new_from_array(*k).to_string()
+}
+
+fn change_text(now: i64, what: &str, c: &PendingChangeView) -> String {
+    let target = match &c.protocol {
+        // 12-13: a waiting withdrawal destination shares the protocol slot
+        Some(p) if p.disc == kova_rules::guard_ix::PENDING_DEST_DISC && p.class == kova_rules::guard_ix::PENDING_DEST_CLASS => {
+            format!("출금 주소 {} 등록(주소록)", key(&p.program))
+        }
+        Some(p) => format!("프로그램 {} 명령 {:02x?} 등록", key(&p.program), p.disc),
+        None => format!("새 주소 {}", key(&c.key)),
+    };
+    let state = if now >= c.expires_at {
+        "만료됨(적용 안 됨)".to_string()
+    } else if now >= c.eta {
+        format!("지금 적용 가능(apply_change), 만료 {}", c.expires_at)
+    } else {
+        format!("적용 가능 시각 {} ({}), 만료 {}", c.eta, left(now, c.eta), c.expires_at)
+    };
+    format!("{what} 교체 대기: {target}. {state}. 내가 건 것이 아니면 정책 권한자로 cancel_change 하거나 탈출을 요청하세요")
+}
+
+fn change_json(c: &Option<PendingChangeView>) -> Value {
+    match c {
+        None => Value::Null,
+        Some(c) => json!({
+            "new_key": if c.protocol.is_none() { json!(key(&c.key)) } else { Value::Null },
+            "protocol": c.protocol.as_ref().map(|p| json!({ "program": key(&p.program), "disc_hex": p.disc.iter().map(|b| format!("{b:02x}")).collect::<String>(), "class": p.class, "unit": p.unit })),
+            // 12-13: a waiting address-book destination (shares the protocol slot)
+            "destination": c.protocol.as_ref().filter(|p| p.disc == kova_rules::guard_ix::PENDING_DEST_DISC && p.class == kova_rules::guard_ix::PENDING_DEST_CLASS).map(|p| key(&p.program)),
+            "apply_from": c.eta,
+            "expires_at": c.expires_at,
+        }),
+    }
 }
 
 fn left(now: i64, t: i64) -> String {
@@ -169,14 +261,35 @@ pub fn print_text(w: &Watch) {
     println!("정책 권한자 {}", Address::new_from_array(g.policy_authority));
     println!("증명자      {}", Address::new_from_array(g.attester));
     println!("정책        지연 {}초, 탈출 대기 {}초, 상한 {} lamports / {}초, 새 주소 상한 {} lamports", g.policy.delay_secs, g.policy.exit_delay_secs, g.policy.cap_lamports, g.policy.cap_window_secs, g.policy.new_dest_cap_lamports);
+    if !g.policy.token_caps.is_empty() {
+        for (m, cap, t) in &g.policy.token_caps {
+            println!("토큰 상한   {}: 시간창마다 {cap}, {t} 넘으면 증명 (민트 원 단위)", key(m));
+        }
+    }
     match &g.pending {
-        Some((p, eta)) => println!("대기 중 정책 있음: 적용 가능 시각 {eta} ({}). 지연 {}초, 탈출 대기 {}초, 상한 {} lamports. 내가 건 것이 아니면 cancel_policy 또는 강화로 지우세요", left(w.now, *eta), p.delay_secs, p.exit_delay_secs, p.cap_lamports),
+        Some((p, eta, expires)) => {
+            let state = if w.now >= *expires { "만료됨(적용 안 됨)".to_string() } else { format!("적용 가능 시각 {eta} ({}), 만료 {expires}", left(w.now, *eta)) };
+            println!("대기 중 정책 있음: {state}. 바뀌는 항목 전부:");
+            for c in policy_diff(&g.policy, p) {
+                println!("  {:<22} {} → {}", c.field, c.now, c.pending);
+            }
+            println!("  내가 건 것이 아니면 cancel_policy 또는 강화로 지우거나, 적용 전에 탈출을 요청하세요(요청한 탈출은 지금 탈출 대기를 지켜요)");
+        }
         None => println!("대기 중 정책 없음"),
     }
-    if g.exit_ready_at == 0 {
+    for (what, c) in [("정책 권한자", &g.pending_authority), ("증명자", &g.pending_attester), ("등록 프로토콜 또는 출금 주소", &g.pending_protocol)] {
+        if let Some(c) = c {
+            println!("{}", change_text(w.now, what, c));
+        }
+    }
+    if g.exited {
+        println!("탈출 완료   가드가 빠졌어요. close_config 로 설정 계정 rent 를 설치 비용 낸 주소에 돌려줄 수 있어요");
+    } else if g.exit_ready_at == 0 {
         println!("탈출 요청   없음");
+    } else if g.exit_expires_at != 0 && w.now >= g.exit_expires_at {
+        println!("탈출 요청   만료됨({}). 탈출하려면 다시 요청하세요", g.exit_expires_at);
     } else {
-        println!("탈출 요청   있음: 탈출 가능 시각 {} ({})", g.exit_ready_at, left(w.now, g.exit_ready_at));
+        println!("탈출 요청   있음: 탈출 가능 시각 {} ({}), 만료 {}", g.exit_ready_at, left(w.now, g.exit_ready_at), g.exit_expires_at);
     }
     println!();
     if w.waiting.is_empty() {
@@ -185,13 +298,15 @@ pub fn print_text(w: &Watch) {
             if w.unreadable.is_empty() { "" } else { ". 읽은 기록만 기준이에요" }
         );
     } else {
-        println!("실행 대기 안건 (Squads Approved, 실행 전)");
+        println!("실행 대기 안건 (Squads Approved, 실행 전. Active 는 가드가 Hold 로 검토했고 표가 더 남은 안건)");
         for r in &w.waiting {
             let v = &r.review;
             let hold = if v.verdict == 1 { format!(", hold_until {} ({})", v.hold_until, left(w.now, v.hold_until)) } else { String::new() };
+            let blocked = if v.last_block_at != 0 { format!(", 마지막 실행 막힘: 사유 {} {} ({})", v.last_block_reason, reason_name(v.last_block_reason), v.last_block_at) } else { String::new() };
             println!(
-                "  #{}  {} {}({}){hold}, 취소 요청 {}{}",
+                "  #{}  {} {} {}({}){hold}, 취소 요청 {}{blocked}{}",
                 r.index,
+                r.status,
                 ["vault", "config"].get(v.kind as usize).copied().unwrap_or("기타"),
                 verdict_name(v.verdict),
                 reason_name(v.reason),
@@ -199,7 +314,6 @@ pub fn print_text(w: &Watch) {
                 receipt_text(w.now, &r.receipt)
             );
         }
-        println!("  execute에서 막힌 사유는 계정에 남지 않고 가드 이벤트(GuardVerdict)에만 남아요.");
         if w.waiting.iter().any(|r| r.receipt.is_some()) {
             println!("  등록 여부는 영수증 계정만 봐요. 메시지 해시가 맞는지는 실행 때 가드가 확인해요.");
         }
@@ -234,13 +348,25 @@ pub fn to_json(w: &Watch, host: &str) -> Value {
         "policy_authority": Address::new_from_array(g.policy_authority).to_string(),
         "attester": Address::new_from_array(g.attester).to_string(),
         "policy": { "delay_secs": g.policy.delay_secs, "exit_delay_secs": g.policy.exit_delay_secs, "cap_lamports": g.policy.cap_lamports, "cap_window_secs": g.policy.cap_window_secs, "new_dest_cap_lamports": g.policy.new_dest_cap_lamports, "m_config": g.policy.m_config },
-        "pending_policy": g.pending.as_ref().map(|(p, eta)| json!({ "apply_from": eta, "delay_secs": p.delay_secs, "exit_delay_secs": p.exit_delay_secs, "cap_lamports": p.cap_lamports })),
+        "token_caps": g.policy.token_caps.iter().map(|(m, c, t)| json!({ "mint": key(m), "cap": c, "proof_threshold": t })).collect::<Vec<_>>(),
+        "pending_policy": g.pending.as_ref().map(|(p, eta, exp)| json!({
+            "apply_from": eta, "expires_at": exp, "delay_secs": p.delay_secs, "exit_delay_secs": p.exit_delay_secs, "cap_lamports": p.cap_lamports,
+            // D2 (12-12): every field that differs
+            "changes": policy_diff(&g.policy, p).iter().map(|c| json!({ "field": c.field, "now": c.now, "pending": c.pending })).collect::<Vec<_>>(),
+        })),
+        "pending_authority": change_json(&g.pending_authority),
+        "pending_attester": change_json(&g.pending_attester),
+        "pending_protocol": change_json(&g.pending_protocol),
         "exit_ready_at": if g.exit_ready_at == 0 { Value::Null } else { json!(g.exit_ready_at) },
+        "exit_expires_at": if g.exit_ready_at == 0 { Value::Null } else { json!(g.exit_expires_at) },
+        "exited": g.exited,
         "waiting": w.waiting.iter().map(|r| json!({
             "index": r.index, "status": r.status, "kind": r.review.kind,
             "verdict": verdict_name(r.review.verdict), "reason": r.review.reason, "reason_name": reason_name(r.review.reason),
             "hold_until": if r.review.verdict == 1 { json!(r.review.hold_until) } else { Value::Null },
             "cancel_requested": r.review.cancel_requested,
+            // added 12-12 (F15): why the last execute was blocked, from the record
+            "last_block": if r.review.last_block_at == 0 { Value::Null } else { json!({ "reason": r.review.last_block_reason, "reason_name": reason_name(r.review.last_block_reason), "at": r.review.last_block_at }) },
             // added 12-04: only for reason 29 (RotationApprovalRequired), else null
             "rotation_receipt": match r.receipt {
                 None => Value::Null,

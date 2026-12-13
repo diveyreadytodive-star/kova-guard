@@ -9,6 +9,8 @@ pub mod decide;
 pub mod rotation;
 pub mod guard_state;
 #[cfg(not(target_os = "solana"))]
+pub mod guard_ix;
+#[cfg(not(target_os = "solana"))]
 pub mod install;
 pub mod proof;
 pub mod scorer;

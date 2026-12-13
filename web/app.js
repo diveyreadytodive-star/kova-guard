@@ -1,4 +1,4 @@
-import { loadKova, diagnose, scoreInput, sampleMultisigData, key32, KOVA_GUARD_DEFAULT, applyIncidentControl, reconcileInvoice, customerPolicy, reviewPaymentMonth, matchScheduledPayment, matchRotation, rotationRegistration } from "./kova.js";
+import { loadKova, diagnose, scoreInput, ruleMasks, sampleMultisigData, key32, KOVA_GUARD_DEFAULT, KNOWN_GUARDS, guardLabel, applyIncidentControl, reconcileInvoice, customerPolicy, reviewPaymentMonth, matchScheduledPayment, matchRotation, rotationRegistration } from "./kova.js";
 
 // `kova web` relays RPC reads at /rpc (public RPCs refuse browser-origin requests)
 const LOCAL_RELAY = new URL("rpc", location.href).href;
@@ -6,21 +6,7 @@ const LOCAL_RELAY = new URL("rpc", location.href).href;
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
 
-// Keep section navigation available on narrow screens without intercepting scrolling.
-const menu = $("menu");
 const nav = $("navigation");
-function setMenu(open) {
-  menu.setAttribute("aria-expanded", String(open));
-  nav.classList.toggle("open", open);
-}
-menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") === "false"));
-nav.addEventListener("click", () => setMenu(false));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && nav.classList.contains("open")) {
-    setMenu(false);
-    menu.focus();
-  }
-});
 const sectionObserver = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -37,7 +23,7 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k === "class") e.className = v;
-    else if (k === "text") e.textContent = v;
+    else if (k === "text") e.textContent = String(v).replace(/[·—]/g, ", ");
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v);
   }
@@ -55,7 +41,7 @@ const icon = (id, size = 15, color) => {
   return s;
 };
 const short = (s) => (s.length > 12 ? s.slice(0, 4) + "…" + s.slice(-4) : s);
-const perms = (m) => [m & 1 && "제안", m & 2 && "투표", m & 4 && "실행"].filter(Boolean).join(" · ") || "-";
+const perms = (m) => [m & 1 && "제안", m & 2 && "투표", m & 4 && "실행"].filter(Boolean).join(", ") || "-";
 const SEV = { critical: "치명", high: "높음", medium: "중간", info: "정보" };
 const SEV_ORDER = ["critical", "high", "medium", "info"];
 
@@ -127,9 +113,55 @@ function validate(v) {
   try { key32(v); } catch { return "Solana 주소 형식이 아니에요 (32바이트로 풀리지 않음)"; }
   return null;
 }
+const DEVNET = "https://api.devnet.solana.com";
+const DEMO_ACCOUNT = "2xCvPptV5oHXCUEPerHeHfY669b34k2hjwGeNRaRwoUp";
+const DEMO_GUARD = "AQvbDM1gFJkyJArsvsVuQ9HNxTjdNpzDApaDKihxskSQ";
+const networks = new Map([
+  [DEVNET, "devnet"],
+  ["https://api.mainnet-beta.solana.com", "mainnet-beta"],
+  ["https://api.testnet.solana.com", "testnet"],
+]);
+
+function lookupTarget() {
+  const rpc = $("rpc").value.trim();
+  const cluster = networks.get(rpc.replace(/\/$/, ""));
+  const source = cluster || (rpc ? "사용자 지정 RPC" : "CLI 중계 (기본 mainnet-beta)");
+  return { rpc, cluster, source, guardProgram: $("guard-program").value.trim() };
+}
+
+function updateTarget() {
+  const { source, guardProgram } = lookupTarget();
+  $("target").textContent = "조회 네트워크 " + source + " / 가드 " + (guardProgram ? short(guardProgram) : "자동 찾기 (" + KNOWN_GUARDS.map((g) => short(g.id)).join(", ") + ")");
+  $("target").title = guardProgram || KNOWN_GUARDS.map((g) => g.id + " " + g.label).join("\n");
+}
+
+$("guard-program").value = "";
+$("guard-program").placeholder = "비우면 " + KNOWN_GUARDS.map((g) => short(g.id) + " " + g.label.split(",")[0]).join(", ") + " 순서로 찾음";
+$("devnet-note").textContent = "테스트넷 예시  " + short(DEMO_ACCOUNT) + " / devnet / 가드 " + short(DEMO_GUARD);
+$("devnet-note").title = DEMO_ACCOUNT + " / devnet / " + DEMO_GUARD;
+updateTarget();
+$("devnet").addEventListener("click", () => {
+  $("addr").value = DEMO_ACCOUNT;
+  $("guard-program").value = "";
+  $("vault-indexes").value = "0";
+  $("rpc").value = DEVNET;
+  $("advanced").open = false;
+  $("form").requestSubmit();
+});
+
+function showInstallGuide() {
+  $("install-guide").hidden = false;
+  $("install-guide").focus();
+}
+$("install").addEventListener("click", showInstallGuide);
+document.querySelector('a[href="#install-guide"]').addEventListener("click", showInstallGuide);
+if (location.hash === "#install-guide") showInstallGuide();
+
 let diagnosisRun = 0;
 let pendingLookup;
 function resetDiagnosis() {
+  updateTarget();
+  $("scope-delays").textContent = "";
   ++diagnosisRun;
   pendingLookup?.abort();
   pendingLookup = null;
@@ -140,6 +172,7 @@ function resetDiagnosis() {
 }
 $("addr").addEventListener("input", resetDiagnosis);
 $("rpc").addEventListener("input", resetDiagnosis);
+$("guard-program").addEventListener("input", resetDiagnosis);
 $("vault-indexes").addEventListener("input", resetDiagnosis);
 $("cancel-diagnosis").addEventListener("click", () => {
   resetDiagnosis();
@@ -158,6 +191,13 @@ $("form").addEventListener("submit", async (e) => {
   const run = diagnosisRun;
   const bad = validate(v);
   if (bad) { hint(bad, "err"); return; }
+  const target = lookupTarget();
+  if (target.guardProgram && validate(target.guardProgram)) {
+    $("advanced").open = true;
+    hint("가드 프로그램 ID를 확인하세요. 32바이트의 Solana 주소가 필요합니다.", "err");
+    $("guard-program").focus();
+    return;
+  }
   const parts = $("vault-indexes").value.split(",").map((s) => s.trim());
   if (parts.some((s) => !/^\d{1,3}$/.test(s) || Number(s) > 255)) {
     $("vault-indexes").closest("details").open = true;
@@ -173,13 +213,11 @@ $("form").addEventListener("submit", async (e) => {
   $("cancel-diagnosis").hidden = false;
   $("result").hidden = true;
   try {
-    const custom = $("rpc").value.trim();
-    const d = await diagnose(kova, custom || LOCAL_RELAY, v, { vaults: parts.map(Number), signal: pendingLookup.signal,
+    const d = await diagnose(kova, target.rpc || LOCAL_RELAY, v, {
+      guardProgram: target.guardProgram, vaults: parts.map(Number), signal: pendingLookup.signal,
       progress: (m) => { if (run === diagnosisRun) hint(m + "…", "busy"); } });
     if (run !== diagnosisRun) return;
-    const networks = { "https://api.mainnet-beta.solana.com": "mainnet-beta", "https://api.devnet.solana.com": "devnet", "https://api.testnet.solana.com": "testnet" };
-    d.cluster = networks[custom.replace(/\/$/, "")];
-    d.source = d.cluster || (custom ? "사용자 지정 RPC" : "로컬 RPC 중계");
+    Object.assign(d, { ...target, guardProgram: d.guardProgram });
     hint("");
     renderResult(d);
   } catch (err) {
@@ -200,104 +238,266 @@ $("sample").addEventListener("click", async () => {
   if (!kova || run !== diagnosisRun) return;
   // This fictional address is used only to derive the sample signer, never for RPC.
   const guardSigner = kova.pda(KOVA_GUARD_DEFAULT, [new TextEncoder().encode("signer"), new Uint8Array(32)]);
+  const coverage = [
+    ["가드", "checked", "멤버 중 KOVA 가드 없음"],
+    ["spending limit", "checked", "0개"],
+    ["stake 권한", "checked", "단일 키 withdrawer 2개"],
+    ["업그레이드 권한", "checked", "관련 프로그램 0개"],
+    ["토큰 위임", "checked", "금고 토큰 계정 0개"],
+    ["durable nonce", "unchecked", "System 프로그램 전체 조회가 필요해 공개 RPC로는 찾을 수 없습니다"],
+    ["프로토콜 admin", "unchecked", "프로토콜마다 관리자 위치가 달라 규칙만으로는 찾을 수 없습니다"],
+    ["핫월렛 출금 증명", "na", "멀티시그 입력에는 해당 없음"],
+  ];
   const result = kova.score(scoreInput({ msData: sampleMultisigData(kova), stakeSingleKey: 2,
-    install: { guardSeen: "not_member", spendingLimitLookup: "checked", guardSigner } }));
+    install: { guardSeen: "not_member", spendingLimitLookup: "checked", guardSigner }, masks: ruleMasks(kova.rules(), coverage) }));
   if (!result.ok) { hint(result.error, "err"); return; }
   hint("");
   renderResult({
-    sample: true,
+    sample: true, source: "가상 설정 (네트워크 연결 없음)", guardSigner, guardProgram: KOVA_GUARD_DEFAULT,
     address: null,
     result,
-    guardInstalled: false,
+    guardStatus: "not_member", guardInstalled: false,
     vaults: [],
     programs: [],
-    coverage: [
-      ["가드", "checked", "멤버 중 KOVA 가드 없음"],
-      ["spending limit", "checked", "0개"],
-      ["stake 권한", "checked", "단일 키 withdrawer 2개"],
-      ["업그레이드 권한", "checked", "관련 프로그램 0개"],
-      ["durable nonce", "unchecked", "System 프로그램 전체 조회가 필요해 공개 RPC로는 못 찾음"],
-      ["프로토콜 admin", "unchecked", "프로토콜마다 위치가 달라 규칙만으로는 못 찾음 (AI 코드 추적 대상)"],
-      ["핫월렛 출금 증명", "na", "멀티시그 입력에는 해당 없음"],
-    ],
+    coverage,
   });
 });
 
 // ---------- result ----------
-function grade(score) {
-  if (score >= 80) return ["양호", "var(--ok)"];
-  if (score >= 50) return ["주의", "var(--med)"];
-  return ["위험", "var(--crit)"];
+// Score v2 (12-13): the numbers and rows come from kova_rules::scorer (wasm).
+// This file only lays them out. docs/research/19-score-system-2026-12-13.md
+const RULE_LABEL = {
+  "S-CTRL": "설정 변경 권한 키",
+  "S-SPEND": "지출 한도",
+  "S-TL0": "승인 후 대기",
+  "S-NOGUARD": "실행 직전 검사",
+  "S-NONCE-EXT": "외부가 만든 멤버 nonce",
+  "S-NONCE-MEM": "멤버 키 nonce",
+  "S-STAKE-KEY": "stake 출금 권한",
+  "S-ADMIN-KEY": "프로토콜 관리자 키",
+  "S-UPG-KEY": "프로그램 업그레이드 권한",
+  "S-HOT-NOPROOF": "대량 출금 증명",
+  "S-TOKEN-DELEGATE": "토큰 위임",
+  "S-TOKEN-CLOSE": "토큰 계정 close 권한",
+  "S-LOW-TH": "승인 정족수",
+};
+const STATE_GROUPS = [
+  ["deducted", "깎인 항목", "점수에서 뺀 규칙입니다. 체인에서 읽은 값과 위험한 이유입니다."],
+  ["passed", "통과한 항목", "체인에서 확인한 값입니다."],
+  ["mitigated", "가드가 막는 항목", "설치된 가드가 실행 직전에 막으므로 감점하지 않습니다."],
+  ["unverified", "확인하지 못한 항목", "안전으로 치지 않습니다. 점수에 넣지 않고 최저 점수에 반영합니다."],
+];
+
+function queueRow(id, title, status, ...content) {
+  return h("details", { class: "queue", id },
+    h("summary", {}, h("b", { text: title }), h("span", {}, status)), ...content);
 }
 
-function installCallout(report, installed) {
-  const states = {
-    ready: ["good", "i-ok", "가드 설치 가능", "이 멀티시그가 직접 설치 조건을 충족합니다."],
-    installed: ["good", "i-ok", "가드 설치됨", "설치할 때 지정한 정책 권한자와 증명자를 설정 요약에서 대조하세요."],
-    blocked: ["bad", "i-x", installed ? "설치된 가드에 차단 사유가 있습니다" : "이 멀티시그에 직접 설치할 수 없습니다"],
-    unknown: ["warn", "i-warn", "가드 설치 판단 불가"],
+function installationRow(d) {
+  const { multisig: ms, install_check: state, install_reasons: reasons } = d.result;
+  const guard = ms.members.find((m) => m.key === d.guardSigner);
+  const customers = ms.members.filter((m) => m !== guard);
+  const voters = customers.filter((m) => m.mask & 2).length;
+  const executors = customers.filter((m) => m.mask & 4).length;
+  const checks = [
+    ["가드만 실행", Boolean(guard?.mask & 4) && !executors,
+      guard ? `가드 권한 ${perms(guard.mask)}, 다른 실행 멤버 ${executors}명` : `가드 멤버 없음, 실행 멤버 ${executors}명`,
+      "가드만 실행 권한을 가지고 다른 멤버에게는 실행 권한이 없어야 합니다."],
+    ["가드 표 필수", voters < ms.threshold,
+      `가드 외 투표 멤버 ${voters}명, 정족수 ${ms.threshold}`,
+      "가드 외 멤버의 표만으로 정족수를 채울 수 있습니다. 승인에 가드 표가 필요해야 합니다."],
+    ["투표로만 설정 변경", ms.autonomous,
+      ms.autonomous ? "설정 변경 권한 키 없음" : "설정 변경 권한 키 " + short(ms.config_authority),
+      "설정 변경 권한을 가진 별도 키가 있습니다."],
+    ["안건 번호 0", ms.transaction_index === 0, "안건 번호 " + ms.transaction_index,
+      d.guardInstalled ? "설치할 때만 필요한 조건입니다. 설치 뒤에는 안건 번호가 늘어납니다." :
+        "이미 안건이 있는 멀티시그에는 설치할 수 없습니다. 새 멀티시그가 필요합니다."],
+    ["승인 후 대기 0초", ms.time_lock === 0, "승인 후 대기 " + ms.time_lock + "초",
+      "가드를 설치할 멀티시그의 승인 후 대기는 0초여야 합니다. 실행 전 대기는 가드가 맡습니다."],
+  ];
+  const met = checks.filter(([, ok]) => ok).length;
+  const label = { ready: "설치 가능", installed: "설치 확인", blocked: "조건 미충족", unknown: "판정 미확인" }[state];
+  const extra = [];
+  if (guard && (!(guard.mask & 2) || (guard.mask & 1))) extra.push("가드는 투표할 수 있고 안건을 제안할 수 없어야 합니다.");
+  for (const reason of reasons) {
+    if (reason.code === "no_customer") extra.push("가드 외에 투표할 멤버가 필요합니다.");
+    if (reason.code === "critical") extra.push("점수에서 치명 항목을 먼저 해결하세요.");
+    if (reason.code === "spending_limit_unknown") extra.push("지출 한도를 읽지 못했습니다. 다시 조회하세요.");
+    if (reason.code === "guard_unknown") extra.push("이 프로그램의 설치 상태를 확인할 수 없습니다.");
+  }
+  const status = [h("span", { text: label + ", 조건 " + met + "/5" }),
+    d.guardInstalled && met < 5 ? h("span", { text: "설치 후 안건 번호가 늘어난 것은 정상입니다" }) : null];
+  return queueRow("conditions", "가드 설치 조건", status,
+    h("ul", { class: "checks" }, checks.map(([name, ok, value, why]) =>
+      h("li", {},
+        h("span", { class: "chip " + (ok ? "ok" : "no"), text: ok ? "충족" : "미충족" }),
+        h("b", { text: name }),
+        h("span", { class: "val", text: value }),
+        !ok && h("p", { text: why })))),
+    extra.map((text) => h("p", { class: "callout", text })));
+}
+
+function watchRow(d) {
+  // Keep private endpoints and arbitrary shell characters out of the clipboard.
+  const endpoint = d.cluster ? d.rpc : "<RPC URL>";
+  const command = "kova watch " + (d.address || "<멀티시그 주소>") + " --guard-program " + d.guardProgram +
+    " --rpc " + endpoint + " --follow --webhook <https 주소>";
+  return queueRow("watch", "감시 알림", "CLI 명령 복사, 웹에서는 꺼져 있음",
+    h("p", { text: "30초마다 다시 읽고 바뀐 때만 알립니다. 서명하거나 거래를 보내지 않습니다." }),
+    h("div", { class: "watch-command" }, h("code", { text: command }),
+      h("button", { type: "button", class: "btn", text: "명령 복사", onclick: () => copy(command) })),
+    h("p", { text: "꺾쇠로 표시한 부분을 실제 값으로 바꾸고 터미널에서 실행하세요. 감시는 명령을 실행하는 동안 동작합니다." }));
+}
+
+// 12-13: which guard program was read and how it was chosen (same wording as `kova score`)
+function guardProgramText(d, suffixOnly = false) {
+  if (d.guardAuto && !d.guardFound) {
+    const t = "알려진 가드 둘(" + KNOWN_GUARDS.map((g) => short(g.id)).join(", ") + ")을 확인했고 멤버에 없음";
+    return suffixOnly ? "(" + t + ")" : "가드 " + t;
+  }
+  const tag = "(" + guardLabel(d.guardProgram) + (d.sample ? "" : d.guardAuto ? ", 자동 확인" : ", 직접 지정") + ")";
+  return suffixOnly ? tag : "가드 " + short(d.guardProgram) + " " + tag;
+}
+
+function reportHeader(d) {
+  const older = d.layout && d.layout !== "레이아웃 3";
+  const unknown = d.guardStatus === "unknown";
+  let status = "이 금고에 KOVA 가드가 없습니다";
+  let action = "설치 조건 보기";
+  let destination = "conditions";
+  let tone = "no";
+  if (d.guardInstalled) {
+    status = "KOVA 가드 설치됨";
+    action = "감시 명령 보기";
+    destination = "watch";
+    tone = "ok";
+  } else if (older) {
+    status = "이전 버전 가드입니다. 보호 범위를 확인할 수 없습니다";
+    action = "설정 상세 보기";
+    destination = "details";
+    tone = "warn";
+  } else if (unknown) {
+    status = "가드 설정을 읽지 못했습니다";
+    action = "다시 조회";
+    tone = "warn";
+  }
+  function next() {
+    if (unknown && !older) {
+      $("form").requestSubmit();
+      $("addr").focus();
+      return;
+    }
+    const section = $(destination);
+    if (section instanceof HTMLDetailsElement) section.open = true;
+    section.querySelector("summary, a")?.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }
+  return h("div", { class: "report-head" },
+    h("div", {},
+      h("p", { class: "eyebrow", text: d.sample ? "가상 예시" : "진단 결과" }),
+      h("h2", { tabindex: "-1", text: d.sample ? "예시 멀티시그" : "멀티시그 " + short(d.address), title: d.address || "" }),
+      h("div", { class: "target" }, h("span", { text: d.source }),
+        h("span", { title: d.guardProgram, text: guardProgramText(d) })),
+      h("strong", { class: "gstate st-" + tone }, icon(d.guardInstalled ? "i-ok" : "i-warn", 18), status)),
+    h("button", { type: "button", class: "btn", text: action, onclick: next }));
+}
+
+// Turn a raw RPC error into one plain line; the raw text stays in the details below.
+function unreadReason(raw) {
+  if (/secondary ind|unavailable for key/i.test(raw)) return "이 RPC가 토큰 계정 목록 조회를 지원하지 않습니다. 전용 RPC로 다시 조회하면 확인됩니다.";
+  if (/429|too many/i.test(raw)) return "RPC 요청 한도에 걸렸습니다. 잠시 뒤 다시 조회하세요.";
+  return "조회 실패: " + (raw.length > 90 ? raw.slice(0, 90) + "…" : raw);
+}
+
+// seconds (BigInt from the config account) as a short Korean duration
+function dur(sec) {
+  const s = Number(sec);
+  if (s >= 86400 && s % 86400 === 0) return s / 86400 + "일";
+  if (s >= 3600 && s % 3600 === 0) return s / 3600 + "시간";
+  if (s >= 60 && s % 60 === 0) return s / 60 + "분";
+  return s + "초";
+}
+
+function scoreCard(d) {
+  const r = d.result;
+  const rows = r.checks;
+  const count = (s) => rows.filter((c) => c.state === s).length;
+  const unread = rows.filter((c) => c.state === "unverified");
+  const noteFor = (input) => d.coverage.find(([item]) => item === input);
+
+  const top = h("div", { class: "sc-top" },
+    h("div", { class: "sc-num" },
+      h("p", { class: "sc-label", text: d.sample ? "가상 예시 점수" : "금고 설정 점수" }),
+      // 12-13: number only. A~F grade letters are not shown (they clash with the deck's "1~5등급" protection levels)
+      h("div", { class: "sc-big" }, h("strong", { text: String(r.score) }), h("span", { text: "/100" }))),
+    h("div", { class: "sc-side" },
+      h("ul", { class: "sc-stats" },
+        [["감점", count("deducted")], ["통과", count("passed")], ["가드가 막음", count("mitigated")], ["확인 못 함", count("unverified")]]
+          .map(([k, n]) => h("li", {}, h("b", { text: String(n) }), h("span", { text: k })))),
+      h("p", { class: "sc-rule", text: "100점에서 규칙마다 한 번 뺍니다(치명 40, 높음 20, 중간 10). 치명이 하나라도 있으면 39점이 상한입니다." }),
+      r.capped ? h("p", { class: "sc-flag", text: "치명 항목이 있어 39점으로 낮췄습니다. 가드 설치도 이 항목을 고친 뒤에 할 수 있습니다." }) : null,
+      r.partial ? h("p", { class: "sc-flag" },
+        h("span", { class: "badge", text: "부분 조회" }),
+        `확인하지 못한 규칙 ${unread.length}개가 모두 걸리면 ${r.score_floor}점입니다.`) : null,
+      d.guardStatus === "unknown" ? h("p", { class: "sc-flag", text: "가드를 확인하지 못해 가드 없음으로 계산했습니다. 설치돼 있으면 실제 점수는 더 높습니다." }) : null,
+      // 12-13: which guard modules are on and whether an exit is requested (same line as `kova score`)
+      r.guard_line ? h("p", { class: "sc-flag", text: r.guard_line + "." }) : null));
+
+  const item = (c) => {
+    const why = c.state === "deducted" ? c.why : null;
+    let value = c.value;
+    if (c.state === "unverified") {
+      const cov = noteFor(c.input);
+      value = !cov ? "조회하지 못했습니다" : cov[1] !== "failed" ? cov[2] : unreadReason(cov[2]);
+    }
+    const rule = r.findings.find((f) => f.rule === c.rule);
+    return h("li", { class: "ev ev-" + c.state },
+      h("div", { class: "ev-h" },
+        icon({ deducted: "i-x", passed: "i-ok", mitigated: "i-shield", unverified: "i-dash" }[c.state], 16),
+        h("b", { text: RULE_LABEL[c.rule] || c.technique }),
+        h("span", { class: "ev-sev", text: SEV[c.severity] }),
+        c.state === "deducted" ? h("span", { class: "ev-pts", text: "−" + c.deduction + "점" }) :
+          c.state === "unverified" ? h("span", { class: "ev-pts muted-pts", text: "최대 −" + c.weight + "점" }) : null),
+      h("p", { class: "ev-val", text: value }),
+      why ? h("p", { class: "ev-why", text: why }) : null,
+      rule ? h("details", { class: "ev-more" }, h("summary", { text: "관련 사건과 막는 법" }),
+        h("p", { text: "사건: " + incidentName(rule.incidents) }),
+        h("p", { text: "막는 법: " + rule.closed_by }),
+        h("p", { class: "mono", text: "규칙 " + c.rule })) : null);
   };
-  const [kind, symbol, title, detail] = states[report.install_check] ||
-    ["warn", "i-warn", "설치 판정 미확인", "같은 주소로 kova score를 실행해 설치 조건을 확인하세요."];
-  const reasons = report.install_reasons || [];
-  return h("div", { class: "callout " + kind, "data-install": report.install_check || "unavailable" }, icon(symbol, 16),
-    h("div", {}, h("b", { text: title }), detail && h("p", { class: "muted", text: detail }),
-      reasons.length > 0 && h("ul", { class: "install-reasons" }, reasons.map(({ code, text }) =>
-        h("li", { "data-reason": code, text: code === "not_fresh" ?
-          `안건 번호가 ${report.multisig.transaction_index}입니다. 가드 설치에는 안건 번호가 0인 새 바깥 멀티시그가 필요합니다.` : text })))));
+  const groups = STATE_GROUPS.filter(([s]) => count(s)).map(([s, title, sub]) =>
+    h("section", { class: "ev-group" },
+      h("div", { class: "ev-gh" }, h("h3", {}, title, h("span", { text: String(count(s)) })), h("p", { text: sub })),
+      h("ul", {}, rows.filter((c) => c.state === s).map(item))));
+  const na = rows.filter((c) => c.state === "not_applicable");
+  if (na.length) groups.push(h("p", { class: "ev-na", text: "해당 없음: " + na.map((c) => RULE_LABEL[c.rule] || c.rule).join(", ") + " (멀티시그 입력에는 적용하지 않음)" }));
+
+  return h("article", { class: "scorecard", id: "score", "aria-label": "설정 점수와 근거" }, top, h("div", { class: "ev-list" }, groups));
 }
 
 function renderResult(d) {
   const r = d.result, ms = r.multisig;
   const addr = (key, options) => addressLabel(key, { ...options, cluster: d.cluster });
-  const [gword, gcolor] = grade(r.score);
-  const gaps = d.coverage.filter((c) => c[1] === "failed" || c[1] === "unchecked").length;
   const checked = (name) => d.coverage.some(([item, state]) => item === name && state === "checked");
-  const failed = d.coverage.some(([, state]) => state === "failed");
   const guardNote = d.coverage.find(([name]) => name === "가드")?.[2];
-  const weights = new Map(kova.rules().map((rule) => [rule.id, rule.weight]));
-  const firstByRule = new Map();
-  let penalty = 0;
-  for (const finding of r.findings) {
-    if (firstByRule.has(finding.rule)) continue;
-    firstByRule.set(finding.rule, finding);
-    penalty += weights.get(finding.rule) ?? 0;
-  }
-  const counts = Object.fromEntries(SEV_ORDER.map((s) => [s, r.findings.filter((f) => f.severity === s).length]));
 
-  // score card
-  const marker = h("span", { class: "mk", style: `left:${r.score}%` });
-  const score = h("div", { class: "card scorecard" },
-    h("div", { class: "label", text: d.sample ? "가상 예시 점수" : failed ? "부분 조회 점수" : "설정 점수" }),
-    h("div", { class: "score-row" },
-      h("div", { class: "score-num", style: `color:${gcolor}` }, String(r.score), h("small", { text: "/100" })),
-      h("div", { class: "grade", style: `color:${gcolor}`, text: failed ? `${gword} (잠정)` : gword })),
-    h("div", {}, h("div", { class: "bands", "aria-hidden": "true" }, h("i"), h("i"), h("i"), marker)),
-    h("div", { class: "bands-l", "aria-hidden": "true" }, h("span", { text: "0" }), h("span", { text: "50" }), h("span", { text: "80" }), h("span", { text: "100" })),
-    h("p", { class: "muted score-note", text: `기본 100점에서 규칙마다 한 번씩 총 ${penalty}점을 뺐습니다. 최저 점수는 0점입니다.` }),
-    h("div", { class: "sevs" },
-      r.findings.length
-        ? SEV_ORDER.filter((s) => counts[s]).map((s) => h("span", { class: "sev s-" + s }, SEV[s], h("b", { text: String(counts[s]) })))
-        : h("span", { class: "sev s-ok", text: "발견 항목 없음" })),
-    installCallout(r, d.guardInstalled),
-    r.guard_status === "unknown" && r.findings.some((f) => f.rule === "S-NOGUARD") ?
-      h("p", { class: "muted score-note", text: "가드 설정을 읽지 못해 현재 점수에 S-NOGUARD 감점이 포함됐습니다." }) : null,
-    gaps ? h("div", { class: "callout warn" }, icon("i-warn", 16, "var(--med)"), h("div", { text: `확인하지 못한 항목 ${gaps}개가 있어요. 점수는 수집된 값으로 계산합니다.` })) : null);
-
-  // summary
+  // details (collapsed): everything read, including internal format names
   const balanceText = (v) => {
     if (v.solStatus === "no_account") return "0 SOL (계정 없음)";
     if (v.solStatus !== "checked" || !Number.isFinite(v.sol)) return "미확인";
     return v.sol.toLocaleString("ko-KR", { maximumFractionDigits: 9 }) + " SOL";
   };
   const kvRows = [
-    ["멀티시그", d.address ? addr(d.address, { full: true }) : h("span", { class: "muted", text: "가상 설정" })],
-    ["승인 정족수", h("span", { text: `투표 멤버 ${ms.voters}명 중 ${ms.threshold}명 필요 (전체 멤버 ${ms.members.length}명)` })],
-    ["time_lock", h("span", {}, h("span", { class: "mono", text: `${ms.time_lock}초` }), ms.time_lock === 0 ? h("span", { class: "tag", style: "margin-left:8px;color:var(--high);border-color:currentColor", text: "즉시 실행" }) : null)],
-    ["설정 변경 권한", ms.autonomous ? h("span", { text: "멀티시그 투표로만 (autonomous)" }) : h("span", {}, h("span", { class: "tag", style: "margin-right:8px;color:var(--crit);border-color:currentColor", text: "단독 변경 가능" }), addr(ms.config_authority))],
-    ["가드", d.guardInstalled ? h("span", { class: "tag acc", text: "KOVA 가드 설치됨" }) : h("span", { class: "muted", text: checked("가드") ? guardNote : "미확인" })],
+    ["멀티시그", d.address ? addr(d.address, { full: true }) : h("span", { text: "가상 설정" })],
+    ["승인 정족수", h("span", { text: `투표 멤버 ${ms.voters}명 중 ${ms.threshold}명 (전체 멤버 ${ms.members.length}명)` })],
+    ["승인 후 대기", h("span", { class: "mono", text: `${ms.time_lock}초` })],
+    ["설정 변경 권한", ms.autonomous ? h("span", { text: "멀티시그 투표로만 (autonomous)" }) : h("span", {}, h("span", { text: "단독 변경 가능 " }), addr(ms.config_authority))],
+    ["가드", d.guardInstalled ? h("span", { text: "KOVA 가드 설치됨" }) : h("span", { text: checked("가드") ? guardNote : guardNote || "미확인" })],
+    ["조회한 가드 프로그램", h("span", {}, addr(d.guardProgram, { full: true }), h("span", { text: " " + guardProgramText(d, true) }))],
     ["안건 번호", h("span", { class: "mono", text: String(ms.transaction_index) })],
   ];
+  if (d.layout) kvRows.push(["가드 설정 형식", h("span", { text: d.layout + (d.guardInstalled ? ", 지급 기록 장부 확인" : "") })]);
+  if (d.delays) kvRows.push(["가드 대기", h("span", { text: `정책 지연 ${dur(d.delays.policy)}, 탈출 대기 ${dur(d.delays.exit)}` })]);
   if (d.guardKeys) {
     const keyRow = (k, member) => h("span", {}, addr(k, { full: true }), h("span", { class: "tag", text: member ? "이 멀티시그 멤버" : "멤버 아님" }));
     kvRows.push(["정책 권한자", keyRow(d.guardKeys.policyAuthority, d.guardKeys.policyAuthorityIsMember)]);
@@ -306,72 +506,56 @@ function renderResult(d) {
     const separation = attester === d.guardKeys.policyAuthority ? "증명자와 정책 권한자가 같은 키입니다." :
       d.guardKeys.attesterIsMember ? "멀티시그 멤버 키가 지급 증명도 맡습니다." : "멤버 및 정책 권한자와 다른 키입니다. 운영 담당자가 독립되어 있는지 확인하세요.";
     kvRows.push(["증명 역할 분리", h("span", { text: separation })]);
-    kvRows.push(["", h("span", { class: "muted", text: "설치할 때 정한 두 키와 비교하세요. 주소가 다르면 이 멀티시그의 사용을 중단하고 설치 설정을 확인하세요." })]);
+    kvRows.push(["", h("span", { text: "설치할 때 정한 두 키와 비교하세요. 주소가 다르면 이 멀티시그의 사용을 중단하고 설치 설정을 확인하세요." })]);
   }
   if (d.guardInstalled && !d.guardKeys) kvRows.push(["가드 권한자", h("span", { text: "정책 권한자와 증명자 미확인" })]);
-  if (d.vaults.length) kvRows.push(["금고 조회 범위", h("span", { text: d.vaults.map((v) => "#" + v.index).join(", ") + " 조회. 금고 번호는 조회 설정에서 변경할 수 있습니다." })]);
-  if (d.vaults.length) kvRows.push(["조회한 금고 잔액", h("span", { class: "mono", text: d.vaults.map((v) => "#" + v.index + " " + balanceText(v)).join(", ") })]);
+  if (d.vaults.length) kvRows.push(["조회한 금고", h("span", { class: "mono", text: d.vaults.map((v) => "#" + v.index + " " + balanceText(v)).join(", ") })]);
   const summary = h("div", { class: "card" },
-    h("div", { class: "card-h" }, h("h3", { text: "설정 요약" }), d.sample ? h("span", { class: "pill", text: "가상 예시" }) : h("span", { class: "pill", text: d.source })),
+    h("div", { class: "card-h" }, h("h3", { text: "설정 요약" }), h("span", { class: "pill", text: d.sample ? "가상 예시" : d.source })),
     h("div", { class: "card-b", style: "padding-top:4px;padding-bottom:4px" }, h("div", { class: "kv" }, kvRows.flatMap(([k, v]) => [h("div", { class: "k", text: k }), h("div", {}, v)]))));
 
-  // findings
-  const findings = h("div", { class: "findings" },
-    r.findings.map((f) => h("details", { class: "finding s-" + f.severity, open: f.severity === "critical" || f.severity === "high" ? "" : null },
-      h("summary", {},
-        h("span", { class: "sev s-" + f.severity, text: SEV[f.severity] }),
-        h("span", { class: "rid", text: firstByRule.get(f.rule) !== f ? `${f.rule} (추가 감점 없음)` :
-          weights.has(f.rule) ? `${f.rule} (−${weights.get(f.rule)}점)` : f.rule }),
-        h("span", { class: "tt", text: f.technique }),
-        h("span", { class: "chev" }, icon("i-chev", 16))),
-      h("div", { class: "fb" },
-        h("div", { class: "k", text: "근거" }), h("div", {}, h("div", { class: "ev", text: f.rule === "S-NOGUARD" && !checked("가드") ? "가드 조회 실패로 설치 상태를 확인할 수 없습니다. 현재 점수에 이 규칙이 반영됐습니다." : f.detail })),
-        h("div", { class: "k", text: "관련 사건" }), h("div", { text: incidentName(f.incidents) }),
-        h("div", { class: "k", text: "막는 법" }), h("div", {}, h("span", { class: "modchip" }, icon("i-shield", 13), f.closed_by))))));
-
-  // members
   const members = h("div", { class: "card" },
-    h("div", { class: "card-h" }, h("h3", { text: "멤버" }), h("span", { class: "faint", style: "font-size:14px", text: `${ms.members.length}명` })),
+    h("div", { class: "card-h" }, h("h3", { text: "멤버" }), h("span", { class: "pill", text: `${ms.members.length}명` })),
     h("div", { class: "scroll-x" }, h("table", { class: "tbl" },
       h("thead", {}, h("tr", {}, h("th", { text: "주소" }), h("th", { text: "권한" }), h("th", { text: "종류" }))),
       h("tbody", {}, ms.members.map((m) => h("tr", {},
         h("td", {}, d.sample ? h("span", { class: "addr" }, h("span", { class: "t", text: short(m.key) })) : addr(m.key)),
-        h("td", { text: perms(m.mask) }),
-        h("td", {}, h("span", { class: m.single_key ? "tag" : "tag acc", text: m.single_key ? "단일 키" : "PDA" }))))))),
+        h("td", { text: perms(m.mask) + (m.key === d.guardSigner ? " (가드)" : "") }),
+        h("td", {}, h("span", { class: "tag", text: m.single_key ? "단일 키" : "PDA" }))))))),
     d.vaults.length || d.programs.length
       ? h("div", { style: "border-top:1px solid var(--line)" },
-          h("div", { class: "card-h", style: "border-bottom:1px solid var(--line)" }, h("h3", { text: "vault와 연결 계정" })),
+          h("div", { class: "card-h", style: "border-bottom:1px solid var(--line)" }, h("h3", { text: "금고와 연결 계정" })),
           h("div", { class: "scroll-x" }, h("table", { class: "tbl" }, h("tbody", {},
-            d.vaults.map((v) => h("tr", {}, h("td", {}, h("span", { class: "tag", text: "vault #" + v.index })), h("td", {}, addr(v.key)), h("td", { class: "r mono", text: balanceText(v) }))),
-            d.programs.map((p) => h("tr", {}, h("td", {}, h("span", { class: "tag", text: "프로그램" })), h("td", {}, addr(p.program || p.programdata)), h("td", { class: "r" }, h("span", { class: p.single ? "tag" : "tag acc", text: "업그레이드 권한 · " + (p.single ? "단일 키" : "vault") }))))))))
+            d.vaults.map((v) => h("tr", {}, h("td", {}, h("span", { class: "tag", text: "금고 #" + v.index })), h("td", {}, addr(v.key)), h("td", { class: "r mono", text: balanceText(v) }))),
+            d.programs.map((p) => h("tr", {}, h("td", {}, h("span", { class: "tag", text: "프로그램" })), h("td", {}, addr(p.program || p.programdata)), h("td", { class: "r" }, h("span", { class: "tag", text: "업그레이드 권한, " + (p.single ? "단일 키" : "금고") }))))))))
       : null);
 
-  // coverage
   const groups = [
-    ["checked", "확인함", "i-ok", "var(--ok)"],
-    ["failed", "조회 실패", "i-x", "var(--crit)"],
-    ["unchecked", "못 봄", "i-dash", "var(--faint)"],
-    ["na", "해당 없음", "i-na", "var(--faint)"],
+    ["checked", "확인함", "i-ok"],
+    ["failed", "조회 실패", "i-x"],
+    ["unchecked", "못 봄", "i-dash"],
+    ["na", "해당 없음", "i-na"],
   ];
   const coverage = h("div", { class: "card" },
-    h("div", { class: "card-h" }, h("h3", { text: d.sample ? "가상 예시의 확인 범위" : "확인 범위" }), h("span", { class: "faint", style: "font-size:14px", text: "확인 못 한 항목은 안전으로 치지 않아요" })),
-    groups.filter(([k]) => d.coverage.some((c) => c[1] === k)).map(([k, name, ic, col]) => {
+    h("div", { class: "card-h" }, h("h3", { text: d.sample ? "가상 예시의 확인 범위" : "확인 범위" }), h("span", { class: "pill", text: "확인 못 한 항목은 안전으로 치지 않음" })),
+    groups.filter(([k]) => d.coverage.some((c) => c[1] === k)).map(([k, name, ic]) => {
       const items = d.coverage.filter((c) => c[1] === k);
       return h("div", { class: "cov-group" },
         h("h4", {}, name, h("span", { class: "mono", text: String(items.length) })),
-        items.map(([item, , note]) => h("div", { class: "cov-item" }, icon(ic, 15, col), h("div", {}, h("div", { text: item }), h("div", { class: "n", text: note })))));
+        items.map(([item, , note]) => h("div", { class: "cov-item" }, icon(ic, 15), h("div", {}, h("div", { text: item }), h("div", { class: "n", text: note })))));
     }));
 
   const body = $("result-body");
-  const resultTitle = h("h2", { class: "result-heading", tabindex: "-1", text: d.sample ? "가상 예시 진단 결과" : "멀티시그 진단 결과" });
-  body.replaceChildren(resultTitle,
-    h("div", { class: "res-top" }, score, summary),
-    r.findings.length ? h("div", { class: "sec-head", style: "margin:32px 0 0" }, h("h2", { style: "font-size:18px", text: `발견 항목 ${r.findings.length}개` }), h("p", { text: "심각도순으로 근거와 관련 모듈을 확인하세요." })) : null,
-    findings,
-    h("div", { class: "res-grid" }, members, coverage));
+  const header = reportHeader(d);
+  const details = queueRow("details", "설정 상세", "멤버, 금고, 확인 범위, 가드 설정",
+    h("div", { class: "res-top" }, summary, coverage), h("div", { class: "res-grid" }, members));
+  body.replaceChildren(header, scoreCard(d), installationRow(d), details, watchRow(d),
+    h("p", { class: "report-note" }, "안건 목록은 CLI ", h("code", { text: "kova watch" }), "로 확인합니다. 같은 점수는 CLI ", h("code", { text: "kova score" }), "로도 볼 수 있습니다."));
+  $("scope-delays").textContent = d.delays ?
+    "조회한 금고의 정책 지연은 " + dur(d.delays.policy) + ", 탈출 대기는 " + dur(d.delays.exit) + "입니다." : "";
   $("result").classList.toggle("sample", Boolean(d.sample));
   $("result").hidden = false;
-  resultTitle.focus({ preventScroll: true });
+  header.querySelector("h2").focus({ preventScroll: true });
   $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
@@ -421,6 +605,7 @@ const SCENES = [
   {
     number: 6, title: "바이낸스형 지급 (솔라나로 옮긴 재현)", status: "막힘",
     summary: "새 주소로 보내는 0.3 SOL 지급이 증명 없이 실행될 때 막혔습니다. 실행 로그에 reason 9가 남았고, 금고 잔액은 실행 전후 모두 0.950 SOL이었습니다.",
+    reason: 9,
     steps: [
       ["고객이 지급 승인", 46606, "5V8z1qrXbyEsvkYrsYP3qStHighBBjMLKK8hQsX5JmP7AbFWWapjpDvWcL67m3zJkZNFgQhZE9YheosCU7StRmQD"],
       ["가드 검토 통과", 40017, "5Cwf5cWCQoZKFkLbwDQi9JAPxBGGvXxEa59SSkxjx8dKqd7Jf6QzaqXULmNpU1PnQdiNPfAbdrsprvPLSpUJNP39"],
@@ -641,13 +826,26 @@ const SCENES = [
       ["5번 안건 검토 후 대기", 39892, "2qXBbks5CvjTaHH8wNe3kEwoRC2iginbKXgFFDnvDQLxVJ7Mo7CZkCLiuV8Umvgu7QZwdmptoUMSFu1trwu1dczN"]
     ],
   },
+  // 2026-12-13 address book run on the operating-floor devnet guard AQvb (docs/research/20-addrbook-devnet-prod-AQvb-2026-12-13.md).
+  {
+    number: "D1", title: "바이낸스형, 증명자까지 속은 경우 (출금 주소록을 켠 금고)", status: "거부",
+    summary: "솔라나로 옮긴 재현입니다. 출금 주소록을 켠 금고(새 주소 상한 0)에서, 증명자가 속아 서명한 0.25 SOL 지급을 등록 안 된 새 주소로 실행하자 거부됐습니다. 실행 로그에 reason 12가 남았고, 금고 잔액은 실행 전후 모두 0.260 SOL이었으며 받는 주소는 0 SOL이었습니다.",
+    note: "12월 13일 운영 설정 devnet 가드 AQvb…에서 측정했습니다. 같은 금고에서 상한을 0으로 내리기 전에는 같은 모양의 증명 지급 0.25 SOL이 새 주소로 나갔습니다. 토큰 출금은 여전히 상한으로만 묶입니다.",
+    reason: 12,
+    steps: [
+      ["정책 권한자가 새 주소 상한을 0으로", 14693, "4HdEkWp4Xuwn3yxDs3YLLUrhjAXxfNeQpSzrEcBouXGJ7gFhhA39RzrAbBjLM6EDNVYKfW4ifeS4rTUBgVQXHLhL"],
+      ["고객이 지급 승인", 46606, "3169StiDDhwKNGWnGfCDvN4XQypmsS9PWyv76pHsckP3c9ssFKq2WZBpdkxWyTDiigzgDSmGNJ4fn4vUp2KgXwKz"],
+      ["가드 검토 통과", 42830, "4nSPWEAJikA426e5nV8UZY6wqBdUvWhLLY5aphruCzsgiTxVJ74fsyzZmdhNLeUgUkupfeRkLMaUpxPWv9u8E7fb"],
+      ["증명자 서명이 붙었지만 등록 안 된 주소라 실행 거부", 47120, "ywd1qiRNWwftkaHEK9PGTzWZPY6yw5fBwtGc9SR17mc3nLx9CZCukSNiotxyDCY8ALXDXbQmzV3piWbmVYQ37qr"]
+    ],
+  },
 ];
 
 const sceneSelect = $("scene-select");
 for (const scene of SCENES) {
   sceneSelect.add(new Option(`장면 ${scene.number}. ${scene.title}`, String(scene.number)));
 }
-const sceneIcons = { "통과": "i-ok", "막힘": "i-x", "늦춤": "i-warn" };
+const sceneIcons = { "통과": "i-ok", "막힘": "i-x", "거부": "i-x", "늦춤": "i-warn" };
 function showScene() {
   const scene = SCENES[sceneSelect.selectedIndex];
   $("scene-title").textContent = `장면 ${scene.number}. ${scene.title}`;
@@ -656,9 +854,11 @@ function showScene() {
     h("strong", { "data-status": scene.status }, icon(sceneIcons[scene.status]), "대표 결과 " + scene.status),
     h("p", { text: scene.summary }));
   const note = $("scene-note");
-  note.hidden = scene.number !== 9;
-  note.textContent = note.hidden ? "" : "1시간 대기 후 시간당 총 상한 확인 단계는 devnet 생략, 로컬에서만 확인.";
-  $("scene-evidence").hidden = scene.number !== 6;
+  const noteText = scene.number === 9 ? "1시간 대기 후 시간당 총 상한 확인 단계는 devnet 생략, 로컬에서만 확인." : scene.note || "";
+  note.hidden = !noteText;
+  note.textContent = noteText;
+  $("scene-evidence").hidden = !scene.reason;
+  if (scene.reason) $("scene-reason").textContent = "kova: execute blocked, reason " + scene.reason;
   const steps = scene.steps.map(([label, cu, signature], index) => {
     const link = h("a", {
       href: "https://explorer.solana.com/tx/" + signature + "?cluster=devnet",
@@ -705,15 +905,17 @@ const INCIDENTS = [
   { d: "2025-09", name: "Kiln", what: "운영 안건에 stake 권한 변경 8건이 섞여 실행됨.",
     lesson: "안건을 명령 단위로 읽고 권한 변경은 따로 막는다.", rules: ["S-STAKE-KEY", "S-NOGUARD"], mods: ["M-AUTH"] },
   { d: "2026-01", name: "Step", what: "stake 권한 2건 변경 뒤 이틀 만에 출금.",
-    lesson: "Kiln과 같은 기법. 기존 M-AUTH로 잡힌다.", rules: ["S-STAKE-KEY"], mods: ["M-AUTH"], reuse: true },
+    lesson: "Kiln과 같은 기법. 권한 변경 검사로 잡힌다.", rules: ["S-STAKE-KEY"], mods: ["M-AUTH"], reuse: true },
   { d: "2026-04", name: "Drift", what: "미리 받아 둔 서명 + time_lock 0으로 관리자 교체.",
     lesson: "승인과 실행을 떼고, 설정 약화를 막는다.", rules: ["S-NONCE-EXT", "S-TL0", "S-ADMIN-KEY", "S-LOW-TH"], mods: ["구조 B", "M-CONFIG", "M-AUTH"] },
   { d: "devnet 장면 6", name: "바이낸스형 지급", what: "솔라나로 옮긴 재현에서 증명 없는 지급이 실행 단계에서 막혔습니다.",
     lesson: "고객 승인과 별도로 지급 증명을 확인합니다.", rules: ["S-HOT-NOPROOF"], mods: ["M-PROOF"] },
+  { d: "devnet 장면 D1", name: "바이낸스형, 증명자까지 속은 경우", what: "솔라나로 옮긴 재현에서, 출금 주소록을 켠 금고는 증명자 서명이 붙은 등록 안 된 주소 지급을 실행에서 거부했습니다.",
+    lesson: "새 주소 상한을 0으로 두면 등록한 주소로만 SOL이 나갑니다. 토큰 출금은 상한으로만 묶입니다.", rules: [], mods: ["M-CAP", "M-PROOF"], scene: "D1" },
   { d: "기법", name: "Owner 변경 피싱", what: "system Assign으로 계정 소유권을 넘기는 피싱.",
-    lesson: "새 기법 → 새 모듈(M-OWNER).", rules: [], mods: ["M-OWNER"] },
-  { d: "2021-12 · EVM", name: "BadgerDAO", what: "웹 화면에 심은 approve로 위임을 받아 토큰을 인출.",
-    lesson: "솔라나 SPL Approve·SetAuthority도 같은 기법. 위임은 막고 남은 위임은 진단.", rules: ["S-TOKEN-DELEGATE"], mods: ["M-TOKEN"] },
+    lesson: "계정 소유권 이전을 별도로 검사한다.", rules: [], mods: ["M-OWNER"] },
+  { d: "2021-12, EVM", name: "BadgerDAO", what: "웹 화면에 심은 approve로 위임을 받아 토큰을 인출.",
+    lesson: "솔라나 SPL Approve와 SetAuthority도 같은 기법. 위임은 막고 남은 위임은 진단.", rules: ["S-TOKEN-DELEGATE"], mods: ["M-TOKEN"] },
   { d: "기법", name: "주소 오염", what: "앞뒤 4글자가 같은 주소를 기록에 심어 복사 실수를 노림.",
     lesson: "처음 보는 주소가 아는 주소와 닮았으면 막는다.", rules: [], mods: ["M-LOOKALIKE"] },
 ];
@@ -726,9 +928,11 @@ $("timeline").replaceChildren(
       h("span", { class: "k", text: "교훈" }),
       h("span", { text: x.lesson }),
       x.reuse ? h("span", { class: "reuse-tag", text: "✓ 기존 모듈로 이미 대응" }) : null,
+      h("details", {}, h("summary", { text: "관련 규칙과 모듈" }),
       x.rules.length ? h("div", { class: "rules-l" }, x.rules.map((r) => h("span", { text: r }))) : null,
-      h("div", { class: "rules-l" }, x.mods.map((m) => h("span", { class: "modchip", style: "font-family:var(--f-ui)" }, icon("i-shield", 12), m))),
-      x.mods.includes("M-AUTH") ? h("a", { href: "#auth-heading", onclick: () => { $("incident-controls").open = true; }, text: "우리 금고의 권한 대응 설정" }) : null))));
+      h("div", { class: "rules-l" }, x.mods.map((m) => h("span", { class: "modchip", style: "font-family:var(--f-ui)" }, icon("i-shield", 12), m)))),
+      x.mods.includes("M-AUTH") ? h("a", { href: "#auth-heading", onclick: () => { $("incident-controls").open = true; }, text: "우리 금고의 권한 대응 설정" }) : null,
+      x.scene ? h("a", { href: "#scene-record", onclick: () => { sceneSelect.value = x.scene; showScene(); }, text: "재현 거래 보기" }) : null))));
 
 // ---------- module builder (mirrors kova_rules::decide::Policy) ----------
 const LAMPORTS = 1_000_000_000;
@@ -737,18 +941,18 @@ const MODS = [
     inc: ["Kiln", "Step", "Drift"], params: [{ k: "auth_response", label: "대응", type: "select", options: [["0", "거부"], ["1", "대기 후 실행"], ["2", "사전 등록한 프로그램 권한 교체만"]] }] },
   { id: "m_owner", code: "M-OWNER", name: "소유권 이전 차단", desc: "계정 소유권 이전(system Assign)",
     inc: ["Owner 변경 피싱"], params: [] },
-  { id: "m_config", code: "M-CONFIG", name: "설정 약화 차단", desc: "멤버 구성 변경, time_lock 단축, 가드 제거 등 멀티시그 설정 변경",
-    inc: ["Drift"], params: [{ k: "min_time_lock", label: "최소 time_lock", unit: "초", min: 0, max: 4294967295 }] },
+  { id: "m_config", code: "M-CONFIG", name: "설정 약화 차단", desc: "멤버 구성과 설정 변경을 검사합니다. 가드를 설치할 바깥 금고는 승인 후 대기가 0초여야 합니다.",
+    inc: ["Drift"], params: [] },
   { id: "m_proof", code: "M-PROOF", name: "큰 출금 증명", desc: "기준을 초과하는 SOL 지급에 지정 증명자 서명 요구",
     inc: ["증명 없는 지급"], params: [{ k: "proof_threshold", label: "증명 기준", unit: "SOL", min: 0, sol: true }] },
   { id: "m_cap", code: "M-CAP", name: "출금 한도", desc: "시간당 유출량, 처음 보는 주소 유출량 제한",
     inc: ["증명 없는 지급"], params: [
       { k: "cap_lamports", label: "한도", unit: "SOL", min: 0, sol: true },
       { k: "cap_window_secs", label: "한도 집계 시간", unit: "초", min: 1 },
-      { k: "new_dest_cap_lamports", label: "새 주소 한도", unit: "SOL", min: 0, sol: true }] },
-  { id: "m_token", code: "M-TOKEN", name: "토큰 권한·새 계정", desc: "SPL 위임·권한 이전·무단 발행 차단, 새 토큰 계정 송금엔 증명",
+      { k: "new_dest_cap_lamports", label: "새 주소 한도", unit: "SOL", min: 0, sol: true, floor: "0이면 출금 주소록: 등록된 주소로만 SOL 출금" }] },
+  { id: "m_token", code: "M-TOKEN", name: "토큰 권한과 새 계정", desc: "SPL 위임, 권한 이전, 무단 발행 차단, 새 토큰 계정 송금엔 증명",
     inc: ["BadgerDAO"], params: [] },
-  { id: "m_lookalike", code: "M-LOOKALIKE", name: "닮은 주소 차단", desc: "아는 주소와 앞뒤 4글자가 같은 새 주소로의 송금",
+  { id: "m_lookalike", code: "M-LOOKALIKE", name: "닮은 주소 차단", desc: "아는 주소와 앞뒤 8글자 중 같은 자리가 6개 이상인 새 주소로의 송금",
     inc: ["주소 오염"], params: [] },
 ];
 const COMMON = [
@@ -756,7 +960,7 @@ const COMMON = [
   { k: "exit_delay_secs", label: "가드 제거 대기", unit: "시간", min: 24, hours: true, floor: "최소 24시간" },
 ];
 const DEMO = { m_auth: 2, auth_response: 0, m_owner: 2, m_config: 2, m_proof: 2, m_cap: 2, m_token: 2, m_lookalike: 2, delay_secs: 60, exit_delay_secs: 7 * 24 * 3600,
-  min_time_lock: 60, proof_threshold: 100 * LAMPORTS, cap_window_secs: 3600, cap_lamports: 1000 * LAMPORTS, new_dest_cap_lamports: 50 * LAMPORTS };
+  min_time_lock: 0, proof_threshold: 100 * LAMPORTS, cap_window_secs: 3600, cap_lamports: 1000 * LAMPORTS, new_dest_cap_lamports: 50 * LAMPORTS };
 const PRESETS = [
   ["모든 모듈 적용", { ...DEMO }],
   ["먼저 관찰만", { ...DEMO, m_auth: 1, m_owner: 1, m_config: 1, m_proof: 1, m_cap: 1, m_token: 1, m_lookalike: 1 }],
@@ -818,9 +1022,9 @@ $("mods").replaceChildren(
     PRESETS.map(([name, val]) => h("button", { type: "button", class: "btn", style: "padding:8px 16px;font-size:14px", text: name, onclick: () => { pol = { ...val }; syncInputs(); refreshPolicy(); } }))),
   ...MODS.map((m) => h("div", { class: "mod", "data-id": m.id, "data-mode": "2" },
     h("div", { class: "mod-h" },
-      h("span", { class: "id", text: m.code }),
+      h("details", {}, h("summary", { class: "id", text: "코드" }), h("code", { text: m.code })),
       h("span", { class: "nm", text: m.name }),
-      h("div", { class: "seg", role: "group", "aria-label": m.code + " 모드" },
+      h("div", { class: "seg", role: "group", "aria-label": m.name + " 모드" },
         [0, 1, 2].map((v) => {
           const b = h("button", { type: "button", "aria-pressed": "false", text: MODE_NAMES[v], onclick: () => { pol[m.id] = v; syncInputs(false); refreshPolicy(); } });
           b.dataset.v = String(v);
@@ -862,10 +1066,12 @@ function refreshPolicy() {
     ["Kiln형 stake 권한 변경", auth],
     ["Step형 출금 권한 변경", auth],
     ["Drift형 업그레이드 권한 변경", response === 2 ? state(pol.m_auth, "조건부") : auth],
-    ["프로그램 폐쇄", state(pol.m_auth), "M-AUTH가 차단 모드면 대응을 늦춤으로 설정해도 폐쇄는 거부합니다."],
-    ["최소 time_lock 미만으로 변경", pol.min_time_lock > 0 ? state(pol.m_config) : "조건 미충족"],
+    ["프로그램 폐쇄", state(pol.m_auth), "권한 변경 모듈이 차단 모드면 대응을 늦춤으로 설정해도 폐쇄는 거부합니다."],
+    ["바깥 금고의 승인 대기 늘리기", "막힘", "모든 모드에서 설정 변경을 거부합니다."],
     ["증명 없는 SOL 지급", pol.m_proof === 2 && pol.proof_threshold === 0 ? "막힘" : state(payment, "조건부"),
       pol.m_proof === 2 && pol.proof_threshold === 0 ? "모든 양수 SOL 지급에 지정 증명자의 서명 필요" : "지급액, 해당 시간창의 누적액, 새 주소 여부에 따라 결정"],
+    ["증명자가 속아 서명한 새 주소 SOL 지급", pol.m_cap === 2 && pol.new_dest_cap_lamports === 0 ? "막힘" : state(pol.m_cap, "조건부"),
+      pol.new_dest_cap_lamports === 0 ? "출금 주소록을 켠 금고라 등록 안 된 주소로는 실행에서 거부" : "새 주소 상한이 0보다 크면 증명 지급은 새 주소 상한에서 면제되고 시간당 총 상한까지 나갈 수 있음"],
     ["계정 소유권 이전", state(pol.m_owner)],
     ["BadgerDAO형 토큰 위임", state(pol.m_token)],
     ["토큰 발행", state(pol.m_token, response !== 0 ? "늦춤" : "막힘"), "권한 변경의 대응 설정을 함께 사용합니다."],
@@ -885,12 +1091,15 @@ function refreshPolicy() {
     "프로그램의 업그레이드 권한자는 정책 권한자가 교체 안건을 등록하고 대기가 끝나면 바꿀 수 있습니다. 프로그램 코드 업그레이드와 다른 권한 변경은 거부합니다.",
     "고객 키가 탈취돼도 등록 절차가 보호하려면 고객과 다른 담당자가 별도 키로 등록해야 합니다. 진단 결과에서 정책 권한자가 멀티시그 멤버인지 확인하세요. 가드는 키와 담당자의 분리를 강제하지 않습니다."
   );
-  if (response === 1 && (M("m_auth") === 2 || M("m_token") === 2)) costs.push(`늦춤으로 판정한 안건은 ${pol.delay_secs}초 뒤 실행할 수 있습니다. 고객이 대기 중 발견해 취소를 마쳐야 실행을 막습니다.`);
-  if (M("m_config") === 2) costs.push(`time_lock을 ${pol.min_time_lock}초 미만으로 낮추는 설정 변경을 거부합니다.`);
+  if (response === 1 && (M("m_auth") === 2 || M("m_token") === 2)) costs.push(`늦춤으로 판정한 안건은 ${pol.delay_secs}초 뒤 실행할 수 있습니다. 고객 멤버가 실행 전에 취소를 요청하면 실행이 멈춥니다.`);
+  costs.push("가드를 설치하려면 바깥 금고의 승인 후 대기가 0초여야 합니다. 지출 한도 추가도 모든 모드에서 거부합니다.");
   if (M("m_proof") === 2) costs.push(`${fmtSol(pol.proof_threshold)} SOL을 초과하는 지급에는 지정 증명자의 서명이 필요합니다. 금액을 알 수 없는 등록 프로토콜 출금에도 적용됩니다.`);
-  if (M("m_cap") === 2) costs.push(`${pol.cap_window_secs}초 동안 총 ${fmtSol(pol.cap_lamports)} SOL, 새 주소 누적 ${fmtSol(pol.new_dest_cap_lamports)} SOL을 초과하면 막힙니다. 요구된 증명을 통과한 지급은 새 주소 상한에서 면제되고 전체 상한에는 합산됩니다.`);
+  if (M("m_cap") === 2 && pol.new_dest_cap_lamports === 0) costs.push(
+    `${pol.cap_window_secs}초 동안 총 ${fmtSol(pol.cap_lamports)} SOL을 초과하면 막힙니다. 새 주소 상한이 0이라 출금 주소록으로 동작합니다. 등록된 주소로만 SOL이 나가고, 등록 안 된 주소로 가는 SOL 지급은 증명자 서명이 붙어도 거부됩니다.`,
+    `주소 등록은 정책 권한자가 CLI kova dest로 요청하고 정책 완화와 같은 대기(이 초안으로 ${(Math.max(pol.delay_secs, pol.exit_delay_secs, 86400) / 3600).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}시간, 운영 최소 24시간)가 지나야 적용됩니다. 대기 중에는 취소할 수 있습니다. 토큰 출금은 주소록이 아니라 상한으로만 묶입니다.`);
+  else if (M("m_cap") === 2) costs.push(`${pol.cap_window_secs}초 동안 총 ${fmtSol(pol.cap_lamports)} SOL, 새 주소 누적 ${fmtSol(pol.new_dest_cap_lamports)} SOL을 초과하면 막힙니다. 새 주소 상한이 0보다 크므로, 요구된 증명을 통과한 지급은 새 주소 상한에서 면제되고 전체 상한에는 합산됩니다.`);
   if (M("m_token") === 2) costs.push("처음 지급하는 토큰 계정에는 증명이 필요합니다. 토큰 위임은 거부합니다.");
-  if (M("m_lookalike") === 2) costs.push("기존 주소와 앞뒤 네 글자가 같은 새 주소로의 지급은 막힙니다.");
+  if (M("m_lookalike") === 2) costs.push("기존 주소와 앞뒤 8글자 중 같은 자리가 6개 이상인 새 주소로의 지급은 막힙니다.");
   if (pol.m_proof === 2 || pol.m_token === 2) costs.push("증명자가 중단되면 증명이 필요한 지급은 유효한 서명을 받을 때까지 멈춥니다.");
   costs.push(`가드 제거에는 고객 멤버의 요청과 ${pol.exit_delay_secs / 3600}시간의 대기가 필요합니다.`);
   $("cost").replaceChildren(...costs.map((c) => h("li", { text: c })));

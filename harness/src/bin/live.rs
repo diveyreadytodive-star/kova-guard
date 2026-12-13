@@ -18,7 +18,10 @@
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use kova_rules::borsh::Writer;
+use kova_rules::guard_ix;
 use kova_rules::squads::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use serde_json::{json, Value};
 use solana_address::Address;
 use solana_hash::Hash;
@@ -75,6 +78,43 @@ fn p_delay() -> i64 {
 }
 fn p_exit() -> i64 {
     floors().exit_delay_secs
+}
+/// The instruction layout of the guard under test (12-12). `true` = build D and earlier
+/// (layout 2: no book account, record read-only in execute, 43-byte protocol entries, the
+/// short policy), used by the before/after scenes against target/old-build-d.
+static OLD_LAYOUT: AtomicBool = AtomicBool::new(false);
+fn old_layout() -> bool {
+    OLD_LAYOUT.load(Ordering::Relaxed)
+}
+/// The fee payer of this run; `execute` takes it as its payer account since 12-12 (F16).
+static PAYER: Mutex<Option<Address>> = Mutex::new(None);
+fn set_payer(k: Address) {
+    *PAYER.lock().unwrap() = Some(k);
+}
+fn payer_key() -> Address {
+    PAYER.lock().unwrap().expect("payer set")
+}
+/// Customer keys of the multisigs a devnet run creates (12-12): kept in a file under .keys/
+/// (gitignored, never printed) so the run can take the vault SOL back at the end.
+static CUSTOMERS: Mutex<Vec<(Address, Vec<u8>)>> = Mutex::new(Vec::new());
+static CUSTOMER_FILE: Mutex<Option<String>> = Mutex::new(None);
+fn keep_customers_in(path: String) {
+    *CUSTOMER_FILE.lock().unwrap() = Some(path);
+}
+fn remember_customer(ms: &Address, human: &Keypair) {
+    let mut v = CUSTOMERS.lock().unwrap();
+    v.push((*ms, human.to_bytes().to_vec()));
+    if let Some(p) = CUSTOMER_FILE.lock().unwrap().as_ref() {
+        let list: Vec<Value> = v.iter().map(|(m, k)| json!({"ms": m.to_string(), "customer": k})).collect();
+        let _ = std::fs::write(p, serde_json::to_string(&list).unwrap());
+    }
+}
+fn remembered_customers() -> Vec<(Address, Keypair)> {
+    CUSTOMERS.lock().unwrap().iter().map(|(m, k)| (*m, Keypair::try_from(k.as_slice()).unwrap())).collect()
+}
+/// How long a policy loosening waits (F1, 12-12: max(delay, exit delay, exit floor)).
+fn p_loosen() -> i64 {
+    if old_layout() { p_delay() } else { p_exit().max(p_delay()) }
 }
 const DEV_MARKER: &[u8] = b"KOVA-DEV-BUILD";
 fn has_dev_marker(bin: &[u8]) -> bool {
@@ -218,8 +258,15 @@ impl Chain for Rpc {
             return TxOut { ok: false, err: format!("send: {e}"), logs: vec![], cu: 0, sig };
         }
         let start = Instant::now();
+        let mut tick = 0u32;
         loop {
             std::thread::sleep(Duration::from_millis(1200));
+            tick += 1;
+            // 12-12: rebroadcast the same signed transaction every ~10 s until it lands or its
+            // blockhash expires (same signature, cannot land twice)
+            if tick % 8 == 0 && start.elapsed() < Duration::from_secs(80) {
+                let _ = self.call("sendTransaction", json!([raw, {"encoding": "base64", "skipPreflight": true, "maxRetries": 0}]));
+            }
             if let Ok(v) = self.call("getTransaction", json!([sig, {"encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}])) {
                 if !v.is_null() {
                     let meta = &v["meta"];
@@ -229,8 +276,8 @@ impl Chain for Rpc {
                     return TxOut { ok, err: if ok { String::new() } else { meta["err"].to_string() }, logs, cu, sig };
                 }
             }
-            if start.elapsed() > Duration::from_secs(90) {
-                return TxOut { ok: false, err: "not confirmed within 90 s (expired?)".into(), logs: vec![], cu: 0, sig };
+            if start.elapsed() > Duration::from_secs(150) {
+                return TxOut { ok: false, err: "not confirmed within 150 s (expired?)".into(), logs: vec![], cu: 0, sig };
             }
         }
     }
@@ -350,6 +397,8 @@ struct Outer {
     vault: Address,
     guard_signer: Address,
     config: Address,
+    /// execute-time book (12-12)
+    book: Address,
 }
 
 impl Outer {
@@ -360,6 +409,7 @@ impl Outer {
             vault: pda(&[b"multisig", ms.as_ref(), b"vault", &[0]], &SQUADS),
             guard_signer: pda(&[b"signer", ms.as_ref()], &guard()),
             config: pda(&[b"guard", ms.as_ref()], &guard()),
+            book: pda(&[b"book", ms.as_ref()], &guard()),
         }
     }
     fn tx(&self, i: u64) -> Address {
@@ -548,19 +598,62 @@ struct PolicyV {
     m_config: u8,
     /// M-AUTH response 2 = registered rotation only (12-04); overrides `auth_delay`
     rr: bool,
+    /// F8 (12-12): one token cap (mint, cap, proof threshold), layout 3 only
+    token_cap: Option<(Address, u64, u64)>,
+    /// cap window in seconds (3600; the F7 scene uses 300 in development mode)
+    window: i64,
+    /// new-destination cap (P_NEW_DEST; 0 = address book only, 12-13)
+    new_dest: u64,
 }
 
 impl PolicyV {
     fn base() -> Self {
-        PolicyV { auth_delay: false, m_proof: 2, m_cap: 2, delay: p_delay(), cap: P_CAP, exit: p_exit(), m_token: 2, m_config: 2, rr: false }
+        PolicyV { auth_delay: false, m_proof: 2, m_cap: 2, delay: p_delay(), cap: P_CAP, exit: p_exit(), m_token: 2, m_config: 2, rr: false, token_cap: None, window: 3600, new_dest: P_NEW_DEST }
+    }
+    fn to_rules(&self) -> kova_rules::decide::Policy {
+        use kova_rules::decide::{AuthResponse, Mode, Policy, TokenCap};
+        Policy {
+            m_auth: Mode::Enforce,
+            auth_response: if self.rr { AuthResponse::RegisteredRotation } else if self.auth_delay { AuthResponse::Delay } else { AuthResponse::Reject },
+            m_owner: Mode::Enforce,
+            m_config: Mode::from_u8(self.m_config),
+            m_proof: Mode::from_u8(self.m_proof),
+            m_cap: Mode::from_u8(self.m_cap),
+            m_token: Mode::from_u8(self.m_token),
+            m_lookalike: Mode::Enforce,
+            delay_secs: self.delay,
+            exit_delay_secs: self.exit,
+            min_time_lock: 0,
+            proof_threshold: P_PROOF,
+            cap_window_secs: self.window,
+            cap_lamports: self.cap,
+            new_dest_cap_lamports: self.new_dest,
+            token_caps: self.token_cap.map(|(m, c, t)| vec![TokenCap { mint: m.to_bytes(), cap: c, proof_threshold: t }]).unwrap_or_default(),
+            unlisted_token_proof: false,
+        }
     }
 }
 
 fn policy_bytes(w: &mut Writer, p: &PolicyV) {
-    // modes: auth, auth_response, owner, config, proof, cap
+    if !old_layout() {
+        guard_ix::write_policy(w, &p.to_rules());
+        return;
+    }
+    // layout 2 (build D): modes auth, auth_response, owner, config, proof, cap
     w.u8(2).u8(if p.rr { 2 } else if p.auth_delay { 1 } else { 0 }).u8(2).u8(p.m_config).u8(p.m_proof).u8(p.m_cap);
-    w.i64(p.delay).i64(p.exit).u32(0).u64(P_PROOF).i64(3600).u64(p.cap).u64(P_NEW_DEST);
+    w.i64(p.delay).i64(p.exit).u32(0).u64(P_PROOF).i64(p.window).u64(p.cap).u64(p.new_dest);
     w.u8(p.m_token).u8(2); // m_token, m_lookalike
+}
+
+/// A registered protocol entry in the layout under test. Withdraw entries with an amount
+/// count it in lamports (scene 24's meaning before 12-12); `unit` overrides that in layout 3.
+fn protocol_bytes(w: &mut Writer, e: &Proto, unit: Option<(u8, Address)>) {
+    let (prog, disc, class, off, dest) = e;
+    w.bytes(prog.as_ref()).bytes(disc).u8(*class).u8(*off).u8(*dest);
+    if !old_layout() {
+        let (u, mint) = unit.unwrap_or(if *class == 3 && *off != 255 { (guard_ix::UNIT_LAMPORTS, Address::default()) } else { (guard_ix::UNIT_UNKNOWN, Address::default()) });
+        w.u8(u).bytes(mint.as_ref());
+    }
 }
 
 /// (program, discriminator, class, amount_off, dest_idx)
@@ -580,21 +673,21 @@ fn guard_init_ix_policy(payer: &Address, customer: &Address, o: &Outer, authorit
     w.bytes(&anchor_disc("initialize"));
     policy_bytes(&mut w, policy);
     w.bytes(authority.as_ref()).bytes(attester.as_ref()).u32(protocols.len() as u32);
-    for (prog, disc, class, off, dest) in protocols {
-        w.bytes(prog.as_ref()).bytes(disc).u8(*class).u8(*off).u8(*dest);
+    for e in protocols {
+        protocol_bytes(&mut w, e, None);
     }
-    Instruction {
-        program_id: guard(),
-        accounts: vec![
-            AccountMeta::new(*payer, true),
-            AccountMeta::new_readonly(*customer, true),
-            AccountMeta::new_readonly(o.ms, false),
-            AccountMeta::new(o.config, false),
-            AccountMeta::new_readonly(o.guard_signer, false),
-            AccountMeta::new_readonly(SYSTEM, false),
-        ],
-        data: w.0,
+    let mut accounts = vec![
+        AccountMeta::new(*payer, true),
+        AccountMeta::new_readonly(*customer, true),
+        AccountMeta::new_readonly(o.ms, false),
+        AccountMeta::new(o.config, false),
+        AccountMeta::new_readonly(o.guard_signer, false),
+        AccountMeta::new_readonly(SYSTEM, false),
+    ];
+    if !old_layout() {
+        accounts.push(AccountMeta::new(o.book, false));
     }
+    Instruction { program_id: guard(), accounts, data: w.0 }
 }
 
 fn review_ix(payer: &Address, o: &Outer, index: u64) -> Instruction {
@@ -629,11 +722,17 @@ fn execute_ix(o: &Outer, index: u64, pass: &[AccountMeta], proof: Option<([u8; 1
         AccountMeta::new(o.ms, false),
         AccountMeta::new(o.proposal(index), false),
         AccountMeta::new_readonly(o.tx(index), false),
-        AccountMeta::new_readonly(o.record(index), false),
+        if old_layout() { AccountMeta::new_readonly(o.record(index), false) } else { AccountMeta::new(o.record(index), false) },
         AccountMeta::new_readonly(o.guard_signer, false),
         AccountMeta::new_readonly(SQUADS, false),
         AccountMeta::new_readonly(IX_SYSVAR, false),
     ];
+    if !old_layout() {
+        // 12-12: payer (F16), System program, book
+        accounts.push(AccountMeta::new(payer_key(), true));
+        accounts.push(AccountMeta::new_readonly(SYSTEM, false));
+        accounts.push(AccountMeta::new(o.book, false));
+    }
     accounts.extend_from_slice(pass);
     Instruction { program_id: guard(), accounts, data: w.0 }
 }
@@ -835,13 +934,16 @@ fn install_policy(run: &mut Run, fund: u64, protocols: &[Proto], policy: &Policy
     run.send("Squads multisig_create_v2 (autonomous, time_lock 0)", &[ms_ix, transfer(&payer, &o.vault, fund)], &[&create_key], Expect::Ok);
     run.send("KOVA initialize (checks structure B, customer signs)", &[guard_init_ix_policy(&payer, &human.pubkey(), &o, &human.pubkey(), &attester.pubkey(), protocols, policy)], &[&human], Expect::Ok);
     run.note(format!("multisig {} / vault {} / guard PDA {}", o.ms, o.vault, o.guard_signer));
+    remember_customer(&o.ms, &human);
     Ctx { o, human, attester, next: 1 }
 }
 
 fn phase1(run: &mut Run) -> Ctx {
     let payer = run.payer.pubkey();
     run.scene("0. install: real Squads multisig (customer + guard, 2-of-2) and KOVA guard");
-    let mut c = install(run, SOL);
+    // devnet (12-12): 0.5 SOL covers the payments that land (0.05 + 0.25 + 0.08 + 0.05)
+    let fund = if run.chain.name() == "devnet" { 500 * MSOL } else { SOL };
+    let mut c = install(run, fund);
     let o = c.o.clone();
 
     run.scene("1. normal payment (0.05 SOL) passes review and execute");
@@ -979,7 +1081,20 @@ fn phase1(run: &mut Run) -> Ctx {
     let h = c.human.insecure_clone();
     run.send("customer set_policy(auth response Reject → Delay) = loosening", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { auth_delay: true, ..PolicyV::base() }))], &[&h], Expect::Ok);
     run.send("apply_policy right away (expects HoldNotElapsed)", &[apply_policy_ix(&o)], &[], Expect::Fail("6009"));
-    run.wait_note(p_delay() + 5);
+    if run.skips_wait(p_loosen() + 5) {
+        // production floor on devnet (12-12, F1): the loosening waits the exit delay (24 h), so
+        // record the eta, show it still cannot apply, and that the old policy (Reject) still rules
+        let asked = run.chain.now();
+        run.check_loosen_eta(&o, asked);
+        run.wait_note(p_loosen() + 5);
+        run.send(&format!("apply_policy {} s later, still before the eta (expects HoldNotElapsed)", p_delay() + 5), &[apply_policy_ix(&o)], &[], Expect::Fail("6009"));
+        let new_w = Keypair::new().pubkey();
+        let (i, _) = c.propose(run, "stake Authorize(withdrawer → new key) while the loosening waits", &[authorize(&new_w)], true);
+        c.review(run, i, "Rejected");
+        let sd = run.chain.account(&stake.pubkey()).unwrap().1;
+        run.check("stake withdrawer unchanged (still the vault)", sd[44..76] == o.vault.to_bytes(), Address::new_from_array(sd[44..76].try_into().unwrap()).to_string());
+    } else {
+    run.wait_note(p_loosen() + 5);
     run.send("apply_policy after the delay", &[apply_policy_ix(&o)], &[], Expect::Ok);
     let new_w = Keypair::new().pubkey();
     let (i, pass) = c.propose(run, "stake Authorize(withdrawer → new key), now in Delay mode", &[authorize(&new_w)], true);
@@ -989,6 +1104,7 @@ fn phase1(run: &mut Run) -> Ctx {
     run.send(&format!("#{i} execute after the hold"), &[execute_ix(&o, i, &pass, None)], &[], Expect::Ok);
     let sd = run.chain.account(&stake.pubkey()).unwrap().1;
     run.check("stake withdrawer changed only after the hold", sd[44..76] == new_w.to_bytes(), Address::new_from_array(sd[44..76].try_into().unwrap()).to_string());
+    }
 
     run.scene("11. exit, phase 1: request and early attempts");
     let g = o.guard_signer.to_bytes();
@@ -1051,7 +1167,8 @@ fn phase3(run: &mut Run) {
     }
 
     run.scene("14. hidden instruction bundled with a normal payment");
-    let mut c = install(run, 500 * MSOL);
+    // devnet (12-12): the extra scenes landed 0.32 SOL on 12-12, 0.4 SOL is enough
+    let mut c = install(run, if run.chain.name() == "devnet" { 400 * MSOL } else { 500 * MSOL });
     let o = c.o.clone();
     let a = Keypair::new().pubkey();
     let attacker = Keypair::new();
@@ -1126,12 +1243,24 @@ fn phase3(run: &mut Run) {
     run.scene("20. Observe mode records instead of blocking (after the loosening delay)");
     run.send("customer switches M-CAP to Observe (loosening, waits)", &[policy_auth_ix("set_policy", &h.pubkey(), &o, Some(&PolicyV { m_cap: 1, cap: 50 * MSOL, ..PolicyV::base() }))], &[&h], Expect::Ok);
     run.send(&format!("#{i} execute before the change applies"), &[execute_ix(&o, i, &pass, None)], &[], Expect::Log("reason 11"));
-    run.wait_note(p_delay() + 5);
+    if run.skips_wait(p_loosen() + 5) {
+        // production floor on devnet (12-12, F1): record the eta; early apply is refused and the
+        // cap keeps blocking until it (Observe takes over only after the exit delay)
+        let asked = run.chain.now();
+        run.check_loosen_eta(&o, asked);
+        run.send("apply_policy before the eta (expects HoldNotElapsed)", &[apply_policy_ix(&o)], &[], Expect::Fail("6009"));
+        let before = run.balance(&a);
+        run.send(&format!("#{i} execute again, change not applied yet (cap still blocks)"), &[execute_ix(&o, i, &pass, None)], &[], Expect::Log("reason 11"));
+        let after = run.balance(&a);
+        run.check("nothing paid while the loosening waits", after == before, sol(after - before));
+    } else {
+    run.wait_note(p_loosen() + 5);
     run.send("apply_policy (anyone)", &[apply_policy_ix(&o)], &[], Expect::Ok);
     let before = run.balance(&a);
     run.send(&format!("#{i} execute in Observe mode (over cap, recorded)"), &[execute_ix(&o, i, &pass, None)], &[], Expect::Ok);
     let after = run.balance(&a);
     run.check("payment went through; the over-cap reason is recorded in the event", after - before == 60 * MSOL, sol(after - before));
+    }
 
     run.scene("21. an exit request can be cancelled");
     let hk = h.pubkey().to_bytes();
@@ -1201,7 +1330,8 @@ fn lookalike_of(real: &Address) -> Address {
 fn phase4(run: &mut Run) {
     let payer = run.payer.pubkey();
     run.scene("22. SPL token treasury: transfers, delegate, owner change, close, mint (M-TOKEN)");
-    let mut c = install(run, 300 * MSOL);
+    // devnet (12-12): the token scenes move tokens, not SOL (0.02 SOL landed on 12-12)
+    let mut c = install(run, if run.chain.name() == "devnet" { 50 * MSOL } else { 300 * MSOL });
     let o = c.o.clone();
     let mint = Keypair::new();
     let mrent = run.chain.rent(82);
@@ -1279,7 +1409,7 @@ fn phase5(run: &mut Run) {
     let memo = Address::from_str_const("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
     let with_amount: [u8; 8] = *b"WITHDRAW";
     let no_amount: [u8; 8] = *b"WDRAWPNL";
-    let mut c = install_with(run, 200 * MSOL, &[(memo, with_amount, 3, 8, 0), (memo, no_amount, 3, 255, 0)]);
+    let mut c = install_with(run, if run.chain.name() == "devnet" { 50 * MSOL } else { 200 * MSOL }, &[(memo, with_amount, 3, 8, 0), (memo, no_amount, 3, 255, 0)]);
     let o = c.o.clone();
     let memo_ix = |disc: &[u8; 8], amount: Option<[u8; 8]>| {
         let mut data = disc.to_vec();
@@ -1350,6 +1480,12 @@ fn rv_text(rv: &Option<Result<kova_rules::guard_state::ReviewView, kova_rules::g
 /// `program` is an upgradeable program whose upgrade authority is the payer when the run
 /// starts. The run ends with two held rotations left waiting (one registered, one not) for
 /// `kova watch`; the program's upgrade authority then stays with that multisig's vault.
+/// Lifetime of a rotation receipt in scenes 27 and 28: 1 h, but within the F3 limit (12-12:
+/// delay + exit delay, 130 s in development mode).
+fn receipt_life() -> i64 {
+    3600.min(p_delay() + p_exit() - 60)
+}
+
 fn phase7(run: &mut Run, program: Address) {
     use kova_rules::guard_state::ReviewView;
     let payer = run.payer.pubkey();
@@ -1392,8 +1528,8 @@ fn phase7(run: &mut Run, program: Address) {
     run.wait_note(p_delay() + 5);
     run.send(&format!("#{i} execute after the hold, no registration (expects blocked, reason 29)"), &[execute_ix(&o, i, &pass, None)], &[], Expect::Log("reason 29"));
     auth_is(run, "upgrade authority is still the vault", o.vault);
-    let exp = run.chain.now() + 3600;
-    run.send(&format!("registrar register_rotation #{i} (expires in 1 h, emits RotationRegistered)"), &[register_rotation_ix(&reg.pubkey(), &o, i, &program, &payer, exp)], &[&reg], Expect::Log("Program data:"));
+    let exp = run.chain.now() + receipt_life();
+    run.send(&format!("registrar register_rotation #{i} (expires in {} s, emits RotationRegistered)", receipt_life()), &[register_rotation_ix(&reg.pubkey(), &o, i, &program, &payer, exp)], &[&reg], Expect::Log("Program data:"));
     let mut with = pass.clone();
     with.push(AccountMeta::new_readonly(rotation_receipt(&o, i), false));
     run.send(&format!("#{i} execute with the receipt as the last account"), &[execute_ix(&o, i, &with, None)], &[], Expect::Ok);
@@ -1412,7 +1548,7 @@ fn phase7(run: &mut Run, program: Address) {
     with.push(AccountMeta::new_readonly(rotation_receipt(&o, i), false));
     run.send(&format!("#{i} execute with the expired receipt (expects blocked, reason 29)"), &[execute_ix(&o, i, &with, None)], &[], Expect::Log("reason 29"));
     auth_is(run, "upgrade authority is still the vault", o.vault);
-    let exp = run.chain.now() + 3600;
+    let exp = run.chain.now() + receipt_life();
     run.send(&format!("registrar registers #{i} again without closing (expects already in use)"), &[register_rotation_ix(&reg.pubkey(), &o, i, &program, &payer, exp)], &[&reg], Expect::Fail("already in use"));
     run.send(&format!("registrar close_rotation + register_rotation #{i} in one transaction"), &[close_rotation_ix(&reg.pubkey(), &o, i), register_rotation_ix(&reg.pubkey(), &o, i, &program, &payer, exp)], &[&reg], Expect::Ok);
     run.send(&format!("#{i} execute with the new receipt"), &[execute_ix(&o, i, &with, None)], &[], Expect::Ok);
@@ -1438,8 +1574,17 @@ fn phase7(run: &mut Run, program: Address) {
     run.scene("30. left waiting for kova watch: one registered rotation, one without registration");
     give(run);
     let (a, _) = rotation(&mut c, run, "rotation A (will be registered, left waiting)");
-    let exp_a = run.chain.now() + 7 * 86_400;
-    run.send(&format!("registrar register_rotation #{a} (expires in 7 days)"), &[register_rotation_ix(&reg.pubkey(), &o, a, &program, &payer, exp_a)], &[&reg], Expect::Ok);
+    let exp_long = run.chain.now() + 7 * 86_400;
+    if old_layout() {
+        run.send(&format!("registrar register_rotation #{a} (expires in 7 days)"), &[register_rotation_ix(&reg.pubkey(), &o, a, &program, &payer, exp_long)], &[&reg], Expect::Ok);
+    } else {
+        // F3 (12-12): a receipt lives at most the hold plus one exit delay (RotationTooLong 6026)
+        run.send(&format!("registrar register_rotation #{a} (expires in 7 days, expects RotationTooLong)"), &[register_rotation_ix(&reg.pubkey(), &o, a, &program, &payer, exp_long)], &[&reg], Expect::Fail("6026"));
+    }
+    let exp_a = if old_layout() { exp_long } else { run.chain.now() + p_delay() + p_exit() - 60 };
+    if !old_layout() {
+        run.send(&format!("registrar register_rotation #{a} (expires within the hold plus one exit delay)"), &[register_rotation_ix(&reg.pubkey(), &o, a, &program, &payer, exp_a)], &[&reg], Expect::Ok);
+    }
     let (b, _) = rotation(&mut c, run, "rotation B (no registration, left waiting)");
     run.note(format!("left for kova watch on {}: #{a} registered (expires unix {exp_a}), #{b} not registered. The target program's upgrade authority stays with vault {}", o.ms, o.vault));
 }
@@ -1448,10 +1593,23 @@ fn phase7(run: &mut Run, program: Address) {
 mod attacks_v1v2;
 
 impl<'a> Run<'a> {
-    fn wait_note(&mut self, secs: i64) {
+    /// true when `wait_note(secs)` would skip the wait (devnet, production floor waits)
+    fn skips_wait(&mut self, secs: i64) -> bool {
         // KOVA_DEVNET_LONG_WAIT=1 (12-05): wait up to 2 h of real time on devnet instead of skipping
         let long_ok = std::env::var("KOVA_DEVNET_LONG_WAIT").map(|v| v == "1").unwrap_or(false) && secs <= 7200;
-        if secs > 3600 && self.chain.name() == "devnet" && !long_ok {
+        secs > 3600 && self.chain.name() == "devnet" && !long_ok
+    }
+    /// After a loosening was asked (12-12, F1): the pending eta must be at least the exit delay
+    /// after `asked`. Returns the eta (0 when there is no pending policy).
+    fn check_loosen_eta(&mut self, o: &Outer, asked: i64) -> i64 {
+        let g = self.chain.account(&o.config).and_then(|a| kova_rules::guard_state::GuardView::parse(&a.1).ok());
+        let pend = g.and_then(|g| g.pending.map(|p| (p.1, p.2)));
+        let (eta, exp) = pend.unwrap_or((0, 0));
+        self.check(&format!("pending loosening eta is at least the exit delay ({} s) after the request", p_exit()), eta >= asked + p_exit() - 30, format!("eta {eta} = request + {} s, expires {exp}", eta - asked));
+        eta
+    }
+    fn wait_note(&mut self, secs: i64) {
+        if self.skips_wait(secs) {
             println!("  -- (devnet: {secs} s wait skipped) --");
             self.note(format!("devnet: {secs} 초 대기를 생략하고 다음 단계로 갔다"));
             return;
@@ -1512,8 +1670,15 @@ fn load_state() -> (Ctx, u64, u64, i64) {
     let v: Value = serde_json::from_str(&std::fs::read_to_string(state_path()).expect("run phase 1 first")).unwrap();
     let addr = |k: &str| Address::from_str(v[k].as_str().unwrap()).unwrap();
     let kp = |k: &str| Keypair::try_from(v[k].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u8).collect::<Vec<_>>().as_slice()).unwrap();
-    let o = Outer { ms: addr("ms"), vault: addr("vault"), guard_signer: addr("guard_signer"), config: addr("config") };
+    let ms = addr("ms");
+    let o = Outer { ms, vault: addr("vault"), guard_signer: addr("guard_signer"), config: addr("config"), book: pda(&[b"book", ms.as_ref()], &guard()) };
     (Ctx { o, human: kp("human"), attester: kp("attester"), next: v["next"].as_u64().unwrap() }, v["bad"].as_u64().unwrap(), v["good"].as_u64().unwrap(), v["exit_ready_after"].as_i64().unwrap())
+}
+
+/// Where a devnet run keeps its customer keys (gitignored .keys/, path only, never printed).
+fn customer_file(mode: &str, date: &str) -> String {
+    let which = if dev() { "dev" } else if prod_id() { "prod" } else { "main" };
+    format!(".keys/devnet-customers-{which}-{mode}-{date}.json")
 }
 
 fn exit_pair(run: &Run) -> (u64, u64) {
@@ -1542,6 +1707,7 @@ fn main() {
             let payer = Keypair::new();
             svm.airdrop(&payer.pubkey(), 20 * SOL).unwrap();
             let mut chain = Local { svm };
+            set_payer(payer.pubkey());
             let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
             let mut c = phase1(&mut run);
             let (bad, good) = exit_pair(&run);
@@ -1552,6 +1718,49 @@ fn main() {
             phase5(&mut run);
             phase6(&mut run);
             report(&run, "KOVA live scenes — local LiteSVM (real Squads instructions)", &format!("docs/research/07-live-local-{date}.md"));
+        }
+        "fixes" => {
+            // 12-12: every fix twice, on build D (before) and on this build (after)
+            let pc = B64.decode(std::fs::read_to_string("fixtures/squads_program_config_devnet.b64").expect("program config fixture").trim()).unwrap();
+            let mut steps = vec![];
+            let mut notes = vec![];
+            // KOVA_FIXES_AFTER_ONLY=1: only this build (e.g. a dev build with KOVA_DEV=1, no build D dev copy exists)
+            let after_only = std::env::var("KOVA_FIXES_AFTER_ONLY").map(|v| v == "1").unwrap_or(false);
+            for (old, so) in [(true, "target/old-build-d/kova_guard.so"), (false, "target/deploy/kova_guard.so")] {
+                if old && after_only {
+                    continue;
+                }
+                OLD_LAYOUT.store(old, Ordering::Relaxed);
+                let bin = std::fs::read(so).expect(so);
+                check_build(&bin, so);
+                let marked = bin.windows(b"KOVA-GUARD layout 3".len()).any(|w| w == b"KOVA-GUARD layout 3");
+                if marked == old {
+                    eprintln!("{so}: layout marker {marked}, expected {}", !old);
+                    std::process::exit(4);
+                }
+                let mut svm = litesvm::LiteSVM::new();
+                svm.add_program_from_file(SQUADS, "fixtures/squads_v4.so").expect("fixtures/squads_v4.so");
+                svm.add_program_from_file(guard(), so).expect(so);
+                let lamports = svm.minimum_balance_for_rent_exemption(pc.len());
+                svm.set_account(pda(&[b"multisig", b"program_config"], &SQUADS), solana_account::Account { lamports, data: pc.clone(), owner: SQUADS, executable: false, rent_epoch: 0 }).unwrap();
+                let payer = Keypair::new();
+                svm.airdrop(&payer.pubkey(), 100 * SOL).unwrap();
+                let mut chain = Local { svm };
+                set_payer(payer.pubkey());
+                let sha = solana_sha256_hasher::hash(&bin).to_bytes();
+                notes.push(format!("{} = {so}, sha256 {}", if old { "build D (before)" } else { "layout 3 (after)" }, sha.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>()));
+                let mut run = Run { chain: &mut chain, payer, steps: std::mem::take(&mut steps), scene: String::new(), notes: std::mem::take(&mut notes) };
+                attacks_v1v2::fixes_1212::all(&mut run);
+                if !old && std::env::var("KOVA_TRY_RECLAIM").is_ok() {
+                    attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+                }
+                steps = run.steps;
+                notes = run.notes;
+            }
+            OLD_LAYOUT.store(false, Ordering::Relaxed);
+            let mut chain = Local { svm: litesvm::LiteSVM::new() };
+            let run = Run { chain: &mut chain, payer: Keypair::new(), steps, scene: String::new(), notes };
+            report(&run, "KOVA 12-12 fixes F1-F16, F19 — before (build D) and after (layout 3), local LiteSVM", &format!("docs/research/14-fixes-before-after-{date}.md"));
         }
         "attacks" => {
             // verification V1/V2 (2026-12-03): attack scenes, local LiteSVM only
@@ -1565,6 +1774,7 @@ fn main() {
             let payer = Keypair::new();
             svm.airdrop(&payer.pubkey(), 50 * SOL).unwrap();
             let mut chain = Local { svm };
+            set_payer(payer.pubkey());
             let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
             attacks_v1v2::all(&mut run);
             report(&run, "KOVA attack scenes V1/V2 — local LiteSVM (a FAIL row = the defense did not hold)", &format!("docs/research/10-v1-v2-attacks-run-{date}.md"));
@@ -1587,10 +1797,182 @@ fn main() {
             let lamports = svm.minimum_balance_for_rent_exemption(pdata.0.len());
             svm.set_account(pda(&[program.as_ref()], &LOADER_V3), solana_account::Account { lamports, data: pdata.0, owner: LOADER_V3, executable: false, rent_epoch: 0 }).unwrap();
             let mut chain = Local { svm };
+            set_payer(payer.pubkey());
             let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
             run.note("로컬: 대상 프로그램의 ProgramData 계정(업그레이드 권한 = 지불자)을 직접 써 넣었다. 권한 교체 명령은 실제 loader가 처리한다".into());
             phase7(&mut run, program);
             report(&run, "KOVA live scenes — local LiteSVM, registered program-authority rotation (scenes 26-30)", &format!("docs/research/07-live-local-rotation-{date}.md"));
+        }
+        "devnet-fixes" => {
+            // 12-12: the "after" checks of the fixes on the deployed layout 3 guard, real transactions.
+            // KOVA_DEV=1 with the dev build on 74kJ… runs every scene (waits of 10 s / 120 s / 300 s);
+            // KOVA_PROD_ID=1 on AQvb… runs the scenes without long waits and checks the recorded etas.
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            let payer = read_key(".keys/devnet-payer.json");
+            let bal = chain.account(&payer.pubkey()).map(|a| a.0).unwrap_or(0);
+            println!("payer {} balance {}", payer.pubkey(), sol(bal));
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            if !bin.windows(b"KOVA-GUARD layout 3".len()).any(|w| w == b"KOVA-GUARD layout 3") {
+                eprintln!("devnet {}: the deployed guard has no layout 3 marker (still build D?)", guard());
+                std::process::exit(4);
+            }
+            let sha = solana_sha256_hasher::hash(&bin[45..]).to_bytes();
+            set_payer(payer.pubkey());
+            keep_customers_in(customer_file(&mode, &date));
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            run.note(format!("payer balance at start {}", sol(bal)));
+            run.note(format!("deployed guard {} programdata bytes after the 45-byte header: sha256 {}", guard(), sha.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>()));
+            attacks_v1v2::fixes_1212::all(&mut run);
+            attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+            let left = run.balance(&payer_key());
+            run.note(format!("payer balance at the end {}", sol(left)));
+            let which = if dev() { "dev-74kJ" } else if prod_id() { "prod-AQvb" } else { "main" };
+            report(&run, &format!("KOVA 12-12 fixes — devnet {which}, layout 3 (after)"), &format!("docs/research/14-fixes-devnet-{which}-{date}.md"));
+        }
+        "audit" => {
+            // 12-13: the overnight audit scenes A1-A10, local LiteSVM (the clock moves)
+            let mut svm = litesvm::LiteSVM::new();
+            svm.add_program_from_file(SQUADS, "fixtures/squads_v4.so").expect("fixtures/squads_v4.so");
+            check_build(&std::fs::read("target/deploy/kova_guard.so").expect("target/deploy/kova_guard.so"), "target/deploy/kova_guard.so");
+            svm.add_program_from_file(guard(), "target/deploy/kova_guard.so").expect("target/deploy/kova_guard.so");
+            let pc = B64.decode(std::fs::read_to_string("fixtures/squads_program_config_devnet.b64").expect("program config fixture").trim()).unwrap();
+            let lamports = svm.minimum_balance_for_rent_exemption(pc.len());
+            svm.set_account(pda(&[b"multisig", b"program_config"], &SQUADS), solana_account::Account { lamports, data: pc, owner: SQUADS, executable: false, rent_epoch: 0 }).unwrap();
+            let payer = Keypair::new();
+            svm.airdrop(&payer.pubkey(), 20 * SOL).unwrap();
+            let mut chain = Local { svm };
+            set_payer(payer.pubkey());
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            attacks_v1v2::audit_1213::all(&mut run);
+            attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+            report(&run, "KOVA 12-13 audit scenes A1-A10 — local LiteSVM", &format!("docs/research/18-audit-local-{date}.md"));
+        }
+        "addrbook" => {
+            // 12-13: address book scenes D1-D2, local LiteSVM (the clock moves; no Ed25519 precompile)
+            let mut svm = litesvm::LiteSVM::new();
+            svm.add_program_from_file(SQUADS, "fixtures/squads_v4.so").expect("fixtures/squads_v4.so");
+            check_build(&std::fs::read("target/deploy/kova_guard.so").expect("target/deploy/kova_guard.so"), "target/deploy/kova_guard.so");
+            svm.add_program_from_file(guard(), "target/deploy/kova_guard.so").expect("target/deploy/kova_guard.so");
+            let pc = B64.decode(std::fs::read_to_string("fixtures/squads_program_config_devnet.b64").expect("program config fixture").trim()).unwrap();
+            let lamports = svm.minimum_balance_for_rent_exemption(pc.len());
+            svm.set_account(pda(&[b"multisig", b"program_config"], &SQUADS), solana_account::Account { lamports, data: pc, owner: SQUADS, executable: false, rent_epoch: 0 }).unwrap();
+            let payer = Keypair::new();
+            svm.airdrop(&payer.pubkey(), 20 * SOL).unwrap();
+            let mut chain = Local { svm };
+            set_payer(payer.pubkey());
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            attacks_v1v2::addrbook_1213::all(&mut run);
+            report(&run, "KOVA 12-13 address book scenes D1-D2 — local LiteSVM", &format!("docs/research/20-addrbook-local-{date}.md"));
+        }
+        "devnet-addrbook" => {
+            // 12-13: address book scenes on the deployed guard (dev 74kJ… with KOVA_DEV=1 runs D2's
+            // waits of 120 s; AQvb… with KOVA_PROD_ID=1 runs D1 and leaves the registration waiting)
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            let payer = read_key(".keys/devnet-payer.json");
+            let bal = chain.account(&payer.pubkey()).map(|a| a.0).unwrap_or(0);
+            println!("payer {} balance {}", payer.pubkey(), sol(bal));
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            let sha = solana_sha256_hasher::hash(&bin[45..]).to_bytes();
+            set_payer(payer.pubkey());
+            keep_customers_in(customer_file(&mode, &date));
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            run.note(format!("payer balance at start {}", sol(bal)));
+            run.note(format!("deployed guard {} programdata bytes after the 45-byte header: sha256 {}", guard(), sha.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>()));
+            attacks_v1v2::addrbook_1213::all(&mut run);
+            attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+            let left = run.balance(&payer_key());
+            run.note(format!("payer balance at the end {}", sol(left)));
+            let which = if dev() { "dev-74kJ" } else if prod_id() { "prod-AQvb" } else { "main" };
+            report(&run, &format!("KOVA 12-13 address book scenes D1-D2 — devnet {which}"), &format!("docs/research/20-addrbook-devnet-{which}-{date}.md"));
+        }
+        "devnet-audit" => {
+            // 12-13: the audit scenes on the deployed guard (dev 74kJ… with KOVA_DEV=1 runs the waits
+            // of 120 s; AQvb… with KOVA_PROD_ID=1 skips A7 and A10), then the customers' reclaim
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            let payer = read_key(".keys/devnet-payer.json");
+            let bal = chain.account(&payer.pubkey()).map(|a| a.0).unwrap_or(0);
+            println!("payer {} balance {}", payer.pubkey(), sol(bal));
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            let sha = solana_sha256_hasher::hash(&bin[45..]).to_bytes();
+            set_payer(payer.pubkey());
+            keep_customers_in(customer_file(&mode, &date));
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            run.note(format!("payer balance at start {}", sol(bal)));
+            run.note(format!("deployed guard {} programdata bytes after the 45-byte header: sha256 {}", guard(), sha.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>()));
+            attacks_v1v2::audit_1213::all(&mut run);
+            attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+            let left = run.balance(&payer_key());
+            run.note(format!("payer balance at the end {}", sol(left)));
+            let which = if dev() { "dev-74kJ" } else if prod_id() { "prod-AQvb" } else { "main" };
+            report(&run, &format!("KOVA 12-13 audit scenes A1-A10 — devnet {which}"), &format!("docs/research/18-audit-devnet-{which}-{date}.md"));
+        }
+        "devnet-cli-inner" => {
+            // 12-13: board 2-of-3 for the CLI `propose --inner` check. KOVA_CLI_INNER_STEP = setup | finish,
+            // keys .keys/audit-cli-inner{1,2,3}-1213.json (read, never printed), finish needs
+            // KOVA_CLI_INNER_BOARD (board multisig) and KOVA_CLI_INNER_INDEX (board proposal)
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            let payer = read_key(".keys/devnet-payer.json");
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            set_payer(payer.pubkey());
+            let keys: Vec<Keypair> = (1..=3).map(|n| read_key(&format!(".keys/audit-cli-inner{n}-1213.json"))).collect();
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            let step = std::env::var("KOVA_CLI_INNER_STEP").unwrap_or_else(|_| "setup".into());
+            if step == "setup" {
+                let (b, o) = attacks_v1v2::audit_1213::cli_inner_setup(&mut run, keys);
+                println!("BOARD {b}");
+                println!("OUTER {o}");
+            } else {
+                let b = Address::from_str(&std::env::var("KOVA_CLI_INNER_BOARD").expect("KOVA_CLI_INNER_BOARD")).unwrap();
+                let j: u64 = std::env::var("KOVA_CLI_INNER_INDEX").expect("KOVA_CLI_INNER_INDEX").parse().unwrap();
+                attacks_v1v2::audit_1213::cli_inner_finish(&mut run, b, keys, j);
+            }
+            report(&run, &format!("KOVA 12-13 CLI --inner check on devnet ({step})"), &format!("docs/research/18-cli-inner-{step}-{date}.md"));
+        }
+        "devnet-reclaim-customers" => {
+            // 12-12: take back what an earlier run's vaults still hold, from its customer file
+            // (KOVA_CUSTOMER_FILE, a path under .keys/; keys are read, never printed)
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            let payer = read_key(".keys/devnet-payer.json");
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            let file = std::env::var("KOVA_CUSTOMER_FILE").expect("KOVA_CUSTOMER_FILE");
+            let list: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+            for v in list.as_array().unwrap() {
+                let ms = Address::from_str(v["ms"].as_str().unwrap()).unwrap();
+                let k = Keypair::try_from(v["customer"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u8).collect::<Vec<_>>().as_slice()).unwrap();
+                remember_customer(&ms, &k);
+            }
+            set_payer(payer.pubkey());
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
+            let tag = std::path::Path::new(&file).file_stem().unwrap().to_string_lossy().replace("devnet-customers-", "");
+            report(&run, "KOVA 12-12 devnet reclaim from a saved customer file", &format!("docs/research/07-live-devnet-reclaim-{tag}.md"));
+        }
+        "devnet-reclaim" => {
+            // 12-12: take back today's test SOL by the guard's normal paths (see fixes_1212::reclaim).
+            // KOVA_RECLAIM_LIST = JSON {"ms": [outer multisig], "records": [[config, tx_index]]}
+            let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
+            let mut chain = Rpc { url, agent: ureq::AgentBuilder::new().timeout(Duration::from_secs(60)).user_agent("kova-live/0.1").build() };
+            // 12-13: KOVA_PAYER_FILE closes records whose stored rent payer is another key (e.g. a CLI crank key)
+            let payer = read_key(&std::env::var("KOVA_PAYER_FILE").unwrap_or_else(|_| ".keys/devnet-payer.json".into()));
+            let bin = deployed_guard(&mut chain);
+            check_build(&bin, &format!("devnet {}", guard()));
+            let list: Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("KOVA_RECLAIM_LIST").expect("KOVA_RECLAIM_LIST")).unwrap()).unwrap();
+            let ms: Vec<Address> = list["ms"].as_array().unwrap().iter().map(|v| Address::from_str(v.as_str().unwrap()).unwrap()).collect();
+            let records: Vec<(Address, u64)> = list["records"].as_array().unwrap().iter().map(|v| (Address::from_str(v[0].as_str().unwrap()).unwrap(), v[1].as_u64().unwrap())).collect();
+            set_payer(payer.pubkey());
+            let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
+            attacks_v1v2::fixes_1212::reclaim(&mut run, &ms, &records, std::env::var("KOVA_RECLAIM_STATE").map(|v| v != "0").unwrap_or(true));
+            report(&run, "KOVA 12-12 devnet reclaim (records, configs after exit, the exited scene vault)", &format!("docs/research/07-live-devnet-reclaim-{date}.md"));
         }
         "devnet-rotation" | "devnet-attacks" => {
             let url = std::env::var("KOVA_DEVNET_RPC").unwrap_or_else(|_| "https://api.devnet.solana.com".into());
@@ -1600,14 +1982,18 @@ fn main() {
             println!("payer {} balance {}", payer.pubkey(), sol(bal));
             let bin = deployed_guard(&mut chain);
             check_build(&bin, &format!("devnet {}", guard()));
+            set_payer(payer.pubkey());
+            keep_customers_in(customer_file(&mode, &date));
             let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
             if mode == "devnet-rotation" {
                 // an upgradeable program deployed on devnet whose upgrade authority is the payer
                 let program = Address::from_str(&std::env::var("KOVA_ROTATION_PROGRAM").expect("KOVA_ROTATION_PROGRAM = upgradeable program id (upgrade authority = payer)")).expect("program id");
                 phase7(&mut run, program);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 report(&run, "KOVA live scenes — devnet registered program-authority rotation (scenes 26-30)", &format!("docs/research/07-live-devnet-rotation-{date}.md"));
             } else {
                 attacks_v1v2::devnet_subset(&mut run);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 let path = if dev() { format!("docs/research/10-v1-v2-attacks-dev-devnet-{date}.md") } else { format!("docs/research/10-v1-v2-attacks-devnet-{date}.md") };
                 report(&run, "KOVA attack scenes on devnet (subset: H1, H3, M1, V2-05, B-H1, B-M2, D-M5-inner, D-V2-20-inner)", &path);
             }
@@ -1620,6 +2006,8 @@ fn main() {
             println!("payer {} balance {}", payer.pubkey(), sol(bal));
             let bin = deployed_guard(&mut chain);
             check_build(&bin, &format!("devnet {}", guard()));
+            set_payer(payer.pubkey());
+            keep_customers_in(customer_file(&mode, &date));
             let mut run = Run { chain: &mut chain, payer, steps: vec![], scene: String::new(), notes: vec![] };
             if mode == "devnet-exit-demo" {
                 // scene 25 on a fresh multisig: request, a stranger's review is refused, wait, exit.
@@ -1629,13 +2017,16 @@ fn main() {
                     std::process::exit(1);
                 }
                 phase6(&mut run);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 report(&run, "KOVA live scenes — devnet exit path and griefing (scene 25)", &format!("docs/research/07-live-devnet-exit-demo-{date}.md"));
             } else if mode == "devnet-modules" {
                 phase4(&mut run);
                 phase5(&mut run);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 report(&run, "KOVA live scenes — devnet M-TOKEN / M-LOOKALIKE", &format!("docs/research/07-live-devnet-modules-{date}.md"));
             } else if mode == "devnet-extra" {
                 phase3(&mut run);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 report(&run, "KOVA live scenes — devnet extra cases", &format!("docs/research/07-live-devnet-extra-{date}.md"));
             } else if mode == "devnet" {
                 let c = phase1(&mut run);
@@ -1647,6 +2038,7 @@ fn main() {
                     let mut c = c;
                     run.wait_note(p_exit() + 30);
                     phase2(&mut run, &mut c, bad, good);
+                    attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                     report(&run, "KOVA live scenes — devnet phase 1 + 2 (exit)", &format!("docs/research/07-live-devnet-{date}.md"));
                 } else {
                     run.note(format!("phase 2 (exit) can run after unix {ready}"));
@@ -1660,11 +2052,15 @@ fn main() {
                     std::process::exit(3);
                 }
                 phase2(&mut run, &mut c, bad, good);
+                // 12-12: then the customer (now 1-of-1) takes the rest back to the payer, and the
+                // finished records and the exited config are closed for their rent
+                remember_customer(&c.o.ms, &c.human);
+                attacks_v1v2::fixes_1212::reclaim_customers(&mut run);
                 report(&run, "KOVA live scenes — devnet phase 2 (exit)", &format!("docs/research/07-live-devnet-exit-{date}.md"));
             }
         }
         _ => {
-            eprintln!("usage: live [local|attacks|rotation|devnet|devnet-exit|devnet-extra|devnet-modules|devnet-exit-demo|devnet-rotation|devnet-attacks]");
+            eprintln!("usage: live [local|attacks|rotation|fixes|devnet-fixes|devnet|devnet-exit|devnet-extra|devnet-modules|devnet-exit-demo|devnet-rotation|devnet-attacks]");
             std::process::exit(1);
         }
     }
