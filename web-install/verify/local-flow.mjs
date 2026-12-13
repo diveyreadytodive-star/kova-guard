@@ -12,7 +12,7 @@ import { GUARD_PROGRAM_ID, PERM, defaultPolicy, guardPdas, initializeIx, squadsP
 import * as flow from "../src/flow.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const exe = here("./svm-server/target/release/kova_web_install_svm.exe");
+const exe = here("./svm-server/target/release/kova_web_install_svm" + (process.platform === "win32" ? ".exe" : ""));
 const guardSo = here("./.cache/kova_guard_prod.so");
 if (!existsSync(guardSo) || !existsSync(here("./.cache/squads_v4_devnet.so"))) {
   console.error("verify/.cache 에 실행 파일이 없어요. 먼저 node verify/fetch-programs.mjs 를 실행하세요.");

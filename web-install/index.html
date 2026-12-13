@@ -16,7 +16,7 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="none" stroke="#F4F4F5" stroke-width="2.4"/><path d="M16 1.5v29" stroke="#FF6A3D" stroke-width="2.4"/></svg>KOVA Guard</div>
+    <a class="brand" id="brandHome" href="/" aria-label="KOVA Guard 진단 화면으로"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="none" stroke="#F4F4F5" stroke-width="2.4"/><path d="M16 1.5v29" stroke="#FF6A3D" stroke-width="2.4"/></svg>KOVA Guard</a>
     <div class="top-right">
       <a id="toDiag" class="pill" href="/">진단 화면</a>
       <span id="net" class="pill">네트워크 확인 중</span>
@@ -29,28 +29,35 @@
   <section class="hero">
     <div class="intro">
       <div class="hero-copy">
+        <figure class="paths" aria-label="설치: 정책 설정과 지갑 서명">
+          <div class="lane">
+            <p class="lane-tag">설치 <span>devnet, 지갑 서명</span></p>
+            <ol>
+              <li><svg viewBox="0 0 120 84" aria-hidden="true"><g transform="translate(60 44) skewY(-12)" stroke="#9c9ca6" stroke-width="1.35" fill="none" stroke-linecap="round"><rect x="-34" y="-28" width="68" height="58" rx="6" fill="#222227"/><path d="M-22-12h44M-22 2h44M-22 16h44"/><circle cx="-8" cy="-12" r="4" fill="#0d0d0e"/><circle cx="12" cy="2" r="4" fill="#0d0d0e" stroke="#FF6A3D" stroke-width="1.8"/><circle cx="-14" cy="16" r="4" fill="#0d0d0e"/></g></svg>설치 웹에서 정책 설정</li>
+              <li><svg viewBox="0 0 120 84" aria-hidden="true"><g transform="translate(58 46) skewY(12)" stroke="#a3a3ae" stroke-width="1.35" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="-34" y="-24" width="62" height="46" rx="7" fill="#222227"/><path d="M-34-12h50a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-50"/><circle cx="8" cy="-1" r="3" fill="#fff" stroke="none"/><path d="M18-38 36-20 22-6l-8 2 2-8Z" stroke="#FF6A3D" stroke-width="1.8" fill="#0d0d0e"/></g></svg>지갑 서명</li>
+            </ol>
+          </div>
+        </figure>
         <h1>KOVA 가드 설치</h1>
         <p class="lede">설치 후 금고의 실행 권한은 <em>가드만</em> 갖습니다.</p>
-        <div class="seg chips" role="group" aria-label="시작 방법 고르기">
-          <button data-mode="new" class="on">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>Squads 멀티시그 만들기
-          </button>
-          <button data-mode="existing">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>기존 멀티시그 사용
-          </button>
-          <button data-mode="single">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V3L5 5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16V7H3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5"/></svg>지갑 하나로 시작
-          </button>
-        </div>
+        <figure class="flow" aria-label="설치 뒤 안건이 실행되는 순서: Squads 멀티시그 승인, KOVA 가드 검사, 바깥 금고 실행">
+          <div class="fstep">
+            <div class="fcard"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="22" r="7"/><path d="M11 46c0-8 6-13 13-13s13 5 13 13"/><circle cx="43" cy="24" r="6"/><path d="M41 34c7 0 12 4 12 11"/><path class="hl" d="M20 54h28"/></svg></div>
+            <p><b>Squads 멀티시그</b>안건 승인 1표</p>
+          </div>
+          <div class="flink" aria-hidden="true"><span></span></div>
+          <div class="fstep">
+            <div class="fcard"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="9"/><path class="hl" d="M32 6v52"/></svg></div>
+            <p><b>KOVA 가드</b>실행 직전 검사</p>
+          </div>
+          <div class="flink" aria-hidden="true"><span></span></div>
+          <div class="fstep">
+            <div class="fcard"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="12" width="44" height="40" rx="6"/><circle cx="32" cy="32" r="9"/><path class="hl" d="M32 27v10M27 32h10"/><path d="M16 52v4M48 52v4"/></svg></div>
+            <p><b>바깥 금고</b>통과하면 실행</p>
+          </div>
+        </figure>
       </div>
       <p class="hero-foot"><a href="#s1">설치 단계 ↓</a></p>
-    </div>
-    <div class="diagram" aria-label="장착 후 구조">
-      <div class="node council"><b>Squads 멀티시그</b><span class="small">안건 제출과 승인</span></div>
-      <div class="arrow">→</div>
-      <div class="node outer"><b>바깥 멀티시그 (금고)</b><span class="small">Squads vault: Initiate, Vote</span><span class="small">KOVA 가드 PDA: Vote, Execute</span></div>
-      <div class="arrow">←</div>
-      <div class="node guard"><b>KOVA 가드</b><span class="small">실행 권한은 가드만 가짐</span><span class="small">실행 직전 안건 재검토</span></div>
     </div>
   </section>
 
@@ -74,6 +81,18 @@
       <!-- 2 -->
       <li class="step brief" id="s2">
         <div class="step-head"><span class="num">2</span><h2>Squads 멀티시그 준비</h2><span class="state" id="st2"></span></div>
+        <p class="who">시작 방법을 고릅니다.</p>
+        <div class="seg start" role="group" aria-label="시작 방법 고르기">
+          <button data-mode="new" class="on">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>Squads 멀티시그 만들기
+          </button>
+          <button data-mode="existing">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>기존 멀티시그 사용
+          </button>
+          <button data-mode="single">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V3L5 5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16V7H3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5"/></svg>지갑 하나로 시작
+          </button>
+        </div>
         <div data-pane="new">
           <p class="who" id="who2new"><b>멤버 A</b>가 한 번 서명합니다. 설치 안건은 두 멤버의 승인이 필요합니다(2-of-2).</p>
           <label class="field">멤버 B 주소

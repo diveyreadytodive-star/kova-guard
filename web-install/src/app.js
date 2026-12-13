@@ -106,7 +106,10 @@ function setCurrent(pk) {
 // 공개 사이트에서는 같은 사이트의 진단 화면(/)으로 돌아간다. 각자 띄운 로컬 설치 웹에는 진단 화면이 없어서 숨긴다.
 {
   const back = document.getElementById("toDiag");
-  if (back && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) back.hidden = true;
+  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    if (back) back.hidden = true;
+    document.getElementById("brandHome")?.setAttribute("href", "#");
+  }
 }
 
 async function connect() {

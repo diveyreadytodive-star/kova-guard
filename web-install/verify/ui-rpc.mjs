@@ -14,7 +14,7 @@ const port = Number(process.argv[2] || 8899);
 
 await build({ entryPoints: [here("./ui-mock.js")], bundle: true, format: "esm", platform: "browser", target: "chrome110", outfile: here("./.cache/ui-test.js"), inject: [here("../src/shim.js")], define: { global: "globalThis" }, logLevel: "warning" });
 
-const child = spawn(here("./svm-server/target/release/kova_web_install_svm.exe"), [here("./.cache/squads_v4_devnet.so"), here("./.cache/kova_guard_prod.so"), here("../../fixtures/squads_program_config_devnet.b64"), GUARD_PROGRAM_ID.toBase58(), "--ui"], { stdio: ["pipe", "pipe", "inherit"] });
+const child = spawn(here("./svm-server/target/release/kova_web_install_svm" + (process.platform === "win32" ? ".exe" : "")), [here("./.cache/squads_v4_devnet.so"), here("./.cache/kova_guard_prod.so"), here("../../fixtures/squads_program_config_devnet.b64"), GUARD_PROGRAM_ID.toBase58(), "--ui"], { stdio: ["pipe", "pipe", "inherit"] });
 const lines = createInterface({ input: child.stdout });
 const waiting = [];
 lines.on("line", (l) => waiting.shift()(JSON.parse(l)));
