@@ -131,8 +131,8 @@ function lookupTarget() {
 
 function updateTarget() {
   const { source, guardProgram } = lookupTarget();
-  $("target").textContent = "조회 네트워크 " + source + " / 가드 " + (guardProgram ? short(guardProgram) : "자동 찾기 (" + KNOWN_GUARDS.map((g) => short(g.id)).join(", ") + ")");
-  $("target").title = guardProgram || KNOWN_GUARDS.map((g) => g.id + " " + g.label).join("\n");
+  $("target").textContent = source + (guardProgram ? " / 가드 " + short(guardProgram) : "");
+  $("target").title = guardProgram || "가드 자동 찾기\n" + KNOWN_GUARDS.map((g) => g.id + " " + g.label).join("\n");
 }
 
 $("guard-program").value = "";

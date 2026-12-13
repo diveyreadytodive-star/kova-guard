@@ -535,8 +535,8 @@ function render() {
   document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
   document.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== S.mode));
   $("who3").innerHTML = single
-    ? "<b>고객 지갑</b>이 서명합니다. 고객 지갑은 안건을 올리고 투표만 하고(Initiate, Vote), 실행(Execute)은 KOVA 가드 PDA 만 갖습니다. 정족수 2, autonomous, 승인 후 대기 0초."
-    : "<b>멤버 A</b>가 서명합니다. Squads vault 는 안건을 올리고 투표만 하고(Initiate, Vote), 실행(Execute)은 KOVA 가드 PDA 만 갖습니다. 정족수 2, autonomous, 승인 후 대기 0초.";
+    ? "<b>고객 지갑</b>이 서명합니다. 고객 지갑은 안건을 올리고 투표합니다. 실행은 가드 PDA만 가능합니다. 정족수 2명, 승인 후 대기 0초(autonomous)."
+    : "<b>멤버 A</b>가 서명합니다. Squads vault는 안건을 올리고 투표합니다. 실행은 가드 PDA만 가능합니다. 정족수 2명, 승인 후 대기 0초(autonomous).";
 
   const done = stepDone();
   const order = single ? [1, 2, 3, "4s", 7] : [1, 2, 3, 4, 5, 6, 7];
@@ -548,7 +548,7 @@ function render() {
     el.classList.toggle("current", s === cur);
     el.classList.toggle("locked", locked && !done[s]);
     if (!done[s]) el.classList.remove("open");
-    $(`st${s}`).textContent = done[s] ? "끝남" : s === cur ? "지금 할 차례" : s === 7 ? "언제든 읽기" : locked ? "잠김" : "";
+    $(`st${s}`).textContent = done[s] ? "완료" : s === cur ? "현재 단계" : s === 7 ? "조회 가능" : locked ? "대기 중" : "";
   });
 
   const can = netOk && !busy;
@@ -581,11 +581,11 @@ function render() {
 // 못 누르는 버튼 바로 밑에 이유 한 줄 (레퍼런스 11). 화면 표시만 하고 판정은 바꾸지 않는다.
 const STEP_BUTTON = { 1: "btnConnect", 2: null, 3: "btnOuter", 4: "btnPropose", 5: "btnApprove", 6: "btnExecute", "4s": "btnDirect", 7: "btnResult" };
 function whyBlocked(s) {
-  if (busy) return "앞의 거래를 처리하는 중이에요.";
-  if (s !== 1 && !netOk) return "devnet 에 연결되지 않았어요. 오른쪽 연결 설정에서 RPC 를 확인하세요.";
+  if (busy) return "이전 거래를 처리하고 있습니다.";
+  if (s !== 1 && !netOk) return "devnet에 연결할 수 없습니다. 연결 설정에서 RPC 주소를 확인하세요.";
   if (s !== 1 && s !== 7 && !current) return "먼저 1단계에서 지갑을 연결하세요.";
-  if (s === 5 && current === S.A) return "지금 계정은 멤버 A예요. 지갑 확장에서 멤버 B 계정으로 바꾸세요.";
-  if (s === 6 && !S.approved) return "멤버 2명의 승인이 모두 끝나야 실행할 수 있어요.";
+  if (s === 5 && current === S.A) return "현재 계정은 멤버 A입니다. 지갑에서 멤버 B 계정으로 바꾸세요.";
+  if (s === 6 && !S.approved) return "두 멤버가 모두 승인해야 실행할 수 있습니다.";
   return "";
 }
 function renderWhy(order, done, cur) {
@@ -595,12 +595,12 @@ function renderWhy(order, done, cur) {
     if (!el) return;
     let text = "";
     if (s === 7) text = "";
-    else if ($(`s${s}`).classList.contains("locked")) text = `${label(order[i - 1])}단계를 먼저 끝내세요.`;
+    else if ($(`s${s}`).classList.contains("locked")) text = `${label(order[i - 1])}단계를 마치면 진행할 수 있습니다.`;
     else if (s === cur && STEP_BUTTON[s] && $(STEP_BUTTON[s]).disabled) text = whyBlocked(s);
     else if (s === cur && current) {
       // 버튼은 눌리지만 서명할 계정이 다를 때도 누르기 전에 알려 준다 (누르면 needWallet 이 서명 전에 막음)
       const need = s === 5 ? S.B : s === 3 || s === 4 || s === "4s" || (s === 2 && S.mode === "new") ? S.A : null;
-      if (need && current !== need) text = `다음 서명은 ${roleText(need)} 계정(${short(need)})으로 해야 해요. 지갑 확장에서 계정을 바꾸세요.`;
+      if (need && current !== need) text = `다음 서명을 위해 지갑에서 ${roleText(need)} 계정(${short(need)})으로 바꾸세요.`;
     }
     el.textContent = text;
     el.hidden = !text;
