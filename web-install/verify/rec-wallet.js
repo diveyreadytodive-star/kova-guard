@@ -69,4 +69,5 @@ window.__rec = {
 };
 // 새 장면: 화면 기록을 비우고 RPC 는 녹화 서버를 거쳐 devnet 으로
 localStorage.setItem("kova-web-install-v1", JSON.stringify({ rpc: `${location.origin}/rpc` }));
+localStorage.setItem("kova-web-install-v2", JSON.stringify({ rpc: `${location.origin}/rpc` })); // 5단계판 저장 키
 await import("../src/app.js");
