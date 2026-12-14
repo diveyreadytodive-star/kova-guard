@@ -26,6 +26,8 @@ export const TOKEN_CAP_LEN = 4;
 export const DISC_INITIALIZE = Uint8Array.from([175, 175, 109, 31, 13, 152, 155, 237]);
 // sha256("account:GuardConfig")[0..8]
 export const DISC_GUARD_CONFIG = Uint8Array.from([0x5f, 0xaf, 0x76, 0x32, 0xc1, 0x71, 0x25, 0xfa]);
+// sha256("account:SpendingLimit")[0..8] (Squads v4)
+export const DISC_SPENDING_LIMIT = Uint8Array.from([10, 201, 27, 160, 218, 195, 222, 152]);
 // sha256("account:GuardBook")[0..8]
 export const DISC_GUARD_BOOK = Uint8Array.from([16, 95, 149, 199, 70, 43, 86, 1]);
 
@@ -47,9 +49,23 @@ export function vaultOf(multisigPda, index = 0) {
   return multisig.getVaultPda({ multisigPda: new PublicKey(multisigPda), index })[0];
 }
 
+/** 모듈 7개. 키는 PolicyData 칸 이름, 값 0 끄기, 1 기록만, 2 차단(집행). 화면 순서와 같다. */
+export const MODULES = [
+  ["m_auth", "권한 변경"],
+  ["m_owner", "소유권 이전"],
+  ["m_config", "멀티시그 설정 약화"],
+  ["m_proof", "큰 SOL 출금 증명"],
+  ["m_cap", "SOL 출금 한도"],
+  ["m_token", "토큰 권한과 지급"],
+  ["m_lookalike", "닮은 주소"],
+];
+export const MODE_TEXT = ["끄기", "기록만", "차단"];
+const modeOf = (p, k) => (p[k] === undefined ? 2 : Number(p[k]));
+
 /** CLI 기본값과 같은 정책. 모든 모듈 집행(2), M-AUTH 응답 0 = 거부. */
 export function defaultPolicy() {
   return {
+    m_auth: 2, m_owner: 2, m_config: 2, m_proof: 2, m_cap: 2, m_token: 2, m_lookalike: 2,
     auth_response: 0,
     delay_secs: 60,
     exit_delay_secs: 7 * 86400,
@@ -74,6 +90,7 @@ export function policyProblems(p) {
   if (!(p.cap_window_secs > 0)) out.push("상한 시간창은 0초보다 커야 해요 (오류 6001)");
   if (!(p.delay_secs <= p.exit_delay_secs)) out.push("정책 지연이 탈출 대기보다 길면 안 돼요 (오류 6001)");
   if (![0, 1, 2].includes(p.auth_response)) out.push("M-AUTH 응답은 0, 1, 2 중 하나예요 (오류 6019)");
+  for (const [k, name] of MODULES) if (![0, 1, 2].includes(modeOf(p, k))) out.push(`${name} 모듈 값은 끄기, 기록만, 차단 중 하나예요`);
   return out;
 }
 
@@ -81,10 +98,11 @@ export function policyProblems(p) {
 export function encodeInitArgs(policy, policyAuthority, attester) {
   const w = new Writer();
   // PolicyData: m_auth, auth_response, m_owner, m_config, m_proof, m_cap
-  w.u8(2).u8(policy.auth_response).u8(2).u8(2).u8(2).u8(2);
+  // 모듈 값을 주지 않은 정책(옛 시험 스크립트)은 모두 집행(2)으로 쓴다. 0 을 2 로 덮지 않는다.
+  w.u8(modeOf(policy, "m_auth")).u8(policy.auth_response).u8(modeOf(policy, "m_owner")).u8(modeOf(policy, "m_config")).u8(modeOf(policy, "m_proof")).u8(modeOf(policy, "m_cap"));
   w.i64(policy.delay_secs).i64(policy.exit_delay_secs).u32(0); // min_time_lock 0
   w.u64(policy.proof_threshold).i64(policy.cap_window_secs).u64(policy.cap_lamports).u64(policy.new_dest_cap_lamports);
-  w.u8(2).u8(2); // m_token, m_lookalike
+  w.u8(modeOf(policy, "m_token")).u8(modeOf(policy, "m_lookalike"));
   // 토큰별 한도 4칸 (mint 32, cap u64, proof_threshold u64). 화면은 토큰 한도를 쓰지 않아 빈 칸.
   const caps = policy.token_caps || [];
   for (let i = 0; i < TOKEN_CAP_LEN; i++) {

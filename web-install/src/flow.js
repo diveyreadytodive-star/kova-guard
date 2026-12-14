@@ -14,6 +14,8 @@ import {
   GUARD_CONFIG_LEN,
   GUARD_BOOK_LEN,
   DISC_GUARD_BOOK,
+  DISC_SPENDING_LIMIT,
+  MODULES,
   GUARD_PROGRAM_ID,
   PERM,
   decodeGuardConfig,
@@ -221,7 +223,34 @@ export async function installNeed(conn) {
   return BigInt(a) + BigInt(b) + 5_000_000n;
 }
 
-/** 바깥 멀티시그가 아직 장착 가능한지: 구조 B, 안건 번호 0, 가드 설정 계정 없음, 고객 멤버 */
+/**
+ * 바깥 멀티시그에 걸린 Squads spending limit 개수 (S-SPEND). spending limit 은 정족수와 가드를 건너뛰고
+ * 돈을 내보낼 수 있어서, 하나라도 있거나 조회하지 못하면 설치를 멈춘다. 안건 번호 0 만으로는 없다고 단정할 수 없다
+ * (통제형으로 만든 뒤 autonomous 로 바꾼 경우, explainer_v4 2.2). web/kova.js 의 진단과 같은 조회다.
+ */
+export async function spendingLimitCount(conn, outer) {
+  // 8바이트 구분자를 base58 로 (PublicKey 는 32바이트만 받는다)
+  const enc58 = (bytes) => {
+    const A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    let n = 0n; for (const x of bytes) n = n * 256n + BigInt(x);
+    let out = ""; while (n > 0n) { out = A[Number(n % 58n)] + out; n /= 58n; }
+    for (const x of bytes) { if (x === 0) out = "1" + out; else break; }
+    return out;
+  };
+  let list;
+  try {
+    list = await conn.getProgramAccounts(multisig.PROGRAM_ID, {
+      commitment: "confirmed",
+      dataSlice: { offset: 0, length: 0 },
+      filters: [{ memcmp: { offset: 0, bytes: enc58(DISC_SPENDING_LIMIT) } }, { memcmp: { offset: 8, bytes: new PublicKey(outer).toBase58() } }],
+    });
+  } catch (e) {
+    throw new FlowError(`spending limit 을 조회하지 못해 설치를 멈췄어요: ${e.message || e}`);
+  }
+  return list.length;
+}
+
+/** 바깥 멀티시그가 아직 장착 가능한지: 구조 B, 안건 번호 0, spending limit 0개, 가드 설정 계정 없음, 고객 멤버 */
 export async function checkOuterReady(conn, outer, customer, guardProgram = GUARD_PROGRAM_ID) {
   const ms = await readMultisig(conn, outer);
   const { guardSigner, config } = guardPdas(outer, guardProgram);
@@ -233,6 +262,12 @@ export async function checkOuterReady(conn, outer, customer, guardProgram = GUAR
   const c = memberOf(ms, customer);
   if (!c || !(c.mask & PERM.VOTE) || new PublicKey(customer).equals(guardSigner)) problems.push("고객 쪽이 Vote 권한 멤버가 아니에요 (오류 6014 NotCustomer)");
   if (await conn.getAccountInfo(config, "confirmed")) problems.push("이미 장착돼 있어요 (가드 설정 계정이 있어요)");
+  try {
+    const n = await spendingLimitCount(conn, outer);
+    if (n > 0) problems.push(`바깥 멀티시그에 spending limit 이 ${n}개 있어요. 정족수와 가드를 건너뛸 수 있어 설치하지 않아요 (S-SPEND)`);
+  } catch (e) {
+    problems.push(e.message);
+  }
   return { ms, guardSigner, config, problems };
 }
 
@@ -345,5 +380,32 @@ export async function readInstalled(conn, outer, guardProgram = GUARD_PROGRAM_ID
     out.installed = out.cfg.discOk && out.cfg.multisig.equals(new PublicKey(outer)) && out.bookOk;
   }
   out.memberLines = ms.members.map((m) => ({ key: m.key.toBase58(), perms: maskText(m.mask), guard: m.key.equals(guardSigner) }));
+  return out;
+}
+
+// ---------------------------------------------------------------- 설치 뒤 대조
+
+/**
+ * readInstalled 결과가 화면에서 고른 값과 같은지 본다. 다른 항목의 문장 목록을 돌려준다 (빈 목록 = 일치).
+ * expect = { customer, policyAuthority, attester, policy }
+ */
+export function compareInstalled(r, expect) {
+  const out = [];
+  if (!r.installed) return ["가드 설정 계정 또는 지급 기록 장부를 확인하지 못했어요"];
+  if (r.structure) out.push(`설치 구조가 깨져 있어요: ${r.structure.text}`);
+  if (r.ms.threshold !== 2 || r.ms.members.length !== 2) out.push(`새 금고가 2-of-2 가 아니에요 (${r.ms.threshold}-of-${r.ms.members.length})`);
+  if (!r.ms.autonomous) out.push("새 금고에 설정 권한자가 있어요 (autonomous 아님)");
+  const cust = r.ms.members.find((m) => !m.key.equals(r.guardSigner));
+  if (!cust || cust.key.toBase58() !== new PublicKey(expect.customer).toBase58()) out.push("고객 멤버가 화면에서 고른 계정과 달라요");
+  else if (cust.mask !== (PERM.INITIATE | PERM.VOTE)) out.push(`고객 멤버 권한이 Initiate, Vote 가 아니에요 (${maskText(cust.mask)})`);
+  const g = r.ms.members.find((m) => m.key.equals(r.guardSigner));
+  if (!g || g.mask !== (PERM.VOTE | PERM.EXECUTE)) out.push("가드 권한이 Vote, Execute 가 아니에요");
+  const c = r.cfg;
+  if (c.policyAuthority.toBase58() !== new PublicKey(expect.policyAuthority).toBase58()) out.push("정책 권한자가 달라요");
+  if (c.attester.toBase58() !== new PublicKey(expect.attester).toBase58()) out.push("증명자가 달라요");
+  const a = c.policy, b = expect.policy;
+  for (const [k, name] of MODULES) if (Number(a[k]) !== Number(b[k] ?? 2)) out.push(`${name} 모듈 값이 달라요`);
+  for (const k of ["auth_response", "delay_secs", "exit_delay_secs", "cap_window_secs"]) if (Number(a[k]) !== Number(b[k])) out.push(`정책 값 ${k} 가 달라요`);
+  for (const k of ["proof_threshold", "cap_lamports", "new_dest_cap_lamports"]) if (BigInt(a[k]) !== BigInt(b[k])) out.push(`정책 값 ${k} 가 달라요`);
   return out;
 }

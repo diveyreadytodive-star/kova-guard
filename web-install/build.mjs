@@ -17,3 +17,11 @@ const r = await build({
 });
 const bytes = Object.values(r.metafile.outputs).reduce((a, o) => a + o.bytes, 0);
 console.log(`dist/app.js ${(bytes / 1024).toFixed(0)} KiB`);
+
+// 배포용 사본: 진단 웹(web/)과 같은 사이트의 /install/ 에서 열리게 한다 (12-13 Codex 인계 A).
+// 상대 경로(app.css, dist/app.js)를 그대로 쓰므로 세 파일만 옮긴다. 진단 웹 번들과는 따로 빌드한다.
+import { copyFileSync, mkdirSync } from "node:fs";
+const dest = new URL("../web/install/", import.meta.url);
+mkdirSync(new URL("dist/", dest), { recursive: true });
+for (const f of ["index.html", "app.css", "dist/app.js"]) copyFileSync(new URL(f, import.meta.url), new URL(f, dest));
+console.log("web/install/ 에 index.html, app.css, dist/app.js 복사");

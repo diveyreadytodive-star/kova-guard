@@ -167,6 +167,25 @@ $("devnet").addEventListener("click", () => {
   $("form").requestSubmit();
 });
 
+// 설치 웹 완료 화면의 "새 금고 진단": #diag=<바깥 멀티시그>&net=devnet&guard=<가드>.
+// 허용한 값만 받아 devnet 읽기 전용 진단을 연다. 기본 네트워크(mainnet-beta)로 잘못 조회하지 않게 RPC를 devnet으로 정한다.
+function diagFromInstall() {
+  if (!location.hash.startsWith("#diag=")) return;
+  const q = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+  const addr = q.get("diag") || "", net = q.get("net"), guard = q.get("guard");
+  const b58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  if (net !== "devnet" || !b58.test(addr) || guard !== DEMO_GUARD) {
+    hint("설치 화면에서 받은 진단 주소를 읽지 못했습니다. 멀티시그 주소를 직접 넣어 주세요.");
+    return;
+  }
+  $("addr").value = addr;
+  $("guard-program").value = guard;
+  $("vault-indexes").value = "0";
+  $("rpc").value = DEVNET;
+  $("form").requestSubmit();
+}
+
 function showInstallGuide() {
   $("install-guide").hidden = false;
   $("install").setAttribute("aria-expanded", "true");
@@ -1338,3 +1357,6 @@ new MutationObserver((list) => {
   for (const r of list) for (const a of r.addedNodes) decorateIncidents(a.nodeType === 3 ? a.parentElement : a);
 }).observe(document.body, { childList: true, subtree: true, characterData: false });
 decorateIncidents(document.body);
+
+// 설치 웹 완료 화면에서 "새 금고 진단"으로 돌아왔을 때 바로 devnet 진단을 연다.
+diagFromInstall();

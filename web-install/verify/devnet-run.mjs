@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Connection, Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
-import { GUARD_PROGRAM_ID, defaultPolicy, sol } from "../src/kova.js";
+import { GUARD_PROGRAM_ID, MODULES, MODE_TEXT, defaultPolicy, sol } from "../src/kova.js";
 import * as flow from "../src/flow.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -100,6 +100,14 @@ console.log(`시험 키 폴더 ${keysDir}\n멤버 A ${A.publicKey.toBase58()}\n�
 const spent = { A: 0, B: 0, start: {} };
 
 const policy = defaultPolicy();
+// --modes 2,1,2,2,2,0,1 : 모듈 7개(권한 변경, 소유권 이전, 설정 약화, 큰 출금 증명, 출금 한도, 토큰, 닮은 주소)의 모드. 0 끄기, 1 기록만, 2 차단.
+const MODES = opt("--modes", "");
+if (MODES) {
+  const v = MODES.split(",").map(Number);
+  if (v.length !== MODULES.length || v.some((x) => ![0, 1, 2].includes(x))) throw new Error("--modes 는 0,1,2 일곱 개");
+  MODULES.forEach(([k], i) => (policy[k] = v[i]));
+  console.log("모듈 모드: " + MODULES.map(([, n], i) => `${n} ${MODE_TEXT[v[i]]}`).join(", "));
+}
 const result = { rpc: RPC, label: LABEL, stamp, guard: guardInfo, payer: payer ? payer.publicKey.toBase58() : null, A: A.publicKey.toBase58(), B: B.publicKey.toBase58(), keysDir };
 let failed = null;
 
@@ -141,6 +149,8 @@ try {
   step("3", "멤버 A", "바깥 autonomous 2-of-2 생성 (Squads vault: Initiate Vote, 가드 PDA: Vote Execute)", outer.sig, `바깥 멀티시그 ${plan.multisig.toBase58()}`);
   const outerMs = await flow.readMultisig(conn, plan.multisig);
   ok("3. 바깥: 정족수 2, autonomous, 안건 0", outerMs.threshold === 2 && outerMs.autonomous && outerMs.transactionIndex === 0n);
+  const ready = await flow.checkOuterReady(conn, plan.multisig, council.vault);
+  ok("3. 설치 조건 (구조 B, 안건 0, spending limit 0개)", ready.problems.length === 0, ready.problems.join(" / "));
   const pre = await flow.readInstalled(conn, plan.multisig);
   ok("3. 장착 전: 설정 계정 없음", !pre.installed);
   result.outer = plan.multisig.toBase58(); result.outerVault = plan.vault.toBase58(); result.guardSigner = plan.guardSigner.toBase58(); result.config = plan.config.toBase58(); result.book = plan.book.toBase58();
@@ -181,6 +191,9 @@ try {
   const cp = done.cfg?.policy || {};
   ok("7. 정책 값 그대로 (지연 60, 탈출 604800, 한도창 3600, 증명 0.2, 한도 0.5, 새 주소 0.15 SOL)", cp.delay_secs === 60 && cp.exit_delay_secs === 604800 && cp.cap_window_secs === 3600 && cp.proof_threshold === 200000000n && cp.cap_lamports === 500000000n && cp.new_dest_cap_lamports === 150000000n);
   ok("7. 구조 B 유지", done.structure === null);
+  const diffs = flow.compareInstalled(done, { customer: council.vault.toBase58(), policyAuthority: council.vault.toBase58(), attester: C.publicKey.toBase58(), policy });
+  ok("7. 화면 완료 검사(compareInstalled): 고른 정책과 모듈 모드가 설치값과 같음", diffs.length === 0, diffs.join(" / "));
+  result.modes = MODULES.map(([k]) => Number(cp[k]));
   ok("7. 장부 계정: 소유자 가드, 2,400 바이트, 구분자 일치 (설정 계정 2,129 바이트)", done.bookOk && done.configLen === 2129);
   step("7", "누구나", "결과 읽기: 가드 설정 계정, 정책", null, `설정 계정 ${plan.config.toBase58()}`);
   await blocked("장착 후 같은 멀티시그에 다시 장착하면 막힘", () => flow.proposeInstall(ctxOf(A), { council: council.multisig, outer: plan.multisig, policy, attester: C.publicKey }), /이미 장착/);
