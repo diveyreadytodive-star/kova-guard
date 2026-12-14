@@ -22,3 +22,9 @@
 - 회수 A: 0.127905 SOL https://explorer.solana.com/tx/2eZbU2MUUA1SRtd2Rbf3YSEdU1weHFFJVM8DMu6MgbcsxLpWJkzsW4D32L2djgu7cvemB2VhN9YMXnW9QvdGsqro?cluster=devnet
 - 회수 B: 0.029985 SOL https://explorer.solana.com/tx/2ReyZqdGMZVaQdzJhHA67a1X6AeXcfzr95RKDbQakX2PsWBARzJou8yBzhedL3jLstSZEHAirPZUhoHazthKWd5k?cluster=devnet
 - 영상: rec5.mp4, 장면 시각은 scenes.json
+
+## 덱 12쪽 영상
+
+- `deck-12-diag-install.mp4`: 위 녹화(rec5.mp4)를 1배속 그대로 자르고 장면 자막과 효과음을 넣은 57.7초 영상입니다. 결선 덱 12쪽 "진단하고 설치합니다"에서 자동 재생합니다.
+- 장면: 가드 없는 Squads 금고 진단 60점, 설치 웹 열기, 준비, 모듈 고르기, 설치 내용 확인, 지갑 서명, 가드 설치 확인, 새 금고 진단 100점.
+- 효과음: 60점이 뜰 때 낮은 음, 설치 확인과 100점에서 통과음. 최대 음량 -12dB (13쪽 영상과 같음).
